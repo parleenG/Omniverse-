@@ -31,11 +31,13 @@ export function generateUniverseSector({ seed = 1847, x = 0, y = 0, z = 0, rules
   if (![seed, x, y, z].every(Number.isFinite)) throw new TypeError('Sector coordinates and seed must be finite numbers');
   const key = [Math.trunc(seed), Math.trunc(x), Math.trunc(y), Math.trunc(z)].join(':');
   const rng = rngFor(key);
-  const gravityScale = Number.isFinite(rules.gravityScale) ? Math.max(0.4, Math.min(2.5, rules.gravityScale)) : 1;
-  const civilizationChance = Number.isFinite(rules.civilizationChance) ? Math.max(0, Math.min(0.6, rules.civilizationChance)) : 0.16;
-  const wormholeRate = Number.isFinite(rules.wormholeRate) ? Math.max(0, Math.min(1, rules.wormholeRate)) : 0.65;
-  const blackHoleRate = Number.isFinite(rules.blackHoleRate) ? Math.max(0, Math.min(1, rules.blackHoleRate)) : 0.42;
-  const preferredKinds = Array.isArray(rules.preferredPlanetKinds) && rules.preferredPlanetKinds.length ? rules.preferredPlanetKinds.filter(kind => planetKinds.includes(kind)) : planetKinds;
+  const safeRules = rules && typeof rules === 'object' ? rules : {};
+  const gravityScale = Number.isFinite(safeRules.gravityScale) ? Math.max(0.4, Math.min(2.5, safeRules.gravityScale)) : 1;
+  const civilizationChance = Number.isFinite(safeRules.civilizationChance) ? Math.max(0, Math.min(0.6, safeRules.civilizationChance)) : 0.16;
+  const wormholeRate = Number.isFinite(safeRules.wormholeRate) ? Math.max(0, Math.min(1, safeRules.wormholeRate)) : 0.65;
+  const blackHoleRate = Number.isFinite(safeRules.blackHoleRate) ? Math.max(0, Math.min(1, safeRules.blackHoleRate)) : 0.42;
+  const preferredKinds = Array.isArray(safeRules.preferredPlanetKinds) ? safeRules.preferredPlanetKinds.filter(kind => planetKinds.includes(kind)) : [];
+  const safePreferredKinds = preferredKinds.length ? preferredKinds : planetKinds;
   const galaxy = {
     id: 'galaxy-' + hash32(key).toString(16),
     name: systemName(rng) + ' Galaxy',
@@ -50,7 +52,7 @@ export function generateUniverseSector({ seed = 1847, x = 0, y = 0, z = 0, rules
     const planetCount = 2 + Math.floor(rng() * 7);
     const starClass = pick(rng, starClasses);
     for (let p = 0; p < planetCount; p++) {
-      const kind = rng() < 0.58 ? pick(rng, preferredKinds) : pick(rng, planetKinds);
+      const kind = rng() < 0.58 ? pick(rng, safePreferredKinds) : pick(rng, planetKinds);
       planets.push({
         id: id + '-world-' + p,
         name: systemName(rng),
