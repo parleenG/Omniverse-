@@ -79,3 +79,7 @@
 .flight-navigation option{background:#102331;color:#eaf5f7}
 .flight-navigation button:disabled{opacity:.35}
 @media(max-width:620px){.flight-header{flex-wrap:wrap}.flight-navigation{order:3;width:100%;justify-content:flex-end}.flight-navigation select{max-width:65vw}}
+
+.flight-navigation #flight-wormhole{border-color:#7b9cce77;background:#263a59e8}
+.flight-navigation #flight-wormhole:disabled{opacity:.35}
+@media(max-width:620px){.flight-navigation{flex-wrap:wrap}.flight-navigation #flight-wormhole{max-width:65vw}}
