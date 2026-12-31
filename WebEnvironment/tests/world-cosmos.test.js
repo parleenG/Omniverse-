@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateUniverseSector, generateUniverseNeighborhood, civilizationLabel } from '../world-cosmos.js';
+import { generateUniverseSector, generateUniverseNeighborhood, generateMultiverseCatalog, civilizationLabel } from '../world-cosmos.js';
 
 test('same sector coordinates and seed produce identical catalogues', () => {
   const a = generateUniverseSector({ seed: 90210, x: -2, y: 1, z: 4 });
@@ -37,4 +37,21 @@ test('civilization tier labels are bounded and safely handle unknown values', ()
   assert.equal(civilizationLabel(0), 'Pre-industrial');
   assert.equal(civilizationLabel(10), 'Cosmic');
   assert.equal(civilizationLabel(11), 'Unclassified');
+});
+
+test('multiverse catalogues contain stable universes with distinct fictional law profiles', () => {
+  const a = generateMultiverseCatalog({ seed: 1847, radius: 0 }, 7);
+  const b = generateMultiverseCatalog({ seed: 1847, radius: 0 }, 7);
+  assert.deepEqual(a, b);
+  assert.equal(a.length, 7);
+  assert.equal(new Set(a.map(universe => universe.id)).size, 7);
+  for (const universe of a) {
+    assert.ok(universe.name && universe.laws && universe.gravity && universe.spacetime);
+    assert.equal(universe.galaxies.length, 1);
+  }
+});
+
+test('multiverse catalogue enforces safe generation bounds', () => {
+  assert.throws(() => generateMultiverseCatalog({}, 0), RangeError);
+  assert.throws(() => generateMultiverseCatalog({}, 13), RangeError);
 });
