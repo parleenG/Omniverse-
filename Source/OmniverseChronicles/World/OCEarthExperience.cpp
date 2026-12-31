@@ -111,7 +111,7 @@ TArray<FOCEarthDiscovery> UOCEarthExperience::GenerateRegion(FIntPoint RegionCoo
     FRandomStream Random(MakeRegionSeed(RegionCoordinate, EarthSeed));
     TArray<FOCEarthDiscovery> RegionDiscoveries;
     const int32 Count = Random.RandRange(5, 9);
-    const double RegionSizeCm = 25000000.0;
+    const double RegionSizeCm = 15000.0;
 
     for (int32 Index = 0; Index < Count; ++Index)
     {
