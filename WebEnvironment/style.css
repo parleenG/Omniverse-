@@ -73,3 +73,9 @@
 .surface-interact{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));min-width:190px;background:#28645be8;border-color:#9ce4df88;font-weight:700}
 .surface-interact:disabled{opacity:.42}
 @media(max-width:620px){.flight-actions{right:12px;bottom:18px}.flight-actions button{padding:11px 12px}.surface-controls{left:12px;bottom:18px}.surface-controls button{min-width:42px;min-height:40px}.surface-interact{right:12px;bottom:22px;min-width:160px}}
+
+.flight-navigation{display:flex;align-items:center;gap:6px;pointer-events:auto}
+.flight-navigation select,.flight-navigation button{max-width:min(32vw,220px);background:#102331e8;border:1px solid #a9d0df66;color:#eaf5f7;border-radius:8px;padding:9px 10px;font-size:9px;backdrop-filter:blur(10px)}
+.flight-navigation option{background:#102331;color:#eaf5f7}
+.flight-navigation button:disabled{opacity:.35}
+@media(max-width:620px){.flight-header{flex-wrap:wrap}.flight-navigation{order:3;width:100%;justify-content:flex-end}.flight-navigation select{max-width:65vw}}
