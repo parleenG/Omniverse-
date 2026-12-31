@@ -88,6 +88,14 @@ TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateLeadBatch(
         Lead.RegionCoordinate = RegionCoordinate;
         Lead.ProceduralSeed = Random.RandRange(1, MAX_int32);
         Lead.SequenceNumber = SequenceBase + Index;
+        if (Index > 0)
+        {
+            const FString PreviousLeadId = FString::Printf(
+                TEXT("lead:%d:%d:%d:%d:%d"),
+                UniverseSeed, RegionCoordinate.X, RegionCoordinate.Y, SafeBatch, Index - 1);
+            Lead.PrerequisiteIds.Add(PreviousLeadId);
+            Lead.bAvailable = IsLeadCompleted(PreviousLeadId);
+        }
         Lead.LocalPosition = FVector(
             Random.FRandRange(-7500.0f, 7500.0f),
             Random.FRandRange(-7500.0f, 7500.0f),
