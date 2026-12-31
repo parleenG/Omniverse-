@@ -6,6 +6,10 @@ export class SpatialCollisionGrid {
     this.cells = new Map();
   }
 
+  clear() {
+    this.cells.clear();
+  }
+
   add(x, z, radius) {
     if (![x, z, radius].every(Number.isFinite) || radius < 0) {
       throw new TypeError('Obstacle coordinates and radius must be finite; radius cannot be negative');
