@@ -16,6 +16,9 @@ public:
     AOCPlayerCharacter();
 
 protected:
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 private:
@@ -25,7 +28,6 @@ private:
     void LookUp(float Value);
     void StartAim();
     void StopAim();
-    void Fire();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<USpringArmComponent> CameraBoom;
@@ -45,11 +47,6 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "TPS|Camera")
     FVector AimCameraOffset = FVector(0.0f, 78.0f, 62.0f);
 
-    UPROPERTY(EditDefaultsOnly, Category = "TPS|Combat", meta = (ClampMin = "1000.0"))
-    float HitscanRange = 12000.0f;
-
-    UPROPERTY(EditDefaultsOnly, Category = "TPS|Combat", meta = (ClampMin = "0.0"))
-    float HitscanDamage = 25.0f;
-
     bool bIsAiming = false;
+    float SaveElapsed = 0.0f;
 };
