@@ -19,13 +19,13 @@ public:
     AOCProceduralWorld();
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="World|Terrain", meta=(ClampMin="8", ClampMax="256"))
-    int32 QuadsPerSide = 96;
+    int32 QuadsPerSide = 192;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="World|Terrain", meta=(ClampMin="100.0"))
-    float GridSpacing = 250.0f;
+    float GridSpacing = 100.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="World|Terrain")
-    float HeightAmplitude = 1150.0f;
+    float HeightAmplitude = 1800.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="World|Terrain")
     int32 WorldSeed = 1847;
