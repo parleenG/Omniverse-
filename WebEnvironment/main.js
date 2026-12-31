@@ -139,6 +139,8 @@ const cosmosSectorList=document.querySelector('#cosmos-sector-list');
 const cosmosUniverseList=document.querySelector('#cosmos-universe-list');
 const cosmosDetail=document.querySelector('#cosmos-detail');
 const multiverseCatalog=generateMultiverseCatalog({seed:1847,radius:1},7);
+let savedChartedSectors={};try{const parsed=JSON.parse(localStorage.getItem('omniverse-charted-sectors-v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){for(const [universeId,coordinates] of Object.entries(parsed)){if(Array.isArray(coordinates))savedChartedSectors[universeId]=coordinates.filter(c=>c&&Number.isInteger(c.x)&&Number.isInteger(c.y)&&Number.isInteger(c.z)&&Math.abs(c.x)<=100000&&Math.abs(c.y)<=100000&&Math.abs(c.z)<=100000).slice(-250)}}}catch{}
+function persistChartedSector(universeId,coordinate){const list=savedChartedSectors[universeId]||[];if(list.some(c=>c.x===coordinate.x&&c.y===coordinate.y&&c.z===coordinate.z))return;list.push(coordinate);savedChartedSectors[universeId]=list.slice(-250);try{localStorage.setItem('omniverse-charted-sectors-v1',JSON.stringify(savedChartedSectors))}catch{}}
 let activeUniverse=multiverseCatalog[0];
 let disposeSystemPreview=null;
 let activeCosmosSector=null;
@@ -227,6 +229,9 @@ function appendGalaxyButton(universe,galaxy){
 }
 function selectUniverse(universe,button){
   activeUniverse=universe;activeCosmosSector=null;
+  const knownSectors=new Set(universe.galaxies.map(galaxy=>galaxy.id));
+  for(const coordinate of savedChartedSectors[universe.id]||[]){const galaxy=generateUniverseSector({seed:universe.seed,x:coordinate.x,y:coordinate.y,z:coordinate.z});if(!knownSectors.has(galaxy.id)){knownSectors.add(galaxy.id);universe.galaxies.push(galaxy)}}
+  const universeCountLabel=button?.querySelector('small');if(universeCountLabel)universeCountLabel.textContent=universe.galaxies.length+' charted galaxy sectors · seed '+universe.seed;
   cosmosUniverseList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el===button));
   cosmosSectorList.replaceChildren();
   cosmosDetail.replaceChildren();
@@ -242,14 +247,14 @@ function selectUniverse(universe,button){
   appendText(chartButton,'small','','Generate the 26 adjacent galaxy sectors around the selected sector');
   chartButton.addEventListener('click',()=>{
     const center=activeCosmosSector?.sector||{x:0,y:0,z:0};
-    const known=new Set(universe.galaxies.map(galaxy=>galaxy.id));let added=0;
+    const known=new Set(universe.galaxies.map(galaxy=>galaxy.id));let added=0;const newCoordinates=[];
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
       if(dx===0&&dy===0&&dz===0)continue;
       const galaxy=generateUniverseSector({seed:universe.seed,x:center.x+dx,y:center.y+dy,z:center.z+dz});
       if(known.has(galaxy.id))continue;
-      known.add(galaxy.id);universe.galaxies.push(galaxy);appendGalaxyButton(universe,galaxy);added++;
+      known.add(galaxy.id);universe.galaxies.push(galaxy);appendGalaxyButton(universe,galaxy);newCoordinates.push({x:galaxy.sector.x,y:galaxy.sector.y,z:galaxy.sector.z});added++;
     }
-    const countLabel=button?.querySelector('small');if(countLabel)countLabel.textContent=universe.galaxies.length+' charted galaxy sectors · seed '+universe.seed;
+    for(const coordinate of newCoordinates)persistChartedSector(universe.id,coordinate);const countLabel=button?.querySelector('small');if(countLabel)countLabel.textContent=universe.galaxies.length+' charted galaxy sectors · seed '+universe.seed;
     showToast(added?'CHART UPDATED · '+added+' NEW GALAXY SECTORS':'NEARBY SECTORS ALREADY CHARTED');
   });
   for(const galaxy of universe.galaxies)appendGalaxyButton(universe,galaxy);
