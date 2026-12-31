@@ -205,9 +205,15 @@ function openCosmos(){
       button.addEventListener('click',()=>selectUniverse(universe,button));
     }
     const first=cosmosUniverseList.querySelector('button');if(first)first.click();
+  } else {
+    const activeSectorButton=cosmosSectorList.querySelector('.cosmos-sector.active');
+    if(activeSectorButton)activeSectorButton.click();
   }
 }
-function closeCosmos(){cosmosPanel.classList.remove('open');cosmosPanel.setAttribute('aria-hidden','true')}
+function closeCosmos(){
+  cosmosPanel.classList.remove('open');cosmosPanel.setAttribute('aria-hidden','true');
+  if(disposeSystemPreview){disposeSystemPreview();disposeSystemPreview=null}
+}
 document.querySelector('#cosmos-toggle').addEventListener('click',openCosmos);
 document.querySelector('#cosmos-close').addEventListener('click',closeCosmos);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&cosmosPanel.classList.contains('open'))closeCosmos()});
