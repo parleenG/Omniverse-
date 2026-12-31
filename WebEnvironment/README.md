@@ -24,14 +24,14 @@ npm run test:web
 - Open Field Journal to review Earth discoveries saved on this device.
 - Open Cosmos Atlas, choose a universe and galaxy, select a star system, then launch the survey craft.
 - Spaceflight: WASD/arrow keys steer, Space/E rise, Q descends, Shift boosts; touch controls are on-screen.
-- Use the in-flight destination selector to jump between star systems in the current galaxy sector.
+- Use the in-flight destination selector to jump between systems in recently charted galaxy sectors.
 - Approach a solid planet and use LAND when the proximity indicator enables it. Gas giants are catalogued but cannot be landed on.
 - Planet surface: WASD/arrows move, mouse or touch drag looks, Space jumps; approach signal markers and investigate. Use Return to Orbit to resume flight.
 
 ## Space and planetary exploration
 - Seven deterministic fictional universes, each with a 3×3×3 neighbourhood of galaxy sectors in the initial catalogue.
 - Each sector contains generated star systems, planetary bodies, fictional civilization tiers and optional spacetime anomalies.
-- Cosmos Atlas displays system catalogues and animated 3D system previews; chart adjacent sectors repeatedly to extend the galaxy map on demand.
+- Cosmos Atlas displays system catalogues and animated 3D system previews; chart adjacent sectors repeatedly to extend the galaxy map on demand, then jump between charted systems across the active universe.
 - Survey craft flight is a playable non-combat navigation mode with steering, altitude control, boost, target range and proximity-gated scans.
 - Solid planets transition into a separate third-person surface scene with deterministic terrain, biome tinting, instanced vegetation/rocks and three investigation sites.
 - Surface survey records persist locally by planet ID and feed the cross-world discovery ledger in the Field Journal.
