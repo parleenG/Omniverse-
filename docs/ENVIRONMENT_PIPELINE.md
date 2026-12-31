@@ -54,3 +54,11 @@ Source is committed, but no Unreal Editor session is available in this workflow 
 4. Add cloud layers, rain particles, wind response and wet-surface response.
 5. Add terrain chunking/LOD and region streaming before scaling beyond the first playable slice.
 6. Validate camera readability, cover placement, collision, frame pacing and landscape presentation on target hardware.
+
+## Three.js mobile exploration slice
+
+A separate browser prototype now exists in `WebEnvironment/`. It provides a procedural Earth valley, biome vertex colours, tiled ground detail, instanced vegetation/rocks/grass, an animated river ribbon, riverbanks, distant mountain silhouettes, day/night sky, moon/stars, clouds, rain and mist.
+
+The first exploration slice adds five authored landmarks, ambient wildlife, proximity-based investigation, six evolving story stages and local field-journal persistence. Keyboard and touch controls are supported. This is an experimental browser path; it does not replace the Unreal environment foundation.
+
+See `docs/NEVER_ENDING_STORY_MODE.md`, `docs/ENVIRONMENT_ASSET_MANIFEST.md` and `WebEnvironment/README.md`.
