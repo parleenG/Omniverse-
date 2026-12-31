@@ -21,7 +21,7 @@ test('generated star systems contain valid planets and bounded fictional civiliz
     assert.ok(system.planets.length >= 2 && system.planets.length <= 8);
     for (const planet of system.planets) {
       assert.ok(planet.id && planet.name && planet.kind);
-      assert.ok(planet.radius > 0 && planet.orbitAU > 0);
+      assert.ok(planet.radius > 0 && planet.orbitAU > 0 && planet.surfaceGravity > 0);
       assert.ok(planet.civilizationTier === null || (planet.civilizationTier >= 0 && planet.civilizationTier <= 10));
     }
   }
