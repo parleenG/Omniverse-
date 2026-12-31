@@ -54,7 +54,7 @@ public:
     TArray<FOCExpeditionLead> GenerateNextLeadBatch(FIntPoint RegionCoordinate, int32 Count = 3);
 
     UFUNCTION(BlueprintCallable, Category="Story|Expeditions")
-    bool CompleteLead(const FString& LeadId, const FText& LeadTitle);
+    bool CompleteLead(const FString& LeadId, const FText& LeadTitle, const FText& LeadDescription = FText());
 
     UFUNCTION(BlueprintPure, Category="Story|Expeditions")
     bool IsLeadCompleted(const FString& LeadId) const;
