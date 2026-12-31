@@ -45,6 +45,8 @@ test('multiverse catalogues contain stable universes with distinct fictional law
   assert.deepEqual(a, b);
   assert.equal(a.length, 16);
   assert.equal(new Set(a.map(universe => universe.id)).size, 16);
+  assert.notEqual(a[0].rules.gravityScale, a[3].rules.gravityScale);
+  assert.notDeepEqual(a[1].rules.preferredPlanetKinds, a[7].rules.preferredPlanetKinds);
   for (const universe of a) {
     assert.ok(universe.name && universe.laws && universe.gravity && universe.spacetime);
     assert.equal(universe.galaxies.length, 1);
@@ -54,4 +56,9 @@ test('multiverse catalogues contain stable universes with distinct fictional law
 test('multiverse catalogue enforces safe generation bounds', () => {
   assert.throws(() => generateMultiverseCatalog({}, 0), RangeError);
   assert.throws(() => generateMultiverseCatalog({}, 17), RangeError);
+});
+
+test('sector generation tolerates missing or malformed universe rule overrides', () => {
+  assert.doesNotThrow(() => generateUniverseSector({ seed: 11, rules: null }));
+  assert.doesNotThrow(() => generateUniverseSector({ seed: 11, rules: { preferredPlanetKinds: ['not-a-planet'], gravityScale: 999 } }));
 });
