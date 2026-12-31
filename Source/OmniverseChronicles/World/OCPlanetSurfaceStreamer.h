@@ -6,6 +6,7 @@
 
 class UProceduralMeshComponent;
 class UMaterialInterface;
+class USceneComponent;
 
 /**
  * Runtime planetary terrain streamer for the Unreal target.
