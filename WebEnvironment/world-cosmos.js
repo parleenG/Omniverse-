@@ -88,3 +88,31 @@ export function civilizationLabel(tier) {
   if (!Number.isInteger(tier) || tier < 0 || tier > 10) return 'Unclassified';
   return ['Pre-industrial','Planetary emerging','Planetary','Planetary advanced','Stellar emerging','Stellar','Stellar advanced','Galactic emerging','Galactic','Intergalactic','Cosmic'][tier];
 }
+
+const universeProfiles = [
+  { name: 'Baseline Continuum', laws: 'Familiar stellar and planetary physics', gravity: 'Standard', spacetime: 'Stable' },
+  { name: 'Pelagic Continuum', laws: 'Ocean-dominant worlds and dense atmospheric systems', gravity: 'Variable', spacetime: 'Stable' },
+  { name: 'Luminous Continuum', laws: 'High-energy stars and radiant nebular regions', gravity: 'Standard', spacetime: 'Stable' },
+  { name: 'Crystalline Continuum', laws: 'Silicate megastructures and mineral-rich planetary systems', gravity: 'Elevated', spacetime: 'Stable' },
+  { name: 'Umbral Continuum', laws: 'Dark-matter-dominant structures and sparse visible matter', gravity: 'Anomalous', spacetime: 'Stable' },
+  { name: 'Tidal Continuum', laws: 'Strong orbital resonances and extreme tidal environments', gravity: 'Variable', spacetime: 'Distorted locally' },
+  { name: 'Echo Continuum', laws: 'Fictional regions with measurable temporal drift', gravity: 'Standard', spacetime: 'Variable' }
+];
+
+export function generateMultiverseCatalog({ seed = 1847, radius = 1 } = {}, count = universeProfiles.length) {
+  if (!Number.isFinite(seed)) throw new TypeError('Multiverse seed must be finite');
+  if (!Number.isInteger(count) || count < 1 || count > 12) throw new RangeError('Universe count must be from 1 to 12');
+  return universeProfiles.slice(0, count).map((profile, index) => {
+    const universeSeed = Math.trunc(seed) + (index + 1) * 7919;
+    const rng = rngFor('universe:' + universeSeed);
+    return {
+      id: 'universe-' + hash32(String(universeSeed)).toString(16),
+      name: profile.name,
+      seed: universeSeed,
+      laws: profile.laws,
+      gravity: profile.gravity,
+      spacetime: profile.spacetime,
+      galaxies: generateUniverseNeighborhood({ seed: universeSeed }, radius)
+    };
+  });
+}
