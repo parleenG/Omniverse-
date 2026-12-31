@@ -3,6 +3,8 @@
 #include "Characters/OCPlayerCharacter.h"
 #include "Engine/World.h"
 #include "World/OCProceduralWorld.h"
+#include "World/OCPlanetSurfaceStreamer.h"
+#include "Kismet/GameplayStatics.h"
 #include "World/OCWorldEnvironment.h"
 #include "World/OCEarthExperience.h"
 
@@ -32,10 +34,28 @@ void AOCGameMode::BeginPlay()
             EarthExperience->GenerateWorldEvent(FIntPoint::ZeroValue, 0);
         }
 
-        World->SpawnActor<AOCProceduralWorld>(
-            AOCProceduralWorld::StaticClass(),
-            FVector::ZeroVector,
-            FRotator::ZeroRotator,
-            SpawnParameters);
+        if (bUseStreamedPlanetTerrain)
+        {
+            const FTransform SpawnTransform(FRotator::ZeroRotator, FVector::ZeroVector);
+            AOCPlanetSurfaceStreamer* Streamer = World->SpawnActorDeferred<AOCPlanetSurfaceStreamer>(
+                AOCPlanetSurfaceStreamer::StaticClass(),
+                SpawnTransform,
+                this,
+                nullptr,
+                ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+            if (IsValid(Streamer))
+            {
+                Streamer->WorldSeed = PlanetStreamSeed;
+                UGameplayStatics::FinishSpawningActor(Streamer, SpawnTransform);
+            }
+        }
+        else
+        {
+            World->SpawnActor<AOCProceduralWorld>(
+                AOCProceduralWorld::StaticClass(),
+                FVector::ZeroVector,
+                FRotator::ZeroRotator,
+                SpawnParameters);
+        }
     }
 }
