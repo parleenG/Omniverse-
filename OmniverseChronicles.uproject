@@ -1,0 +1,13 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Category": "Games",
+  "Description": "Omniverse Chronicles - Android-first third-person open-world game.",
+  "Modules": [
+    {
+      "Name": "OmniverseChronicles",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
