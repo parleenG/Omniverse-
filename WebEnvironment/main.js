@@ -54,10 +54,12 @@ const terrain=new THREE.Mesh(geo,terrainMaterial);terrain.receiveShadow=true;sce
 
 // A compact, shader-animated river ribbon follows the carved drainage valley.
 const riverPoints=[];for(let i=0;i<=320;i++){const x=-HALF+i/320*WORLD;riverPoints.push(new THREE.Vector3(x,heightAt(x,riverZ(x))+1.3,riverZ(x)))}
-const riverCurve=new THREE.CatmullRomCurve3(riverPoints);const riverGeo=new THREE.BufferGeometry().setFromPoints(riverCurve.getPoints(700));
-const waterMat=new THREE.MeshPhysicalMaterial({color:0x4d8990,roughness:.16,metalness:.06,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.08});
-waterMat.onBeforeCompile=shader=>{shader.uniforms.uRiverTime={value:0};shader.vertexShader='uniform float uRiverTime;\\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\ntransformed.y += sin(position.x * 0.75 + uRiverTime * 1.7) * 0.055 + cos(position.y * 1.2 + uRiverTime) * 0.035;');waterMat.userData.shader=shader};
-const river=new THREE.Mesh(new THREE.TubeGeometry(riverCurve,700,5.8,8,false),waterMat);scene.add(river);
+const riverCurve=new THREE.CatmullRomCurve3(riverPoints);const riverSamples=riverCurve.getPoints(700),riverVertices=[],riverUvs=[],riverIndices=[];
+for(let i=0;i<riverSamples.length;i++){const p=riverSamples[i],t=riverCurve.getTangent(i/(riverSamples.length-1)),side=new THREE.Vector3(-t.z,0,t.x).normalize();for(const sign of [-1,1]){const v=p.clone().addScaledVector(side,sign*12);riverVertices.push(v.x,v.y,v.z);riverUvs.push(i/riverSamples.length,sign>0?1:0)}if(i<riverSamples.length-1){const a=i*2;riverIndices.push(a,a+1,a+2,a+1,a+3,a+2)}}
+const riverGeo=new THREE.BufferGeometry();riverGeo.setAttribute('position',new THREE.Float32BufferAttribute(riverVertices,3));riverGeo.setAttribute('uv',new THREE.Float32BufferAttribute(riverUvs,2));riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();
+const waterMat=new THREE.MeshPhysicalMaterial({color:0x4d8990,roughness:.16,metalness:.06,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide});
+waterMat.onBeforeCompile=shader=>{shader.uniforms.uRiverTime={value:0};shader.vertexShader='uniform float uRiverTime;\\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\ntransformed.y += sin(position.x * 0.75 + uRiverTime * 1.7) * 0.055 + cos(position.z * 1.2 + uRiverTime) * 0.035;');waterMat.userData.shader=shader};
+const river=new THREE.Mesh(riverGeo,waterMat);scene.add(river);
 const banks=new THREE.Group();for(let side of [-1,1]){const points=[];for(let i=0;i<=320;i++){const x=-HALF+i/320*WORLD,z=riverZ(x)+side*13;points.push(new THREE.Vector3(x,heightAt(x,z)+.8,z))}const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),450,1.7,5,false),new THREE.MeshStandardMaterial({color:0x8b8767,roughness:1}));banks.add(m)}scene.add(banks);
 
 // Tree geometry is instanced; optional scanned GLB assets can replace the fallback without changing scatter logic.
