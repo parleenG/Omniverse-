@@ -165,12 +165,12 @@ function launchSpaceFlight(system){
   document.querySelector('#flight-system-name').textContent=system.name+' · '+system.starClass;
   const destination=document.querySelector('#flight-destination');destination.replaceChildren();
   const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Select destination system';destination.appendChild(placeholder);
-  for(const candidate of activeCosmosSector?.systems||[]){if(candidate.id===system.id)continue;const option=document.createElement('option');option.value=candidate.id;option.textContent=candidate.name+' · '+candidate.starClass;destination.appendChild(option)}
+  const flightDestinations=activeUniverse.galaxies.flatMap(galaxy=>galaxy.systems.map(candidate=>({...candidate,galaxyId:galaxy.id,galaxyName:galaxy.name,sector:galaxy.sector})));for(const candidate of flightDestinations){if(candidate.id===system.id)continue;const option=document.createElement('option');option.value=candidate.id;option.textContent=candidate.name+' · '+candidate.galaxyName;destination.appendChild(option)}
   destination.disabled=destination.options.length<2;document.querySelector('#flight-jump').disabled=true;
   destination.onchange=()=>{document.querySelector('#flight-jump').disabled=!destination.value};
   const flightCanvas=document.querySelector('#spaceflight-canvas');
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
-  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message),onLand:launchPlanetSurface,onTravel:nextSystem=>{closeSpaceFlight();launchSpaceFlight(nextSystem)},systems:activeCosmosSector?.systems||[]});
+  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message),onLand:launchPlanetSurface,onTravel:nextSystem=>{activeCosmosSector=activeUniverse.galaxies.find(galaxy=>galaxy.id===nextSystem.galaxyId)||activeCosmosSector;cosmosSectorList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el.dataset.galaxyId===activeCosmosSector?.id));closeSpaceFlight();launchSpaceFlight(nextSystem)},systems:flightDestinations});
 }
 function closeSpaceFlight(){
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
@@ -218,7 +218,7 @@ function renderCosmosSector(sector,button){
 }
 function appendGalaxyButton(universe,galaxy){
   const sectorButton=appendText(cosmosSectorList,'button','cosmos-sector','');
-  sectorButton.type='button';
+  sectorButton.type='button';sectorButton.dataset.galaxyId=galaxy.id;
   appendText(sectorButton,'strong','',galaxy.name);
   appendText(sectorButton,'small','',galaxy.type+' · '+galaxy.systems.length+' systems · '+galaxy.sector.x+','+galaxy.sector.y+','+galaxy.sector.z);
   sectorButton.addEventListener('click',()=>renderCosmosSector(galaxy,sectorButton));
