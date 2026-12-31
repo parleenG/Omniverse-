@@ -339,7 +339,7 @@ void AOCProceduralWorld::GenerateFoliage(
                     WorldY + Random.FRandRange(-SafeSpacing * 0.35f, SafeSpacing * 0.35f),
                     Height);
                 const FRotator Rotation(0.0f, Yaw, Random.FRandRange(-3.0f, 3.0f));
-                Components[MeshChoice]->AddInstance(FTransform(Rotation, Location, FVector(Scale)));
+                Components[MeshChoice]->AddInstance(FTransform(Rotation, Location, FVector(Scale)), false);
             }
         }
     };
