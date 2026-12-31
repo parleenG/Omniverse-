@@ -20,7 +20,7 @@ Current browser implementation includes:
 - Distant mountain horizon, day/night lighting, moon and night stars.
 - Procedural cloud banks, rain particles, overcast and mist weather.
 - Third-person explorer, follow camera, jump, keyboard movement, touch joystick and touch camera.
-- Five authored landmarks, wildlife ambience, proximity-based discovery and a persistent local field journal.
+- Nine authored landmarks, wildlife ambience, proximity-based discovery and a persistent local field journal.
 - Discovery-driven story stages: The Living Archive, The Listening Forest, Beneath the Current, The Empty City, A Shared Sky and Beyond the Blue.
 
 ## Run and build
