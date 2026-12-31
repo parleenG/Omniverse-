@@ -1,5 +1,9 @@
 #include "World/OCEarthExperience.h"
 
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "World/OCExplorationSaveSubsystem.h"
+
 namespace
 {
     int32 MakeRegionSeed(FIntPoint Coordinate, int32 WorldSeed)
@@ -126,6 +130,16 @@ TArray<FOCEarthDiscovery> UOCEarthExperience::GenerateRegion(FIntPoint RegionCoo
             Discovery.Type == EOCEarthDiscoveryType::DeepOceanTrench ||
             Discovery.Type == EOCEarthDiscoveryType::VolcanicCaldera ||
             Discovery.Type == EOCEarthDiscoveryType::AuroraField;
+        if (UWorld* World = GetWorld())
+        {
+            if (UGameInstance* GameInstance = World->GetGameInstance())
+            {
+                if (UOCExplorationSaveSubsystem* Save = GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>())
+                {
+                    Discovery.bDiscovered = Save->HasDiscovery(Discovery.Id);
+                }
+            }
+        }
         RegionDiscoveries.Add(Discovery);
         DiscoveryIndex.Add(Discovery.Id, Discovery);
     }
@@ -139,16 +153,29 @@ bool UOCEarthExperience::MarkDiscovered(const FString& DiscoveryId)
     FOCEarthDiscovery* Discovery = DiscoveryIndex.Find(DiscoveryId);
     if (!Discovery) return false;
     Discovery->bDiscovered = true;
-    if (TArray<FOCEarthDiscovery>* Region = GeneratedRegions.Find(
-        FIntPoint::ZeroValue))
+    if (UWorld* World = GetWorld())
     {
-        for (FOCEarthDiscovery& Entry : *Region)
-            if (Entry.Id == DiscoveryId) Entry.bDiscovered = true;
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (UOCExplorationSaveSubsystem* Save = GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>())
+            {
+                if (Save->MarkDiscovery(DiscoveryId))
+                {
+                    Save->AddJournalEntry(FString::Printf(
+                        TEXT("Earth discovery recorded: %s"), *Discovery->Name.ToString()));
+                }
+            }
+        }
     }
     for (TPair<FIntPoint, TArray<FOCEarthDiscovery>>& Pair : GeneratedRegions)
     {
         for (FOCEarthDiscovery& Entry : Pair.Value)
-            if (Entry.Id == DiscoveryId) Entry.bDiscovered = true;
+        {
+            if (Entry.Id == DiscoveryId)
+            {
+                Entry.bDiscovered = true;
+            }
+        }
     }
     return true;
 }
