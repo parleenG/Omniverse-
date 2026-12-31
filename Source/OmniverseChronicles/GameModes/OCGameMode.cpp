@@ -3,6 +3,7 @@
 #include "Characters/OCPlayerCharacter.h"
 #include "Engine/World.h"
 #include "World/OCProceduralWorld.h"
+#include "World/OCWorldEnvironment.h"
 
 AOCGameMode::AOCGameMode()
 {
@@ -17,6 +18,13 @@ void AOCGameMode::BeginPlay()
     {
         FActorSpawnParameters SpawnParameters;
         SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+        World->SpawnActor<AOCWorldEnvironment>(
+            AOCWorldEnvironment::StaticClass(),
+            FVector::ZeroVector,
+            FRotator::ZeroRotator,
+            SpawnParameters);
+
         World->SpawnActor<AOCProceduralWorld>(
             AOCProceduralWorld::StaticClass(),
             FVector::ZeroVector,
