@@ -51,7 +51,7 @@ See `docs/ENVIRONMENT_ASSET_MANIFEST.md` for the CC0 asset shortlist and mobile 
 
 ## Unreal environment foundation
 
-The Unreal project contains seeded procedural terrain, a river surface, biome-aware foliage placement hooks, a dynamic day/night and weather actor, a TPS player foundation, Editor-side material generation scripts and an optional `AOCPlanetSurfaceStreamer` actor. `AOCGameMode::bUseStreamedPlanetTerrain` can select the streamed planar surface at startup; the default remains the finite Earth valley.
+The Unreal project contains seeded procedural terrain, a river surface, biome-aware foliage placement hooks, a dynamic day/night and weather actor, a TPS player foundation, Editor-side material generation scripts and an optional `AOCPlanetSurfaceStreamer` actor and deterministic wormhole-sector resolution in `UOCUniverseDirector`. `AOCGameMode::bUseStreamedPlanetTerrain` can select the streamed planar surface at startup; the default remains the finite Earth valley.
 
 ## Verification boundary
 
