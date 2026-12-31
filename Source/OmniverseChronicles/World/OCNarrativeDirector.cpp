@@ -98,6 +98,34 @@ TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateLeadBatch(
     return Result;
 }
 
+TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateNextLeadBatch(
+    FIntPoint RegionCoordinate,
+    int32 Count)
+{
+    const FString RegionId = FString::Printf(
+        TEXT("region:%d:%d"), RegionCoordinate.X, RegionCoordinate.Y);
+
+    UWorld* World = GetWorld();
+    UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+    UOCExplorationSaveSubsystem* Save = GameInstance
+        ? GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>()
+        : nullptr;
+
+    const int32 BatchIndex = Save ? Save->GetLeadBatchIndex(RegionId) : 0;
+    TArray<FOCExpeditionLead> Leads = GenerateLeadBatch(RegionCoordinate, BatchIndex, Count);
+
+    const bool bBatchCompleted = Leads.Num() > 0
+        && Leads.ContainsByPredicate([](const FOCExpeditionLead& Lead) { return !Lead.bCompleted; }) == false;
+
+    if (bBatchCompleted && Save)
+    {
+        Save->AdvanceLeadBatch(RegionId);
+        return GenerateLeadBatch(RegionCoordinate, Save->GetLeadBatchIndex(RegionId), Count);
+    }
+
+    return Leads;
+}
+
 bool UOCNarrativeDirector::CompleteLead(const FString& LeadId, const FText& LeadTitle)
 {
     if (LeadId.TrimStartAndEnd().IsEmpty())
