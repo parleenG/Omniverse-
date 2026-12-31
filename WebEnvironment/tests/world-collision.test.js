@@ -30,3 +30,11 @@ test('collision grid rejects invalid obstacle geometry', () => {
   assert.throws(() => grid.add(0, 0, -1), TypeError);
   assert.throws(() => grid.add(Number.NaN, 0, 1), TypeError);
 });
+
+test('collision grid can be cleared when streamed chunks unload', () => {
+  const grid = new SpatialCollisionGrid(32);
+  grid.add(0, 0, 5);
+  assert.equal(grid.isBlocked(0, 0), true);
+  grid.clear();
+  assert.equal(grid.isBlocked(0, 0), false);
+});
