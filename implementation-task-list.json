@@ -1,0 +1,916 @@
+{
+  "project": "Omniverse Chronicles",
+  "version": "1.0.0",
+  "description": "AAA Open-World 3D Third-Person Mobile Game with Multiverse & Simulation-Aware NPCs",
+  "targetPlatforms": ["iOS", "Android", "Web (WebGPU)"],
+  "renderTarget": "16:9 Landscape, 1920x1080",
+  "performanceTarget": "60 FPS, 8ms frame budget on mobile",
+  "coverageTarget": "80%",
+  "phases": [
+    {
+      "id": "phase-0",
+      "title": "Foundation & Project Setup",
+      "description": "Establish build pipeline, testing infrastructure, and core architecture",
+      "order": 0,
+      "dependencies": [],
+      "tasks": [
+        {
+          "id": "task-001",
+          "title": "Configure TypeScript strict mode and build pipeline",
+          "description": "Enable strict TypeScript config, add build validation hooks, configure source maps for debugging",
+          "filesToCreate": ["tsconfig.build.json", ".eslintrc.json", ".prettierrc"],
+          "filesToModify": ["tsconfig.json", "package.json"],
+          "dependencies": [],
+          "acceptanceCriteria": ["tsc --noEmit passes with zero errors", "ESLint and Prettier configured and runnable", "Build produces source maps", "CI pipeline validates on PR"],
+          "estimatedEffortHours": 4,
+          "priority": "CRITICAL"
+        },
+        {
+          "id": "task-002",
+          "title": "Set up test infrastructure (Vitest + Playwright)",
+          "description": "Configure Vitest for unit/integration tests and Playwright for E2E tests with mobile emulation",
+          "filesToCreate": ["vitest.config.ts", "playwright.config.ts", "tests/setup.ts", "tests/e2e/mobile-setup.ts"],
+          "filesToModify": ["package.json"],
+          "dependencies": ["task-001"],
+          "acceptanceCriteria": ["npm test runs unit tests", "npm run test:e2e runs Playwright tests", "Coverage reporter configured for 80% threshold", "Mobile device emulation working (iPhone 15, Pixel 8)"],
+          "estimatedEffortHours": 6,
+          "priority": "CRITICAL"
+        },
+        {
+          "id": "task-003",
+          "title": "Create main entry point and game loop",
+          "description": "Implement core game loop with fixed timestep, frame budget tracking, and mobile-optimized rendering loop",
+          "filesToCreate": ["src/core/main.ts", "src/core/game-loop.ts", "src/core/frame-budget.ts", "src/core/performance-monitor.ts"],
+          "filesToModify": [],
+          "dependencies": ["task-001"],
+          "acceptanceCriteria": ["Game starts and runs at 60 FPS", "Fixed timestep (16.67ms) with interpolation", "Frame budget monitor alerts at 8ms threshold", "Pause/resume lifecycle handling", "Memory pressure detection"],
+          "estimatedEffortHours": 8,
+          "priority": "CRITICAL"
+        },
+        {
+          "id": "task-004",
+          "title": "Implement input system for mobile (touch + gamepad)",
+          "description": "Touch controls with virtual joystick, gesture recognition, and Bluetooth gamepad support",
+          "filesToCreate": ["src/input/touch-controls.ts", "src/input/virtual-joystick.ts", "src/input/gesture-recognizer.ts", "src/input/gamepad-manager.ts", "src/input/input-manager.ts"],
+          "filesToModify": [],
+          "dependencies": ["task-003"],
+          "acceptanceCriteria": ["Virtual joystick for movement (left) and camera (right)", "Tap/hold/swipe gestures recognized", "Gamepad API integration with standard mappings", "Input remapping support", "Accessibility: adjustable touch target sizes"],
+          "estimatedEffortHours": 12,
+          "priority": "HIGH"
+        }
+      ]
+    },
+    {
+      "id": "phase-1",
+      "title": "Rendering Enhancements - Photorealistic Pipeline",
+      "description": "Upgrade clustered forward renderer with photorealistic features for mobile TBDR GPUs",
+      "order": 1,
+      "dependencies": ["phase-0"],
+      "tasks": [
+        {
+          "id": "task-101",
+          "title": "Implement physically-based rendering (PBR) materials",
+          "description": "Add metallic/roughness workflow, IBL with prefiltered environment maps, and energy conservation",
+          "filesToCreate": ["src/renderer/pbr-material.ts", "src/renderer/ibl.ts", "src/renderer/environment-map.ts", "src/renderer/brdf-lut.ts"],
+          "filesToModify": ["src/renderer/pipeline.ts", "src/renderer/tbdr.ts"],
+          "dependencies": [],
+          "acceptanceCriteria": ["Metallic/roughness PBR shading working", "Image-based lighting with prefiltered cubemaps", "BRDF LUT integration", "Energy conservation validated", "ASTC 8x8 compressed environment maps"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-102",
+          "title": "Add clustered forward+ rendering with light culling",
+          "description": "Implement tiled/clustered light culling supporting 100+ dynamic lights, volumetric fog, and decals",
+          "filesToCreate": ["src/renderer/light-culling.ts", "src/renderer/clustered-shading.ts", "src/renderer/volumetric-fog.ts", "src/renderer/decal-system.ts"],
+          "filesToModify": ["src/renderer/pipeline.ts"],
+          "dependencies": ["task-101"],
+          "acceptanceCriteria": ["100+ dynamic lights at 60 FPS on mobile", "Cluster grid 16x9x24 matching TBDR", "Volumetric fog with temporal reprojection", "Deferred decals with normal blending", "Light cookies/gobos support"],
+          "estimatedEffortHours": 20,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-103",
+          "title": "Implement virtual texture streaming with ASTC",
+          "description": "Streaming virtual texture system with mip-level loading, ASTC 6x6/8x8 compression, and feedback-driven eviction",
+          "filesToCreate": ["src/renderer/virtual-texture.ts", "src/renderer/texture-streaming.ts", "src/renderer/astc-compressor.ts", "src/renderer/texture-feedback.ts"],
+          "filesToModify": ["src/renderer/pipeline.ts", "src/renderer/tbdr.ts"],
+          "dependencies": ["task-101"],
+          "acceptanceCriteria": ["Virtual texture tiles stream on demand", "ASTC 6x6/8x8 hardware decompression", "Feedback buffer for resident tile tracking", "LRU eviction with camera prediction", "Draco-compressed geometry integration"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-104",
+          "title": "Add post-processing pipeline (bloom, DOF, motion blur, TAA)",
+          "description": "Mobile-optimized post-processing with temporal anti-aliasing, depth of field, motion blur, and bloom",
+          "filesToCreate": ["src/renderer/post-process.ts", "src/renderer/taa.ts", "src/renderer/bloom.ts", "src/renderer/dof.ts", "src/renderer/motion-blur.ts", "src/renderer/color-grading.ts"],
+          "filesToModify": ["src/renderer/pipeline.ts"],
+          "dependencies": ["task-102"],
+          "acceptanceCriteria": ["TAA with history rejection and jitter", "Bokeh depth of field (near/far)", "Velocity-buffer motion blur", "Bloom with threshold and knee", "ACES tone mapping + color grading LUT", "All passes under 2ms on mobile"],
+          "estimatedEffortHours": 14,
+          "priority": "MEDIUM"
+        },
+        {
+          "id": "task-105",
+          "title": "Implement GPU-driven rendering with mesh shaders",
+          "description": "Mesh shader pipeline for culling, LOD selection, and draw command generation on GPU",
+          "filesToCreate": ["src/renderer/mesh-shader.ts", "src/renderer/gpu-culling.ts", "src/renderer/draw-command-gen.ts", "src/renderer/lod-system.ts"],
+          "filesToModify": ["src/renderer/pipeline.ts", "src/renderer/tbdr.ts"],
+          "dependencies": ["task-102", "task-103"],
+          "acceptanceCriteria": ["Mesh shader culling reduces draw calls 50%+", "GPU LOD selection per cluster", "Indirect draw commands generated on GPU", "Cluster cone culling with hierarchy", "Fallback for non-mesh-shader GPUs"],
+          "estimatedEffortHours": 18,
+          "priority": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "id": "phase-2",
+      "title": "Audio System",
+      "description": "Spatial audio with HRTF, environmental occlusion, and adaptive music",
+      "order": 2,
+      "dependencies": ["phase-0"],
+      "tasks": [
+        {
+          "id": "task-201",
+          "title": "Implement core audio engine with Web Audio API",
+          "description": "Audio context management, buffer streaming, and mobile audio unlock handling",
+          "filesToCreate": ["src/audio/audio-engine.ts", "src/audio/audio-context.ts", "src/audio/buffer-manager.ts", "src/audio/mobile-audio-unlock.ts"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["Audio context created/resumed on user gesture", "Streaming buffers for long assets", "Memory budget enforcement (<50MB)", "Suspend/resume on app background/foreground", "iOS Safari audio unlock flow"],
+          "estimatedEffortHours": 8,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-202",
+          "title": "Add spatial audio with HRTF and occlusion",
+          "description": "Binaural HRTF rendering, ray-traced occlusion, and room reverb simulation",
+          "filesToCreate": ["src/audio/spatial-audio.ts", "src/audio/hrtf-renderer.ts", "src/audio/occlusion-system.ts", "src/audio/reverb-zones.ts"],
+          "filesToModify": ["src/audio/audio-engine.ts"],
+          "dependencies": ["task-201"],
+          "acceptanceCriteria": ["HRTF convolution for binaural audio", "Real-time occlusion via raycasting", "Reverb zones with early/late reflections", "Distance attenuation curves", "Doppler shift for moving sources"],
+          "estimatedEffortHours": 14,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-203",
+          "title": "Implement adaptive music system",
+          "description": "Layered music with vertical/horizontal transitions, intensity tracking, and combat/exploration states",
+          "filesToCreate": ["src/audio/adaptive-music.ts", "src/audio/music-layer.ts", "src/audio/transition-manager.ts", "src/audio/intensity-tracker.ts"],
+          "filesToModify": ["src/audio/audio-engine.ts"],
+          "dependencies": ["task-201"],
+          "acceptanceCriteria": ["Vertical layering (add/remove stems)", "Horizontal transitions (quantized crossfade)", "Combat/exploration/tension states", "Stinger system for events", "Seamless loop points"],
+          "estimatedEffortHours": 10,
+          "priority": "MEDIUM"
+        },
+        {
+          "id": "task-204",
+          "title": "Add audio asset pipeline and compression",
+          "description": "Opus/Ogg Vorbis compression, streaming manifest, and platform-specific delivery",
+          "filesToCreate": ["src/audio/asset-pipeline.ts", "src/audio/codec-selector.ts", "src/audio/streaming-manifest.ts"],
+          "filesToModify": ["src/audio/buffer-manager.ts"],
+          "dependencies": ["task-201"],
+          "acceptanceCriteria": ["Opus for streaming, Ogg for SFX", "Platform codec selection (AAC on iOS)", "Manifest-based progressive loading", "Total audio bundle <100MB"],
+          "estimatedEffortHours": 6,
+          "priority": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "id": "phase-3",
+      "title": "UI/HUD System",
+      "description": "Accessible, performant UI with 16:9 landscape layout and mobile-safe areas",
+      "order": 3,
+      "dependencies": ["phase-0"],
+      "tasks": [
+        {
+          "id": "task-301",
+          "title": "Create UI framework with React-like component model",
+          "description": "Lightweight component system with virtual DOM diffing, state management, and layout engine",
+          "filesToCreate": ["src/ui/component.ts", "src/ui/virtual-dom.ts", "src/ui/state-manager.ts", "src/ui/layout-engine.ts", "src/ui/style-system.ts"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["Component lifecycle (mount/update/unmount)", "Reactive state with dirty tracking", "Flexbox-like layout with safe-area insets", "Style system with theme tokens", "Under 1ms UI frame time"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-302",
+          "title": "Build HUD components (health, abilities, minimap, compass)",
+          "description": "Core HUD elements with animation, cooldown displays, and multiverse indicators",
+          "filesToCreate": ["src/ui/hud/health-bar.ts", "src/ui/hud/ability-wheel.ts", "src/ui/hud/minimap.ts", "src/ui/hud/compass.ts", "src/ui/hud/multiverse-indicator.ts", "src/ui/hud/resource-bars.ts"],
+          "filesToModify": [],
+          "dependencies": ["task-301"],
+          "acceptanceCriteria": ["Health/energy bars with damage prediction", "Ability wheel with cooldown arcs", "Minimap with POI filtering", "Compass with objective markers", "Multiverse instability visualization", "All elements respect safe areas"],
+          "estimatedEffortHours": 12,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-303",
+          "title": "Implement menu system (pause, inventory, skills, settings)",
+          "description": "Full-screen menus with keyboard/gamepad/touch navigation, animations, and accessibility",
+          "filesToCreate": ["src/ui/menu/pause-menu.ts", "src/ui/menu/inventory-screen.ts", "src/ui/menu/skill-tree.ts", "src/ui/menu/settings-screen.ts", "src/ui/menu/navigation-manager.ts"],
+          "filesToModify": [],
+          "dependencies": ["task-301"],
+          "acceptanceCriteria": ["Focus management with roving tabindex", "Gamepad navigation (D-pad/stick)", "Touch scroll with momentum", "Enter/exit animations (<300ms)", "Screen reader announcements", "Settings persist to storage"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-304",
+          "title": "Add accessibility features (WCAG 2.2 AA)",
+          "description": "Screen reader support, high contrast mode, text scaling, reduced motion, color blind modes",
+          "filesToCreate": ["src/ui/accessibility/screen-reader.ts", "src/ui/accessibility/contrast-mode.ts", "src/ui/accessibility/text-scaling.ts", "src/ui/accessibility/reduced-motion.ts", "src/ui/accessibility/color-blind.ts"],
+          "filesToModify": ["src/ui/style-system.ts", "src/ui/component.ts"],
+          "dependencies": ["task-301"],
+          "acceptanceCriteria": ["ARIA labels on all interactive elements", "High contrast theme (7:1 ratio)", "Text scaling up to 200%", "Reduced motion disables non-essential animations", "Protanopia/deuteranopia/tritanopia modes", "Focus indicators visible"],
+          "estimatedEffortHours": 10,
+          "priority": "HIGH"
+        }
+      ]
+    },
+    {
+      "id": "phase-4",
+      "title": "Save/Load System",
+      "description": "Cross-platform save system with cloud sync, versioning, and corruption recovery",
+      "order": 4,
+      "dependencies": ["phase-0"],
+      "tasks": [
+        {
+          "id": "task-401",
+          "title": "Implement save serialization with schema versioning",
+          "description": "Binary serialization (MessagePack), schema migration, and integrity checksums",
+          "filesToCreate": ["src/save/serializer.ts", "src/save/schema-versioning.ts", "src/save/migration-runner.ts", "src/save/integrity-check.ts"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["MessagePack binary serialization", "Schema version in save header", "Automatic migration v1->v2->vN", "CRC32 integrity verification", "Corrupted save detection and recovery"],
+          "estimatedEffortHours": 10,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-402",
+          "title": "Create platform storage abstraction (IndexedDB, AsyncStorage, FileSystem)",
+          "description": "Unified storage API with quota management, encryption, and background sync",
+          "filesToCreate": ["src/save/storage-adapter.ts", "src/save/indexeddb-adapter.ts", "src/save/async-storage-adapter.ts", "src/save/filesystem-adapter.ts", "src/save/encryption.ts", "src/save/quota-manager.ts"],
+          "filesToModify": [],
+          "dependencies": ["task-401"],
+          "acceptanceCriteria": ["IndexedDB for web (50MB+ quota)", "AsyncStorage for React Native", "File System Access API for desktop", "AES-256-GCM encryption for sensitive data", "Quota monitoring with LRU eviction", "Background sync to cloud"],
+          "estimatedEffortHours": 12,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-403",
+          "title": "Implement cloud save with conflict resolution",
+          "description": "Multi-device sync, last-write-wins with merge, and offline-first architecture",
+          "filesToCreate": ["src/save/cloud-sync.ts", "src/save/conflict-resolver.ts", "src/save/offline-queue.ts", "src/save/sync-scheduler.ts"],
+          "filesToModify": ["src/save/storage-adapter.ts"],
+          "dependencies": ["task-402"],
+          "acceptanceCriteria": ["Firebase/Supabase backend integration", "Vector clocks for conflict detection", "Automatic merge for non-conflicting fields", "Manual resolution UI for conflicts", "Offline queue with retry/backoff", "Sync status indicator in UI"],
+          "estimatedEffortHours": 14,
+          "priority": "MEDIUM"
+        },
+        {
+          "id": "task-404",
+          "title": "Add save/load UI and slot management",
+          "description": "Save slot UI with thumbnails, playtime, location, and quick save/load",
+          "filesToCreate": ["src/ui/save/save-slot-ui.ts", "src/ui/save/save-thumbnail.ts", "src/ui/save/quick-save.ts", "src/ui/save/load-screen.ts"],
+          "filesToModify": ["src/ui/menu/pause-menu.ts"],
+          "dependencies": ["task-303", "task-402"],
+          "acceptanceCriteria": ["5 save slots + auto-save + quick-save", "Thumbnails with scene capture", "Playtime, location, level display", "Quick save (F5) / quick load (F9)", "Delete confirmation", "Cloud sync status per slot"],
+          "estimatedEffortHours": 8,
+          "priority": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "id": "phase-5",
+      "title": "Story Mode System",
+      "description": "Narrative framework with branching dialogue, quests, and multiverse consequences",
+      "order": 5,
+      "dependencies": ["phase-0", "phase-3"],
+      "tasks": [
+        {
+          "id": "task-501",
+          "title": "Create narrative data format and runtime",
+          "description": "YAML/JSON narrative scripts, dialogue trees, condition evaluation, and variable tracking",
+          "filesToCreate": ["src/story/narrative-script.ts", "src/story/dialogue-tree.ts", "src/story/condition-evaluator.ts", "src/story/variable-store.ts", "src/story/narrative-director.ts"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["YAML narrative files with dialogue nodes", "Branching conditions (variables, flags, stats)", "Variable store with persistence", "Narrative director manages scene flow", "Hot-reload for narrative iteration"],
+          "estimatedEffortHours": 14,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-502",
+          "title": "Implement quest system with multiverse branching",
+          "description": "Quest stages, objectives, rewards, and timeline-specific quest variants",
+          "filesToCreate": ["src/story/quest-system.ts", "src/story/quest-definition.ts", "src/story/objective-tracker.ts", "src/story/multiverse-quest.ts", "src/story/reward-manager.ts"],
+          "filesToModify": ["src/story/narrative-director.ts"],
+          "dependencies": ["task-501"],
+          "acceptanceCriteria": ["Multi-stage quests with objectives", "Timeline-specific quest variants", "Objective types: kill, collect, reach, talk, survive", "Rewards: XP, items, abilities, narrative flags", "Quest log UI with tracking"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-503",
+          "title": "Add cutscene system with timeline integration",
+          "description": "Sequenced cutscenes, camera paths, character animation triggers, and skip/replay",
+          "filesToCreate": ["src/story/cutscene-system.ts", "src/story/camera-path.ts", "src/story/animation-trigger.ts", "src/story/cutscene-player.ts"],
+          "filesToModify": ["src/renderer/pipeline.ts"],
+          "dependencies": ["task-501", "task-101"],
+          "acceptanceCriteria": ["Camera spline paths with easing", "Character animation timeline sync", "Subtitle system with localization", "Skip with confirmation", "Replay from pause menu", "Seamless gameplay transition"],
+          "estimatedEffortHours": 12,
+          "priority": "MEDIUM"
+        },
+        {
+          "id": "task-504",
+          "title": "Implement companion/NPC relationship system",
+          "description": "Affinity tracking, dialogue unlocks, combat synergies, and multiverse memory persistence",
+          "filesToCreate": ["src/story/companion-system.ts", "src/story/affinity-tracker.ts", "src/story/relationship-dialogue.ts", "src/story/companion-abilities.ts"],
+          "filesToModify": ["src/ai/consciousness.ts", "src/characters/classes.ts"],
+          "dependencies": ["task-501", "task-1001"],
+          "acceptanceCriteria": ["Affinity -100 to 100 per companion", "Dialogue unlocks at thresholds", "Combat combo abilities unlocked", "Memories persist across timelines", "Betrayal/loyalty narrative branches"],
+          "estimatedEffortHours": 14,
+          "priority": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "id": "phase-6",
+      "title": "Mobile Build Pipeline",
+      "description": "EAS Build configuration, native modules, app store delivery, and OTA updates",
+      "order": 6,
+      "dependencies": ["phase-0", "phase-1", "phase-2", "phase-3", "phase-4"],
+      "tasks": [
+        {
+          "id": "task-601",
+          "title": "Configure Expo/React Native project with EAS Build",
+          "description": "eas.json with development/preview/production profiles, native config, and secrets",
+          "filesToCreate": ["eas.json", "app.config.ts", "app.config.production.ts", "credentials.json.template"],
+          "filesToModify": ["package.json"],
+          "dependencies": [],
+          "acceptanceCriteria": ["eas build --profile development works", "eas build --profile production creates store binaries", "iOS: bundle ID, team ID, provisioning", "Android: package name, keystore config", "Secrets in EAS (not repo)"],
+          "estimatedEffortHours": 8,
+          "priority": "CRITICAL"
+        },
+        {
+          "id": "task-602",
+          "title": "Implement native modules for performance-critical systems",
+          "description": "TurboModules for physics, audio, rendering; JSI for shared C++ logic",
+          "filesToCreate": ["src/native/physics-module.ts", "src/native/audio-module.ts", "src/native/rendering-module.ts", "src/native/jsi-bridge.ts", "android/src/main/cpp/physics.cpp", "ios/PhysicsModule.mm"],
+          "filesToModify": [],
+          "dependencies": ["task-601"],
+          "acceptanceCriteria": ["Physics simulation on native thread", "Audio processing via JSI", "Render commands via TurboModule", "Shared C++ math library", "TypeScript definitions generated"],
+          "estimatedEffortHours": 24,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-603",
+          "title": "Configure OTA updates with EAS Update",
+          "description": "Runtime version policy, gradual rollout, rollback capability, and native change detection",
+          "filesToCreate": ["src/ota/update-manager.ts", "src/ota/version-policy.ts", "src/ota/rollback-handler.ts"],
+          "filesToModify": ["app.config.ts", "eas.json"],
+          "dependencies": ["task-601"],
+          "acceptanceCriteria": ["Runtime version tied to native build", "Gradual rollout (10% -> 50% -> 100%)", "One-click rollback in EAS dashboard", "Native change blocks OTA", "Update notification UI"],
+          "estimatedEffortHours": 8,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-604",
+          "title": "Set up CI/CD with GitHub Actions + EAS",
+          "description": "Automated builds on PR, nightly builds, release automation, and artifact upload",
+          "filesToCreate": [".github/workflows/ci.yml", ".github/workflows/nightly.yml", ".github/workflows/release.yml", ".github/workflows/eas-build.yml"],
+          "filesToModify": [],
+          "dependencies": ["task-601"],
+          "acceptanceCriteria": ["PR: typecheck, lint, unit tests", "Nightly: full build + E2E on device farm", "Release: production build + store submit", "Artifacts: sourcemaps, dsym, mapping.txt", "Slack/Discord notifications"],
+          "estimatedEffortHours": 10,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-605",
+          "title": "Optimize bundle size and startup performance",
+          "description": "Code splitting, tree shaking, Hermes bytecode, and startup tracing",
+          "filesToCreate": ["src/performance/bundle-analyzer.ts", "src/performance/startup-trace.ts", "metro.config.js"],
+          "filesToModify": ["package.json", "app.config.ts"],
+          "dependencies": ["task-602"],
+          "acceptanceCriteria": ["JS bundle <20MB (gzipped <5MB)", "Hermes bytecode compilation enabled", "Lazy-loaded screens via Expo Router", "Startup <3s cold, <1s warm", "No duplicate dependencies"],
+          "estimatedEffortHours": 8,
+          "priority": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "id": "phase-7",
+      "title": "Hyper-Realistic Physics Integration",
+      "description": "Rigid body, soft body, fluid, and destruction physics with GPU acceleration",
+      "order": 7,
+      "dependencies": ["phase-0", "phase-1"],
+      "tasks": [
+        {
+          "id": "task-701",
+          "title": "Integrate physics engine (Rapier/Jolt) with ECS",
+          "description": "Rigid body dynamics, collision detection, joints, and character controller",
+          "filesToCreate": ["src/physics/physics-world.ts", "src/physics/rigid-body.ts", "src/physics/collider.ts", "src/physics/character-controller.ts", "src/physics/joint.ts", "src/physics/ecs-sync.ts"],
+          "filesToModify": ["src/core/ecs/world.ts", "src/core/game-loop.ts"],
+          "dependencies": [],
+          "acceptanceCriteria": ["Rapier/Jolt WASM/Native integration", "Fixed timestep physics (60Hz)", "CCD for fast-moving objects", "Character controller with slope/step handling", "ECS sync: physics -> transform components"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-702",
+          "title": "Add soft body and cloth simulation",
+          "description": "XPBD-based soft bodies, cloth with self-collision, and GPU compute shaders",
+          "filesToCreate": ["src/physics/soft-body.ts", "src/physics/cloth.ts", "src/physics/xpbd-solver.ts", "src/physics/gpu-compute-shader.ts"],
+          "filesToModify": ["src/physics/physics-world.ts"],
+          "dependencies": ["task-701"],
+          "acceptanceCriteria": ["Cloth simulation (flags, capes, clothing)", "Soft bodies (jelly, flesh, deformation)", "XPBD solver stable at 60Hz", "GPU compute for particle systems", "Self-collision with spatial hashing"],
+          "estimatedEffortHours": 18,
+          "priority": "MEDIUM"
+        },
+        {
+          "id": "task-703",
+          "title": "Implement fluid simulation and destruction",
+          "description": "SPH fluid, fracturing with Voronoi, debris, and particle systems",
+          "filesToCreate": ["src/physics/fluid-sph.ts", "src/physics/destruction.ts", "src/physics/fracture-patterns.ts", "src/physics/debris-system.ts", "src/physics/particle-system.ts"],
+          "filesToModify": ["src/physics/physics-world.ts", "src/renderer/pipeline.ts"],
+          "dependencies": ["task-701", "task-103"],
+          "acceptanceCriteria": ["SPH fluid (water, lava, blood)", "Voronoi fracture with chunk caching", "Debris with lifetime and fade", "GPU particle system (100k+ particles)", "Fluid-rigid coupling"],
+          "estimatedEffortHours": 20,
+          "priority": "MEDIUM"
+        },
+        {
+          "id": "task-704",
+          "title": "Add vehicle and mount physics",
+          "description": "Raycast/wheel suspension, differential, drift, and mount animation blending",
+          "filesToCreate": ["src/physics/vehicle.ts", "src/physics/wheel-suspension.ts", "src/physics/mount-controller.ts", "src/physics/drivetrain.ts"],
+          "filesToModify": ["src/physics/character-controller.ts"],
+          "dependencies": ["task-701"],
+          "acceptanceCriteria": ["4-wheel raycast suspension", "Limited-slip differential", "Drift physics with Pacejka tire model", "Mount transition animations", "Passenger seating with IK"],
+          "estimatedEffortHours": 14,
+          "priority": "LOW"
+        }
+      ]
+    },
+    {
+      "id": "phase-8",
+      "title": "Character Development Integration",
+      "description": "Progression, equipment, skill trees, and archetype evolution",
+      "order": 8,
+      "dependencies": ["phase-0", "phase-4", "phase-5"],
+      "tasks": [
+        {
+          "id": "task-801",
+          "title": "Implement progression system (XP, levels, prestige)",
+          "description": "Experience curves, level caps, prestige tiers, and stat allocation",
+          "filesToCreate": ["src/progression/xp-system.ts", "src/progression/level-curve.ts", "src/progression/prestige.ts", "src/progression/stat-allocation.ts"],
+          "filesToModify": ["src/characters/classes.ts"],
+          "dependencies": [],
+          "acceptanceCriteria": ["Configurable XP curves per archetype", "Level 1-50 + 10 prestige tiers", "Stat points per level (player choice)", "Prestige resets with permanent bonuses", "Shared account-wide progression"],
+          "estimatedEffortHours": 10,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-802",
+          "title": "Build equipment system (slots, rarity, affixes, sets)",
+          "description": "Item generation, socketing, enchanting, set bonuses, and transmog",
+          "filesToCreate": ["src/equipment/equipment-system.ts", "src/equipment/item-generator.ts", "src/equipment/affix-system.ts", "src/equipment/set-bonuses.ts", "src/equipment/socketing.ts", "src/equipment/transmog.ts"],
+          "filesToModify": ["src/characters/classes.ts", "src/combat/weapons.ts"],
+          "dependencies": ["task-801"],
+          "acceptanceCriteria": ["12 equipment slots", "Rarity: Common -> Mythic (5 tiers)", "Affix pools per slot/rarity", "Set bonuses (2/4/6 piece)", "Gem socketing with color matching", "Transmog appearance separate from stats"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-803",
+          "title": "Create skill tree with archetype specialization",
+          "description": "Three branches per archetype, node prerequisites, respec, and ultimate abilities",
+          "filesToCreate": ["src/progression/skill-tree.ts", "src/progression/skill-node.ts", "src/progression/specialization.ts", "src/progression/respec.ts", "src/progression/ultimate-abilities.ts"],
+          "filesToModify": ["src/characters/archetypes.ts", "src/characters/classes.ts"],
+          "dependencies": ["task-801"],
+          "acceptanceCriteria": ["3 branches per archetype (15 nodes each)", "Prerequisite connections", "Respec with currency cost", "Ultimate at capstone (level 40+)", "Visual tree with unlock animations"],
+          "estimatedEffortHours": 14,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-804",
+          "title": "Implement archetype evolution and multiclassing",
+          "description": "Hybrid archetypes, evolution quests, and timeline-specific variants",
+          "filesToCreate": ["src/progression/archetype-evolution.ts", "src/progression/multiclass.ts", "src/progression/evolution-quests.ts", "src/progression/timeline-variants.ts"],
+          "filesToModify": ["src/characters/archetypes.ts", "src/story/quest-system.ts"],
+          "dependencies": ["task-803", "task-502"],
+          "acceptanceCriteria": ["Hybrid archetypes (e.g., Anchor+Herald = Bastion)", "Evolution quest per archetype", "Multiclass at prestige 3+", "Timeline-specific variants (prime vs branch)", "Visual evolution effects"],
+          "estimatedEffortHours": 12,
+          "priority": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "id": "phase-9",
+      "title": "Combat Integration",
+      "description": "Unified combat system combining weapons, abilities, physics, and AI",
+      "order": 9,
+      "dependencies": ["phase-0", "phase-7", "phase-8"],
+      "tasks": [
+        {
+          "id": "task-901",
+          "title": "Create unified combat manager",
+          "description": "Attack resolution, damage calculation, hit detection, and combat log",
+          "filesToCreate": ["src/combat/combat-manager.ts", "src/combat/damage-calculator.ts", "src/combat/hit-detection.ts", "src/combat/combat-log.ts", "src/combat/damage-numbers.ts"],
+          "filesToModify": ["src/combat/weapons.ts", "src/combat/projectiles.ts", "src/combat/hitbox.ts", "src/characters/classes.ts"],
+          "dependencies": [],
+          "acceptanceCriteria": ["Unified melee/ranged/ability resolution", "Damage formula: base * (1 + stat%) * crit * vulnerability", "Hit detection: physics raycast + hitbox overlap", "Combat log for debugging/replay", "Floating damage numbers with colors"],
+          "estimatedEffortHours": 14,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-902",
+          "title": "Implement combo and chain system",
+          "description": "Light/heavy chains, ability cancels, perfect dodge/parry, and finisher moves",
+          "filesToCreate": ["src/combat/combo-system.ts", "src/combat/chain-definitions.ts", "src/combat/perfect-dodge.ts", "src/combat/parry-system.ts", "src/combat/finisher.ts"],
+          "filesToModify": ["src/combat/combat-manager.ts", "src/input/input-manager.ts"],
+          "dependencies": ["task-901"],
+          "acceptanceCriteria": ["4-hit light chains per weapon", "Heavy attacks with charge levels", "Ability cancel windows (frame data)", "Perfect dodge: iframe + slowmo", "Parry: stun + counter window", "Finisher on low-health enemies"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-903",
+          "title": "Add status effects and elemental reactions",
+          "description": "DOT/HOT, CC, elemental types, reaction combos (vaporize, melt, overload, etc.)",
+          "filesToCreate": ["src/combat/status-effects.ts", "src/combat/elemental-types.ts", "src/combat/reaction-system.ts", "src/combat/effect-stacking.ts"],
+          "filesToModify": ["src/combat/combat-manager.ts", "src/characters/classes.ts"],
+          "dependencies": ["task-901"],
+          "acceptanceCriteria": ["8 elements: Physical, Fire, Ice, Lightning, Void, Time, Reality, Entropy", "Reactions: Melt, Vaporize, Overload, Superconduct, Shatter, Chrono, Collapse", "Stacking rules: refresh/extend/stack", "CC: Stun, Freeze, Slow, Root, Silence, Phase, Disarm", "Visual effect per element/reaction"],
+          "estimatedEffortHours": 14,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-904",
+          "title": "Implement boss encounters and raid mechanics",
+          "description": "Multi-phase bosses, mechanics (soak, spread, stack), enrage timers, and rewards",
+          "filesToCreate": ["src/combat/boss-encounter.ts", "src/combat/boss-phases.ts", "src/combat/mechanic-system.ts", "src/combat/enrage-timer.ts", "src/combat/raid-rewards.ts"],
+          "filesToModify": ["src/combat/combat-manager.ts", "src/ai/consciousness.ts"],
+          "dependencies": ["task-902", "task-903", "task-1001"],
+          "acceptanceCriteria": ["3-5 phase bosses with transitions", "Mechanic types: soak, spread, stack, interrupt, dodge, puzzle", "Telegraph system with warning time", "Enrage: soft (damage buff) -> hard (wipe)", "Weekly lockout + bonus roll"],
+          "estimatedEffortHours": 18,
+          "priority": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "id": "phase-10",
+      "title": "AI/Consciousness Integration",
+      "description": "Simulation-aware NPCs with memory, personality, and multiverse persistence",
+      "order": 10,
+      "dependencies": ["phase-0", "phase-5", "phase-7"],
+      "tasks": [
+        {
+          "id": "task-1001",
+          "title": "Expand consciousness system with LLM integration",
+          "description": "Local LLM for dialogue generation, personality vectors, and anomaly response",
+          "filesToCreate": ["src/ai/llm-integration.ts", "src/ai/personality-vector.ts", "src/ai/dialogue-generator.ts", "src/ai/anomaly-processor.ts", "src/ai/memory-consolidation.ts"],
+          "filesToModify": ["src/ai/consciousness.ts"],
+          "dependencies": [],
+          "acceptanceCriteria": ["On-device LLM (Gemma/Llama.cpp) for dialogue", "Personality vectors (Big 5 + simulation traits)", "Dynamic dialogue from memory + context", "Anomaly detection triggers consciousness shift", "Memory consolidation during rest"],
+          "estimatedEffortHours": 20,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-1002",
+          "title": "Implement NPC scheduling and world simulation",
+          "description": "Daily routines, needs, social graphs, faction dynamics, and timeline divergence",
+          "filesToCreate": ["src/ai/npc-scheduler.ts", "src/ai/needs-system.ts", "src/ai/social-graph.ts", "src/ai/faction-system.ts", "src/ai/timeline-divergence.ts"],
+          "filesToModify": ["src/ai/consciousness.ts", "src/core/ecs/world.ts"],
+          "dependencies": ["task-1001"],
+          "acceptanceCriteria": ["24-hour schedules with variations", "Needs: hunger, rest, social, safety, purpose", "Social graph with relationship weights", "Faction reputation and territory", "NPC state diverges across timelines"],
+          "estimatedEffortHours": 18,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-1003",
+          "title": "Add companion AI with tactical coordination",
+          "description": "Command wheel, priority targets, combo setup, and player synergy learning",
+          "filesToCreate": ["src/ai/companion-ai.ts", "src/ai/command-wheel.ts", "src/ai/tactical-analyzer.ts", "src/ai/synergy-learner.ts", "src/ai/companion-voice.ts"],
+          "filesToModify": ["src/ai/consciousness.ts", "src/story/companion-system.ts"],
+          "dependencies": ["task-1001", "task-902"],
+          "acceptanceCriteria": ["Command wheel: attack, defend, hold, ability", "Priority targeting (healers, elites, player target)", "Combo setup: applies vulnerability for player", "Learns player patterns over time", "Voice barks for key moments"],
+          "estimatedEffortHours": 16,
+          "priority": "MEDIUM"
+        },
+        {
+          "id": "task-1004",
+          "title": "Implement multiverse NPC persistence",
+          "description": "Cross-timeline memory, paradox resolution, and consciousness transfer",
+          "filesToCreate": ["src/ai/multiverse-memory.ts", "src/ai/paradox-resolver.ts", "src/ai/consciousness-transfer.ts", "src/ai/timeline-echoes.ts"],
+          "filesToModify": ["src/ai/consciousness.ts", "src/multiverse/timeline.ts", "src/multiverse/statesync.ts"],
+          "dependencies": ["task-1002", "task-504"],
+          "acceptanceCriteria": ["Core memories persist across branches", "Paradox creates timeline echoes", "Consciousness transfer on merge", "Echo NPCs: divergent versions of same entity", "Player choices affect all timelines"],
+          "estimatedEffortHours": 14,
+          "priority": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "id": "phase-11",
+      "title": "Weather/Disasters Integration",
+      "description": "Dynamic weather, seasonal progression, disasters, and multiverse instability",
+      "order": 11,
+      "dependencies": ["phase-0", "phase-1", "phase-7"],
+      "tasks": [
+        {
+          "id": "task-1101",
+          "title": "Enhance weather system with physical simulation",
+          "description": "Cloud formation, precipitation physics, wind fields, and temperature",
+          "filesToCreate": ["src/weather/physical-weather.ts", "src/weather/cloud-simulation.ts", "src/weather/precipitation.ts", "src/weather/wind-field.ts", "src/weather/temperature.ts"],
+          "filesToModify": ["src/weather/weather-system.ts", "src/renderer/volumetric-fog.ts"],
+          "dependencies": [],
+          "acceptanceCriteria": ["Cloud layers with formation/dissipation", "Precipitation: particle-based with accumulation", "Wind field affects projectiles/cloth/vegetation", "Temperature affects survival mechanics", "Weather transitions smooth (5-10 min)"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-1102",
+          "title": "Implement disaster system with world impact",
+          "description": "Earthquakes, meteors, volcanoes, solar flares, temporal storms with persistent effects",
+          "filesToCreate": ["src/weather/disaster-impact.ts", "src/weather/earthquake.ts", "src/weather/meteor.ts", "src/weather/volcano.ts", "src/weather/solar-flare.ts", "src/weather/temporal-storm.ts"],
+          "filesToModify": ["src/weather/disasters.ts", "src/physics/destruction.ts", "src/multiverse/statesync.ts"],
+          "dependencies": ["task-1101", "task-703"],
+          "acceptanceCriteria": ["Earthquake: ground shake + structural damage", "Meteor: impact crater + shockwave + debris", "Volcano: lava flows + ash + pyroclastic", "Solar flare: EMP + radiation + aurora", "Temporal storm: timeline bleed + anomalies", "Persistent world changes after disaster"],
+          "estimatedEffortHours": 20,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-1103",
+          "title": "Add seasonal progression with biome transitions",
+          "description": "Four seasons, biome-specific weather, flora/fauna changes, and resource cycles",
+          "filesToCreate": ["src/weather/seasonal-biomes.ts", "src/weather/flora-fauna.ts", "src/weather/resource-cycles.ts", "src/weather/seasonal-events.ts"],
+          "filesToModify": ["src/weather/seasons.ts", "src/weather/weather-system.ts"],
+          "dependencies": ["task-1101"],
+          "acceptanceCriteria": ["90-day seasons with visual transitions", "Biome-specific: temperate/arid/tundra/swamp", "Flora: bloom, fruit, shed, dormant", "Fauna: migration, hibernation, breeding", "Resources: seasonal availability", "Seasonal festivals/events"],
+          "estimatedEffortHours": 14,
+          "priority": "MEDIUM"
+        },
+        {
+          "id": "task-1104",
+          "title": "Integrate multiverse instability with weather/disasters",
+          "description": "Instability increases disaster frequency, reality glitches, and anomaly spawns",
+          "filesToCreate": ["src/weather/instability-weather.ts", "src/weather/reality-glitches.ts", "src/weather/anomaly-spawner.ts", "src/weather/multiverse-forecast.ts"],
+          "filesToModify": ["src/weather/multiverse-integration.ts", "src/multiverse/timeline.ts"],
+          "dependencies": ["task-1102", "task-1004"],
+          "acceptanceCriteria": ["Instability 0-100% affects disaster rate", "Reality glitches: visual/audio/logic corruption", "Anomaly spawns: rifts, echoes, time loops", "Multiverse forecast UI (player tool)", "Prime timeline stability mechanics"],
+          "estimatedEffortHours": 12,
+          "priority": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "id": "phase-12",
+      "title": "Test Suite - Unit, Integration, E2E",
+      "description": "Comprehensive test coverage targeting 80%+ across all systems",
+      "order": 12,
+      "dependencies": ["phase-0", "phase-1", "phase-2", "phase-3", "phase-4", "phase-5", "phase-6", "phase-7", "phase-8", "phase-9", "phase-10", "phase-11"],
+      "tasks": [
+        {
+          "id": "task-1201",
+          "title": "Unit tests for core systems (ECS, math, utils)",
+          "description": "Test entity lifecycle, archetype transitions, math utilities, and serialization",
+          "filesToCreate": ["tests/unit/ecs/entity.test.ts", "tests/unit/ecs/world.test.ts", "tests/unit/ecs/archetype.test.ts", "tests/unit/math/vector.test.ts", "tests/unit/math/quaternion.test.ts", "tests/unit/utils/serialization.test.ts"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["Entity create/destroy/recycle tests", "Archetype add/remove component tests", "World snapshot/restore tests", "Math operations: 100% coverage", "Serialization round-trip tests"],
+          "estimatedEffortHours": 12,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-1202",
+          "title": "Unit tests for gameplay systems (combat, progression, AI)",
+          "description": "Damage calc, status effects, skill trees, XP curves, consciousness state",
+          "filesToCreate": ["tests/unit/combat/damage.test.ts", "tests/unit/combat/status-effects.test.ts", "tests/unit/combat/combo.test.ts", "tests/unit/progression/xp.test.ts", "tests/unit/progression/skill-tree.test.ts", "tests/unit/ai/consciousness.test.ts", "tests/unit/ai/scheduler.test.ts"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["Damage formula edge cases", "Status effect stacking rules", "Combo frame data validation", "XP curve mathematical verification", "Skill tree prerequisite checks", "Consciousness anomaly thresholds", "NPC schedule determinism"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-1203",
+          "title": "Unit tests for rendering, physics, audio, weather",
+          "description": "Renderer stats, physics simulation, audio spatialization, weather transitions",
+          "filesToCreate": ["tests/unit/renderer/pipeline.test.ts", "tests/unit/renderer/tbdr.test.ts", "tests/unit/physics/rigid-body.test.ts", "tests/unit/physics/vehicle.test.ts", "tests/unit/audio/spatial.test.ts", "tests/unit/audio/adaptive-music.test.ts", "tests/unit/weather/system.test.ts", "tests/unit/weather/disasters.test.ts"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["Render config validation", "TBDR tile/binning math", "Physics determinism (same seed = same result)", "Vehicle suspension response", "HRTF convolution accuracy", "Music transition quantization", "Weather state transitions", "Disaster severity scaling"],
+          "estimatedEffortHours": 16,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-1204",
+          "title": "Integration tests for cross-system interactions",
+          "description": "Combat+physics, AI+combat, weather+rendering, save+load, story+progression",
+          "filesToCreate": ["tests/integration/combat-physics.test.ts", "tests/integration/ai-combat.test.ts", "tests/integration/weather-rendering.test.ts", "tests/integration/save-load.test.ts", "tests/integration/story-progression.test.ts", "tests/integration/multiverse-sync.test.ts"],
+          "filesToModify": [],
+          "dependencies": ["task-1201", "task-1202", "task-1203"],
+          "acceptanceCriteria": ["Projectile hits trigger physics impulse", "NPC consciousness affects combat decisions", "Weather changes update renderer params", "Save/load preserves all system state", "Quest completion grants XP/items", "Timeline branch preserves entity state"],
+          "estimatedEffortHours": 20,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-1205",
+          "title": "E2E tests for critical user flows",
+          "description": "New game -> tutorial -> combat -> save -> load -> multiverse jump -> boss",
+          "filesToCreate": ["tests/e2e/new-game.spec.ts", "tests/e2e/tutorial.spec.ts", "tests/e2e/combat-flow.spec.ts", "tests/e2e/save-load.spec.ts", "tests/e2e/multiverse-jump.spec.ts", "tests/e2e/boss-encounter.spec.ts", "tests/e2e/settings-accessibility.spec.ts"],
+          "filesToModify": ["playwright.config.ts"],
+          "dependencies": ["task-1204"],
+          "acceptanceCriteria": ["New game to first save < 5 min", "Tutorial completes without errors", "Combat flow: attack, dodge, ability, win", "Save/load preserves position/state", "Multiverse jump creates branch", "Boss encounter: mechanics, phases, reward", "Accessibility settings persist"],
+          "estimatedEffortHours": 24,
+          "priority": "CRITICAL"
+        },
+        {
+          "id": "task-1206",
+          "title": "Performance benchmarks and regression tests",
+          "description": "Frame time, memory, bundle size, startup, and battery drain tests",
+          "filesToCreate": ["tests/performance/frame-time.bench.ts", "tests/performance/memory.bench.ts", "tests/performance/startup.bench.ts", "tests/performance/battery.bench.ts", "tests/performance/regression.test.ts"],
+          "filesToModify": ["vitest.config.ts", "playwright.config.ts"],
+          "dependencies": ["task-1201"],
+          "acceptanceCriteria": ["Frame time P99 < 16.67ms (60 FPS)", "Memory < 500MB on mobile", "Bundle size < 20MB JS", "Cold start < 3s, warm < 1s", "Battery drain < 5%/hour", "CI fails on 10% regression"],
+          "estimatedEffortHours": 12,
+          "priority": "HIGH"
+        }
+      ]
+    },
+    {
+      "id": "phase-13",
+      "title": "Code Review & Quality Gate",
+      "description": "Automated and manual code review, security audit, and release readiness",
+      "order": 13,
+      "dependencies": ["phase-12"],
+      "tasks": [
+        {
+          "id": "task-1301",
+          "title": "Automated code quality checks in CI",
+          "description": "TypeScript strict, ESLint, Prettier, complexity, dead code, dependency audit",
+          "filesToCreate": [".github/workflows/quality-gate.yml", "scripts/complexity-check.js", "scripts/dead-code-check.js", "scripts/dependency-audit.js"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["tsc --noEmit zero errors", "ESLint zero warnings", "Prettier formatted", "Cyclomatic complexity < 10 per function", "No dead code (unreachable, unused exports)", "npm audit zero high/critical"],
+          "estimatedEffortHours": 6,
+          "priority": "CRITICAL"
+        },
+        {
+          "id": "task-1302",
+          "title": "Security review and penetration testing",
+          "description": "OWASP Mobile Top 10, secret scanning, input validation, encryption audit",
+          "filesToCreate": ["security/owasp-checklist.md", "scripts/secret-scan.js", "scripts/input-validation-audit.js", "security/penetration-report.md"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["OWASP Mobile Top 10 addressed", "No secrets in code (gitleaks)", "All inputs validated (Zod schemas)", "Encryption: AES-256-GCM for data at rest", "TLS 1.3 for all network", "Pen test: zero critical/high findings"],
+          "estimatedEffortHours": 12,
+          "priority": "CRITICAL"
+        },
+        {
+          "id": "task-1303",
+          "title": "Architecture review and documentation",
+          "description": "ADR updates, API docs, architecture diagrams, and onboarding guide",
+          "filesToCreate": ["docs/architecture/overview.md", "docs/architecture/adr/index.md", "docs/api/README.md", "docs/onboarding.md", "docs/adr/001-ecs-architecture.md", "docs/adr/002-rendering-pipeline.md", "docs/adr/003-multiverse-design.md"],
+          "filesToModify": [],
+          "dependencies": [],
+          "acceptanceCriteria": ["Architecture overview with diagrams", "ADRs for all major decisions", "API docs generated from TypeDoc", "Onboarding guide < 30 min read", "Decision log for future maintainers"],
+          "estimatedEffortHours": 10,
+          "priority": "HIGH"
+        },
+        {
+          "id": "task-1304",
+          "title": "Release readiness validation",
+          "description": "App store compliance, privacy labels, crash reporting, analytics, rollback plan",
+          "filesToCreate": ["release/checklist.md", "release/privacy-labels.json", "release/crash-reporting-setup.md", "release/rollback-plan.md", "release/launch-day-runbook.md"],
+          "filesToModify": [],
+          "dependencies": ["task-603", "task-1302"],
+          "acceptanceCriteria": ["iOS: Privacy Manifest, ATT, App Store guidelines", "Android: Data Safety, Target API, Play Console", "Crash reporting: Sentry configured", "Analytics: privacy-compliant events", "Rollback: < 30 min to previous version", "Launch runbook: roles, contacts, procedures"],
+          "estimatedEffortHours": 8,
+          "priority": "CRITICAL"
+        }
+      ]
+    }
+  ],
+  "dependencyGraph": {
+    "phase-0": [],
+    "phase-1": ["phase-0"],
+    "phase-2": ["phase-0"],
+    "phase-3": ["phase-0"],
+    "phase-4": ["phase-0"],
+    "phase-5": ["phase-0", "phase-3"],
+    "phase-6": ["phase-0", "phase-1", "phase-2", "phase-3", "phase-4"],
+    "phase-7": ["phase-0", "phase-1"],
+    "phase-8": ["phase-0", "phase-4", "phase-5"],
+    "phase-9": ["phase-0", "phase-7", "phase-8"],
+    "phase-10": ["phase-0", "phase-5", "phase-7"],
+    "phase-11": ["phase-0", "phase-1", "phase-7"],
+    "phase-12": ["phase-0", "phase-1", "phase-2", "phase-3", "phase-4", "phase-5", "phase-6", "phase-7", "phase-8", "phase-9", "phase-10", "phase-11"],
+    "phase-13": ["phase-12"]
+  },
+  "executionOrder": [
+    "phase-0",
+    "phase-1",
+    "phase-2",
+    "phase-3",
+    "phase-4",
+    "phase-5",
+    "phase-7",
+    "phase-8",
+    "phase-11",
+    "phase-9",
+    "phase-10",
+    "phase-6",
+    "phase-12",
+    "phase-13"
+  ],
+  "totalEstimatedHours": 678,
+  "criticalPath": [
+    "task-001",
+    "task-002",
+    "task-003",
+    "task-101",
+    "task-102",
+    "task-201",
+    "task-202",
+    "task-301",
+    "task-302",
+    "task-303",
+    "task-304",
+    "task-401",
+    "task-402",
+    "task-501",
+    "task-502",
+    "task-701",
+    "task-801",
+    "task-802",
+    "task-803",
+    "task-901",
+    "task-902",
+    "task-903",
+    "task-1001",
+    "task-1002",
+    "task-1101",
+    "task-1102",
+    "task-601",
+    "task-602",
+    "task-603",
+    "task-1205",
+    "task-1301",
+    "task-1302",
+    "task-1304"
+  ],
+  "milestones": [
+    {
+      "id": "milestone-1",
+      "title": "Core Engine Running",
+      "description": "Game loop, ECS, input, basic rendering at 60 FPS",
+      "targetPhase": "phase-0",
+      "targetTasks": ["task-003", "task-004"]
+    },
+    {
+      "id": "milestone-2",
+      "title": "Photorealistic Rendering Complete",
+      "description": "PBR, clustered lighting, virtual textures, post-processing",
+      "targetPhase": "phase-1",
+      "targetTasks": ["task-101", "task-102", "task-103", "task-104"]
+    },
+    {
+      "id": "milestone-3",
+      "title": "Audio & UI Systems Complete",
+      "description": "Spatial audio, adaptive music, full HUD, menus, accessibility",
+      "targetPhase": "phase-3",
+      "targetTasks": ["task-202", "task-203", "task-302", "task-303", "task-304"]
+    },
+    {
+      "id": "milestone-4",
+      "title": "Gameplay Systems Integrated",
+      "description": "Save/load, story, progression, combat, physics, AI, weather",
+      "targetPhase": "phase-11",
+      "targetTasks": ["task-403", "task-502", "task-803", "task-903", "task-1002", "task-1102"]
+    },
+    {
+      "id": "milestone-5",
+      "title": "Mobile Build Pipeline Ready",
+      "description": "EAS builds, native modules, OTA, CI/CD passing",
+      "targetPhase": "phase-6",
+      "targetTasks": ["task-601", "task-602", "task-603", "task-604"]
+    },
+    {
+      "id": "milestone-6",
+      "title": "Test Coverage 80%+ Achieved",
+      "description": "Unit, integration, E2E, performance benchmarks all green",
+      "targetPhase": "phase-12",
+      "targetTasks": ["task-1201", "task-1202", "task-1203", "task-1204", "task-1205", "task-1206"]
+    },
+    {
+      "id": "milestone-7",
+      "title": "Release Candidate",
+      "description": "Quality gates passed, security audit clean, store ready",
+      "targetPhase": "phase-13",
+      "targetTasks": ["task-1301", "task-1302", "task-1303", "task-1304"]
+    }
+  ]
+}
