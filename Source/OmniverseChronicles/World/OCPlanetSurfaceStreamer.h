@@ -27,7 +27,7 @@ public:
     float ChunkSize = 10000.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Planet|Streaming", meta=(ClampMin="8", ClampMax="64"))
-    int32 QuadsPerChunk = 32;
+    int32 QuadsPerChunk = 48;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Planet|Terrain")
     int32 WorldSeed = 1847;
