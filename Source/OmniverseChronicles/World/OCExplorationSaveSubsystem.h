@@ -43,6 +43,12 @@ public:
     UFUNCTION(BlueprintPure, Category="Save|Story")
     TArray<FString> GetCompletedLeadIds() const;
 
+    UFUNCTION(BlueprintPure, Category="Save|Story")
+    int32 GetLeadBatchIndex(const FString& RegionId) const;
+
+    UFUNCTION(BlueprintCallable, Category="Save|Story")
+    void AdvanceLeadBatch(const FString& RegionId);
+
     UFUNCTION(BlueprintCallable, Category="Save|Universe")
     void SetActiveUniverseSeed(int32 NewSeed);
 
