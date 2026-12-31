@@ -101,7 +101,7 @@ const universeProfiles = [
 
 export function generateMultiverseCatalog({ seed = 1847, radius = 1 } = {}, count = universeProfiles.length) {
   if (!Number.isFinite(seed)) throw new TypeError('Multiverse seed must be finite');
-  if (!Number.isInteger(count) || count < 1 || count > 12) throw new RangeError('Universe count must be from 1 to 12');
+  if (!Number.isInteger(count) || count < 1 || count > universeProfiles.length) throw new RangeError('Universe count must be from 1 to ' + universeProfiles.length);
   return universeProfiles.slice(0, count).map((profile, index) => {
     const universeSeed = Math.trunc(seed) + (index + 1) * 7919;
     return {
