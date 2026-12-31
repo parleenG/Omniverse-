@@ -22,7 +22,7 @@ Current browser implementation includes:
 - Third-person explorer, follow camera, jump, keyboard movement, touch joystick and touch camera.
 - Nine authored landmarks, wildlife ambience, proximity-based discovery and a persistent local field journal.
 - Discovery-driven story stages: The Living Archive, The Listening Forest, Beneath the Current, The Empty City, A Shared Sky and Beyond the Blue.
-- Sixteen deterministic universes, on-demand adjacent galaxy-sector charting, star-system previews, cross-sector navigation and wormhole-based universe transit.
+- Sixteen deterministic universes with distinct generation laws, on-demand adjacent galaxy-sector charting, nebula/system previews, black-hole and wormhole anomalies, cross-sector navigation and wormhole-based universe transit.
 - Playable non-combat survey craft flight with steering, altitude control, boost, planetary scans and local save state.
 - Proximity-gated landing on solid worlds, endlessly streamed planetary terrain chunks, biome-specific atmospheric effects, third-person surface exploration and persistent sector-based survey discoveries.
 - Endless deterministic surface survey signals, civilization observations and a cross-world discovery ledger in the Field Journal.
@@ -43,7 +43,7 @@ The web prototype is designed for landscape orientation. Mobile rendering uses a
 
 ## Story mode
 
-See `docs/NEVER_ENDING_STORY_MODE.md` for the persistent narrative director, recurring characters, exploration loops, procedural investigations and universe-scale expansion. There is no final campaign-ending state.
+See `docs/NEVER_ENDING_STORY_MODE.md` for the never-ending story architecture, exploration loops, procedural investigations and universe-scale expansion. There is no final campaign-ending state.
 
 ## Production asset plan
 
