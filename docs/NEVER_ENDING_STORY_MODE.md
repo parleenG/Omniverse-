@@ -92,3 +92,17 @@ Earth remains a complete, revisitable world. Later chapters expand to the Moon, 
 - A restored or investigated site changes its visual state or unlocks a new lead.
 - No final ending state exists; resolving the first arc unlocks more leads.
 - All core exploration interactions work with touch controls and keyboard/gamepad mapping where supported.
+
+
+## Current prototype runtime boundary
+
+The current browser slice now implements a repeatable exploration loop rather than only describing one:
+- Charted galaxy sectors can be extended by generating adjacent sectors on demand.
+- Survey craft can travel between charted systems; wormhole anomalies can transit to the next universe profile.
+- Solid planets load a third-person surface scene with terrain chunks streamed around the explorer.
+- Each newly entered surface chunk can reveal a deterministic investigation signal. Survey IDs persist locally, and new off-world findings feed the Field Journal and recurring expedition-lead sequence.
+- Civilization-tier worlds can generate a distant, non-disruptive settlement signal for observation.
+
+The native Unreal branch now has deterministic wormhole destination-sector resolution and an optional `AOCPlanetSurfaceStreamer` startup mode with per-chunk terrain and Hierarchical Instanced Static Mesh asset slots.
+
+The following systems remain planned rather than complete: recurring character AI and memory, full dependency-aware quest graph, persistent ecology and settlement simulation, spherical planetary curvature, seamless orbital-to-ground travel, global save-game integration, and authored cinematic story sequences. The never-ending promise is a design goal; the current implementation is a procedural foundation, not the finished narrative director.
