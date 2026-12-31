@@ -34,7 +34,7 @@ export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = 
   const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xdce9f5,size:1.8,transparent:true,opacity:.86,depthWrite:false})));
   // A stylised survey craft: navigation and discovery only, with no weapon systems.
   const ship=new THREE.Group();
-  const hull=new THREE.Mesh(new THREE.ConeGeometry(3.2,12,5),new THREE.MeshStandardMaterial({color:0xc5d0d4,metalness:.72,roughness:.32}));hull.rotation.x=Math.PI/2;ship.add(hull);
+  const hull=new THREE.Mesh(new THREE.ConeGeometry(3.2,12,5),new THREE.MeshStandardMaterial({color:0xc5d0d4,metalness:.72,roughness:.32}));hull.rotation.x=-Math.PI/2;ship.add(hull);
   const canopy=new THREE.Mesh(new THREE.SphereGeometry(1.65,16,12),new THREE.MeshPhysicalMaterial({color:0x63b6c4,metalness:.45,roughness:.12,transparent:true,opacity:.86}));canopy.position.set(0,1.2,-.8);ship.add(canopy);
   const wingMat=new THREE.MeshStandardMaterial({color:0x526a7a,metalness:.62,roughness:.4});
   for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.BoxGeometry(8,.45,3.4),wingMat);wing.position.set(side*4.3,0,1.2);wing.rotation.z=side*.08;ship.add(wing)}
@@ -59,10 +59,11 @@ export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = 
   landButton.onclick=()=>{const nearest=nearestBody();if(nearest&&nearest.distance<=nearest.radius+14)onLand(nearest.planet)};
   document.querySelector('#flight-exit').onclick=onExit;
   const animate=now=>{if(disposed)return;frame=requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
-    const forward=(held.has('forward')?1:0)-(held.has('back')?1:0),strafe=(held.has('right')?1:0)-(held.has('left')?1:0),vertical=(held.has('rise')?1:0)-(held.has('descend')?1:0);
-    const speed=held.has('boost')?125:48;const target=new THREE.Vector3(strafe,vertical,-forward).normalize().multiplyScalar((forward||strafe||vertical)?speed:0);
-    velocity.lerp(target,1-Math.exp(-2.8*dt));ship.position.addScaledVector(velocity,dt);
-    yaw+=(strafe*.45-yaw*.18)*dt;pitch+=(vertical*.22-pitch*.18)*dt;ship.rotation.set(-pitch, yaw, -strafe*.12);
+    const forward=(held.has('forward')?1:0)-(held.has('back')?1:0),turn=(held.has('right')?1:0)-(held.has('left')?1:0),vertical=(held.has('rise')?1:0)-(held.has('descend')?1:0);
+    const speed=held.has('boost')?125:48;yaw+=turn*1.15*dt;pitch=THREE.MathUtils.clamp(pitch+vertical*.32*dt,-.65,.65);
+    const direction=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+    const target=direction.multiplyScalar(forward*speed);velocity.lerp(target,1-Math.exp(-2.8*dt));ship.position.addScaledVector(velocity,dt);
+    ship.rotation.set(-pitch,yaw,-turn*.12);
     const t=now*.00004;for(const b of bodies){const a=t/b.speed*0.000001+b.phase+now*.000008*b.speed;b.mesh.position.set(Math.cos(a)*b.orbitRadius,Math.sin(a*.37)*b.orbitRadius*.045,Math.sin(a)*b.orbitRadius);b.mesh.rotation.y+=dt*.08}
     const cameraOffset=new THREE.Vector3(0,12,31).applyEuler(new THREE.Euler(-pitch*.55,yaw*.55,0));camera.position.copy(ship.position).add(cameraOffset);camera.lookAt(ship.position.clone().add(new THREE.Vector3(0,0,-24).applyEuler(ship.rotation)));
     const nearest=nearestBody();const label=nearest?nearest.planet.name+' · '+nearest.planet.kind+' · '+Math.round(nearest.distance)+'u':'Deep space';document.querySelector('#flight-target').textContent=label;const canLand=nearest&&nearest.planet.hasSurface&&nearest.distance<=nearest.radius+14;landButton.disabled=!canLand;landButton.textContent=canLand?'LAND ON '+nearest.planet.name.toUpperCase():'APPROACH A SOLID WORLD';
