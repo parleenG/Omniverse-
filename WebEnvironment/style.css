@@ -42,3 +42,20 @@
 .cosmos-system{cursor:pointer;transition:border-color .16s,background .16s}
 .cosmos-system:hover,.cosmos-system.selected{border-color:#9bc8b577;background:#9bc8b512}
 .cosmos-system:focus-visible{outline:2px solid #a8d4c6;outline-offset:2px}
+
+.spaceflight-panel{position:absolute;inset:0;z-index:30;background:#020711;display:none;color:#e8f0f4;overflow:hidden}
+.spaceflight-panel.open{display:block}
+#spaceflight-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.flight-header{position:absolute;top:max(18px,env(safe-area-inset-top));left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
+.flight-header>div{display:flex;flex-direction:column;gap:5px;text-shadow:0 2px 10px #000}
+.flight-header strong{font-size:14px;letter-spacing:.04em}.flight-header small{font-size:10px;color:#b8cbd7}
+.flight-header button,.flight-controls button,.flight-scan{pointer-events:auto;background:#102331d9;border:1px solid #a9d0df55;color:#eaf5f7;border-radius:9px;padding:10px 13px;font-size:10px;letter-spacing:.08em;backdrop-filter:blur(10px)}
+.flight-controls{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px}
+.flight-controls>div{display:flex;gap:7px}.flight-controls button{min-width:44px;min-height:42px;touch-action:none}
+.flight-controls button:active,.flight-scan:active{background:#326175}
+.flight-scan{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));background:#275a64e8;border-color:#9ce4df88;padding:13px 17px}
+.flight-help{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:9px;color:#b8cbd7aa;white-space:nowrap;pointer-events:none}
+@media(pointer:fine){.flight-controls{opacity:.55}.flight-controls button{min-width:36px;min-height:34px}}
+@media(max-width:620px){.flight-header{left:12px;right:12px}.flight-controls{left:12px;bottom:90px}.flight-controls button{min-width:42px;min-height:40px;padding:8px}.flight-scan{right:12px;bottom:22px}.flight-help{display:none}}
+.launch-flight{width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid #9bc8b577;border-radius:9px;background:linear-gradient(110deg,#2b5c60,#31506a);color:#f0f7f4;font-size:10px;font-weight:700;letter-spacing:.12em;cursor:pointer}
+.launch-flight:disabled{opacity:.4;cursor:not-allowed}
