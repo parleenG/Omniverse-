@@ -33,6 +33,12 @@ void AOCExpeditionBeaconManager::RefreshLeads()
 
     const TArray<FOCExpeditionLead> Leads = Narrative->GenerateNextLeadBatch(
         RegionCoordinate, FMath::Clamp(LeadsPerBatch, 1, 8));
+    if (!Leads.IsEmpty() && ActiveBatchSequence != Leads[0].SequenceNumber - (Leads[0].SequenceNumber % 8))
+    {
+        ActiveBatchSequence = Leads[0].SequenceNumber - (Leads[0].SequenceNumber % 8);
+        SpawnedLeadIds.Reset();
+    }
+
     const FVector RegionOrigin(
         static_cast<double>(RegionCoordinate.X) * RegionSizeCm,
         static_cast<double>(RegionCoordinate.Y) * RegionSizeCm,
