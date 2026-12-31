@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "World/OCProceduralWorld.h"
 #include "World/OCWorldEnvironment.h"
+#include "World/OCEarthExperience.h"
 
 AOCGameMode::AOCGameMode()
 {
@@ -25,7 +26,7 @@ void AOCGameMode::BeginPlay()
             FRotator::ZeroRotator,
             SpawnParameters);
 
-        World->SpawnActor<AOCProceduralWorld>(
+        if (UOCEarthExperience* EarthExperience = World->GetSubsystem<UOCEarthExperience>())\n        {\n            EarthExperience->GenerateRegion(FIntPoint::ZeroValue);\n            EarthExperience->GenerateWorldEvent(FIntPoint::ZeroValue, 0);\n        }\n\n        World->SpawnActor<AOCProceduralWorld>(
             AOCProceduralWorld::StaticClass(),
             FVector::ZeroVector,
             FRotator::ZeroRotator,
