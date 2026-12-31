@@ -55,25 +55,40 @@ A global network of remote environmental observatories detects a repeating signa
 
 The player must decide what knowledge to publish, preserve, share with communities, or leave undisturbed. The central conflict is about trust, stewardship, scientific uncertainty and the consequences of discovery.
 
-### Campaign structure
+### Never-ending story structure
 
-- **Prologue — First Light:** tutorial expedition at a remote observatory; learn movement, scanning, photography, field notes and environmental navigation.
-- **Chapter 1 — The Listening Forest:** investigate unusual patterns in a protected forest; meet local researchers and wildlife stewards; discover the first archive marker.
-- **Chapter 2 — Beneath the Current:** travel to a coastal research vessel and underwater site; learn diving, buoyancy, pressure-safe exploration and marine observation.
-- **Chapter 3 — The Mountain Memory:** follow an aurora-linked signal into an alpine region; navigate weather windows, caves and high-altitude routes.
-- **Chapter 4 — The Empty City:** explore an abandoned settlement and reconstruct its history through environmental storytelling, records and restored infrastructure.
-- **Chapter 5 — A Shared Sky:** connect observatories across continents; coordinate a global research effort and make choices about access to the archive.
-- **Finale — The Living Archive:** enter a vast natural-technology interface and choose how its knowledge is stewarded. Outcomes depend on evidence gathered, communities helped and ecological decisions.
+The story must not conclude with a final credits-ending campaign. It is a persistent, evolving narrative with an opening mystery, long-running arcs, recurring characters, changing world states and new investigations generated as the world evolves. Individual story arcs can resolve, but the overall story continues.
+
+- **Opening arc — First Light:** tutorial expedition at a remote observatory; learn movement, scanning, photography, field notes and environmental navigation. The first signal is discovered, not explained completely.
+- **Arc family — The Listening Forest:** investigate unusual patterns in a protected forest; meet local researchers and wildlife stewards; uncover a chain of archive markers.
+- **Arc family — Beneath the Current:** investigate coastal and deep-ocean anomalies, marine ecosystems and submerged structures.
+- **Arc family — The Mountain Memory:** follow aurora-linked signals through alpine regions, caves and high-altitude routes.
+- **Arc family — The Empty City:** reconstruct the history of abandoned settlements and restore selected infrastructure.
+- **Arc family — A Shared Sky:** connect observatories across continents and coordinate a changing global research network.
+- **Long-running mystery — The Living Archive:** each discovery reveals new questions, regions, historical layers and signals. There is no single final reveal that exhausts the mystery.
+
+### Endless narrative engine
+
+1. **Persistent world state:** store discovered evidence, regional conditions, settlement trust, ecological health, repaired infrastructure, character knowledge and unresolved leads.
+2. **Narrative seasons:** introduce new themed investigation sets, environmental changes, characters and world events. Seasons continue without resetting the player's world.
+3. **Arc graph:** represent story as a dependency-aware graph of leads, missions, revelations and consequences. Completing one arc unlocks several new leads rather than a single terminal mission.
+4. **Procedural side investigations:** assemble authored mission templates from region, biome, weather, evidence type, character availability and world-state constraints. Procedural generation selects and combines content; it must not invent unreviewed critical lore.
+5. **Recurring characters:** researchers and community members remember previous assistance, discoveries and choices. Their knowledge and availability evolve with the world.
+6. **World event narratives:** migrations, storms, infrastructure failures, unusual signals, discoveries and restoration projects create follow-up missions with persistent consequences.
+7. **Mystery layers:** every major answer should resolve a local question while opening new evidence paths at larger scales.
+8. **Player-authored direction:** allow players to pursue exploration, science, restoration, archaeology, community support or anomaly investigation without forcing one linear route.
+9. **Content safety and coherence:** use authored canon, validation rules, state constraints and continuity checks to prevent contradictory quests or impossible timelines.
+10. **Offline continuity:** story state and completed investigations must persist in local saves; cloud synchronization can be added later.
 
 ### Story systems
 
-- Branching dialogue with explicit evidence and trust variables.
+- Branching dialogue with explicit evidence, trust and knowledge variables.
 - Environmental storytelling through architecture, journals, recordings, recovered instruments and landscape changes.
 - Optional investigations that alter which facts the player can establish.
-- Companion researchers with distinct expertise, motivations and relationship arcs based on trust and collaboration, not romance.
+- Companion researchers with distinct expertise, motivations and collaboration arcs.
 - A field journal that separates verified evidence, hypotheses and unresolved questions.
-- Main missions, optional expeditions, regional stories and emergent world events.
-- Multiple endings based on stewardship, openness, preservation and collaboration.
+- Main arcs, optional expeditions, regional stories and emergent world events that continue indefinitely.
+- No universal ending screen: major arc conclusions transition into new narrative seasons and investigation chains.
 - Accessibility options: subtitles, text scaling, navigation assists, remappable controls and reduced camera motion.
 
 ## Additional candidate game ideas
