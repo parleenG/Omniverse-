@@ -97,3 +97,4 @@ def create_river_material():
 
 create_or_update_terrain_material()
 create_river_material()
+create_explorer_materials()
