@@ -42,8 +42,14 @@ The game's Type 0-10 civilization scale is a fictional progression system for wo
 - Use floating-origin / local-coordinate rebasing before implementing interstellar traversal at large distances.
 - Treat wormholes as explicit travel links and black holes as specialized high-risk destinations, not ordinary planets.
 
-This is the data foundation only. It does not yet render a galaxy map, stream planet surfaces, implement spacecraft, or make every celestial body physically explorable.
+This remains a data-first universe catalogue. A separate `AOCPlanetSurfaceStreamer` actor now builds deterministic terrain chunks around the active pawn and unloads chunks outside the local radius. The chunks are planar heightfields, not curved spherical planets; galaxy rendering, spacecraft, floating-origin travel, and full celestial-body simulation are not implemented.
 
+
+### Native planetary terrain streaming
+
+`AOCPlanetSurfaceStreamer` is an optional Unreal runtime actor that generates a 5×5 local chunk window by default, recenters it around the player, and destroys stale chunks. Each chunk uses deterministic Perlin-based terrain, vertex-colour biome bands, generated tangents, and optional collision. Chunk size, resolution, radius, seed, height amplitude, material, and collision generation are editor-configurable.
+
+`AOCGameMode::bUseStreamedPlanetTerrain` selects this surface streamer at startup when enabled; it is disabled by default so the existing finite Earth valley remains the initial experience. This is an integration switch for testing off-world terrain, not yet a seamless Earth-to-orbit-to-planet travel flow. The streamer has not been compiled or profiled in Unreal Editor.
 
 ## Earth exploration experience
 
