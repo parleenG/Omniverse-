@@ -154,6 +154,13 @@ TArray<FOCUniverseBody> UOCUniverseDirector::GenerateSector(FIntVector SectorCoo
         Wormhole.RadiusKm = Random.FRandRange(10.0, 5000.0);
         Wormhole.ProceduralSeed = Random.RandRange(1, MAX_int32);
         Wormhole.bSurfaceExplorationSupported = false;
+        Wormhole.DestinationSector = SectorCoordinate + FIntVector(
+            Random.RandRange(-8, 8), Random.RandRange(-8, 8), Random.RandRange(-8, 8));
+        if (Wormhole.DestinationSector == SectorCoordinate)
+        {
+            ++Wormhole.DestinationSector.X;
+        }
+        Wormhole.DestinationId = MakeBodyId(Wormhole.DestinationSector, 0, EOCUniverseBodyType::Star);
         Bodies.Add(Wormhole);
     }
 
@@ -163,4 +170,20 @@ TArray<FOCUniverseBody> UOCUniverseDirector::GenerateSector(FIntVector SectorCoo
     }
     GeneratedSectors.Add(SectorCoordinate, Bodies);
     return Bodies;
+}
+
+bool UOCUniverseDirector::ResolveWormhole(
+    const FString& WormholeId,
+    TArray<FOCUniverseBody>& OutDestinationBodies)
+{
+    const FOCUniverseBody* Wormhole = BodyIndex.Find(WormholeId);
+    if (!Wormhole || Wormhole->BodyType != EOCUniverseBodyType::Wormhole)
+    {
+        OutDestinationBodies.Reset();
+        return false;
+    }
+
+    const FIntVector TargetSector = Wormhole->DestinationSector;
+    OutDestinationBodies = GenerateSector(TargetSector);
+    return !OutDestinationBodies.IsEmpty();
 }
