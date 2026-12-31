@@ -98,8 +98,8 @@ void AOCPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &AOCPlayerCharacter::LookUp);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
-    PlayerInputComponent->BindAction(TEXT("Aim"), IE_Pressed, this, &AOCPlayerCharacter::StartAim);
-    PlayerInputComponent->BindAction(TEXT("Aim"), IE_Released, this, &AOCPlayerCharacter::StopAim);
+    PlayerInputComponent->BindAction(TEXT("Focus"), IE_Pressed, this, &AOCPlayerCharacter::StartFocus);
+    PlayerInputComponent->BindAction(TEXT("Focus"), IE_Released, this, &AOCPlayerCharacter::StopFocus);
 }
 
 void AOCPlayerCharacter::MoveForward(float Value)
@@ -130,10 +130,10 @@ void AOCPlayerCharacter::LookUp(float Value)
     AddControllerPitchInput(Value);
 }
 
-void AOCPlayerCharacter::StartAim()
+void AOCPlayerCharacter::StartFocus()
 {
-    if (bIsAiming) return;
-    bIsAiming = true;
+    if (bIsFocusing) return;
+    bIsFocusing = true;
     CameraBoom->TargetArmLength = AimCameraArmLength;
     CameraBoom->SocketOffset = AimCameraOffset;
     FollowCamera->SetFieldOfView(68.0f);
@@ -142,10 +142,10 @@ void AOCPlayerCharacter::StartAim()
     GetCharacterMovement()->MaxWalkSpeed = 280.0f;
 }
 
-void AOCPlayerCharacter::StopAim()
+void AOCPlayerCharacter::StopFocus()
 {
-    if (!bIsAiming) return;
-    bIsAiming = false;
+    if (!bIsFocusing) return;
+    bIsFocusing = false;
     CameraBoom->TargetArmLength = HipCameraArmLength;
     CameraBoom->SocketOffset = HipCameraOffset;
     FollowCamera->SetFieldOfView(90.0f);
