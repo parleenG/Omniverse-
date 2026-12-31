@@ -32,6 +32,8 @@ The source files have been added to GitHub, but this project has not yet been co
 
 The runtime now includes `UOCUniverseDirector`, a `UWorldSubsystem` that generates deterministic, seed-based sector catalogues. Each generated sector can contain a star, multiple planets, and low-frequency black-hole and wormhole records. Planet records carry procedural seeds, parent-star IDs, and optional civilization tiers. Wormhole records now include deterministic destination-sector coordinates and can resolve that sector on demand through `ResolveWormhole`.
 
+`UOCExplorationSaveGame` and `UOCExplorationSaveSubsystem` provide a versioned local save slot for the active universe seed, discovered IDs, completed lead IDs, journal entries and player transform. The native player restores its saved transform and autosaves it every 30 seconds; `UOCEarthExperience::MarkDiscovered` now persists discovery state and journal entries.
+
 The game's Type 0-10 civilization scale is a fictional progression system for worldbuilding; it is not a scientifically established extension of the Kardashev scale.
 
 ### Scale and streaming rules
@@ -61,7 +63,7 @@ The native Unreal branch now includes `UOCEarthExperience`, a world subsystem th
 - Discoverable destinations: ancient ruins, hidden cave networks, deep-ocean trenches, wildlife sanctuaries, lost cities, research observatories, crash sites, underground networks, volcanic calderas, aurora fields, alien artifacts, and orbital elevators.
 - Region events: wildlife migrations, meteor showers, solar storms, severe weather, archaeological breakthroughs, unidentified signals, power failures, ecosystem recovery, and unstable anomalies.
 - Each discovery has a stable ID, deterministic seed, recommended level, biome, local position, and optional equipment requirement.
-- Discovery state can be marked and queried; persistence must be connected to the save-game layer in a later milestone.
+- Discovery state can be marked and queried; Earth discovery state now connects to the local save subsystem.
 
 ### Player-facing Earth activities to build on this foundation
 
