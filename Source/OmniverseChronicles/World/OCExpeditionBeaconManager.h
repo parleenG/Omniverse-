@@ -28,5 +28,6 @@ protected:
 
 private:
     TSet<FString> SpawnedLeadIds;
+    int32 ActiveBatchSequence = INDEX_NONE;
     void RefreshLeads();
 };
