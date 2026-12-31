@@ -22,6 +22,9 @@ public:
     UPROPERTY(SaveGame, VisibleAnywhere, BlueprintReadOnly, Category="Story")
     TArray<FString> CompletedLeadIds;
 
+    UPROPERTY(SaveGame, VisibleAnywhere, BlueprintReadOnly, Category="Story")
+    TMap<FString, int32> LeadBatchIndices;
+
     UPROPERTY(SaveGame, VisibleAnywhere, BlueprintReadOnly, Category="Journal")
     TArray<FString> JournalEntries;
 
