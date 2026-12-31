@@ -33,8 +33,8 @@ npm run test:web
 - Each sector contains generated star systems, planetary bodies, fictional civilization tiers and optional spacetime anomalies.
 - Cosmos Atlas displays system catalogues and animated 3D system previews; chart adjacent sectors repeatedly to extend the galaxy map on demand, then jump between charted systems across the active universe.
 - Survey craft flight is a playable non-combat navigation mode with steering, altitude control, boost, target range and proximity-gated scans.
-- Solid planets transition into a third-person surface scene with deterministic terrain chunks streamed around the explorer, biome tinting, instanced vegetation/rocks and planet-specific investigation sites.
-- Surface survey records persist locally by planet ID and feed the cross-world discovery ledger in the Field Journal.
+- Solid planets transition into a third-person surface scene with deterministic terrain chunks streamed around the explorer, biome tinting, instanced vegetation/rocks and endlessly streamed, sector-specific investigation signals.
+- Surface survey records persist locally by planet ID; new survey sites stream in as the explorer crosses terrain chunks and feed the cross-world discovery ledger in the Field Journal.
 - Flight position and mapped planet records persist per star system. Planetary terrain chunks stream indefinitely across a procedural plane, but the world is not yet a curved spherical surface with poles, orbital-scale geography or global biomes.
 
 ## Current Earth environment systems
