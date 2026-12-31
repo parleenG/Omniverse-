@@ -90,7 +90,7 @@ void AOCGameMode::BeginPlay()
             if (AOCDiscoveryBeacon* Beacon = World->SpawnActor<AOCDiscoveryBeacon>(
                 AOCDiscoveryBeacon::StaticClass(), BeaconTransform, SpawnParameters))
             {
-                Beacon->InitializeFromDiscovery(Discovery.Id, Discovery.Name);
+                Beacon->InitializeFromDiscovery(Discovery.Id, FText::FromName(Discovery.Name));
             }
         }
     }
