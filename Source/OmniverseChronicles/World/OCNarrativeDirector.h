@@ -34,6 +34,12 @@ struct OMNIVERSECHRONICLES_API FOCExpeditionLead
     int32 SequenceNumber = 0;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Story")
+    TArray<FString> PrerequisiteIds;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Story")
+    bool bAvailable = true;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Story")
     bool bCompleted = false;
 };
 
