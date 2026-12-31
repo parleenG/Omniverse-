@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { landmarkData, getStoryStage } from './world-data.js';
+import { SpatialCollisionGrid } from './world-collision.js';
 
 const canvas=document.querySelector('#world');
 const loading=document.querySelector('#loading');
@@ -76,20 +77,9 @@ const trunkMat=new THREE.MeshStandardMaterial({color:0x554333,roughness:1});
 const crownMats=[0x294c37,0x345b3c,0x456846].map(color=>new THREE.MeshStandardMaterial({color,roughness:.92}));
 
 // Deterministic broad-phase collision grid keeps the explorer inside the authored environment.
-const obstacleCellSize=48,obstacleGrid=new Map();
-function addObstacle(x,z,radius){
-  const key=Math.floor(x/obstacleCellSize)+','+Math.floor(z/obstacleCellSize);
-  let bucket=obstacleGrid.get(key);if(!bucket){bucket=[];obstacleGrid.set(key,bucket)}
-  bucket.push({x,z,radius});
-}
-function blockedAt(x,z){
-  const gx=Math.floor(x/obstacleCellSize),gz=Math.floor(z/obstacleCellSize);
-  for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){
-    const bucket=obstacleGrid.get((gx+ox)+','+(gz+oz));if(!bucket)continue;
-    for(const o of bucket){const dx=x-o.x,dz=z-o.z,min=o.radius+2.1;if(dx*dx+dz*dz<min*min)return true}
-  }
-  return false;
-}
+const obstacleGrid=new SpatialCollisionGrid(48);
+const addObstacle=(x,z,radius)=>obstacleGrid.add(x,z,radius);
+const blockedAt=(x,z)=>obstacleGrid.isBlocked(x,z,2.1);
 
 const treeCount=isTouch?700:1600;
 const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount);const crowns=crownMats.map(m=>new THREE.InstancedMesh(crownGeo,m,treeCount));trunks.castShadow=!isTouch;trunks.receiveShadow=true;crowns.forEach(c=>{c.castShadow=!isTouch;c.receiveShadow=true});
