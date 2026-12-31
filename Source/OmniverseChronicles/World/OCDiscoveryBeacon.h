@@ -18,7 +18,7 @@ class OMNIVERSECHRONICLES_API AOCDiscoveryBeacon : public AActor
 public:
     AOCDiscoveryBeacon();
 
-    void InitializeFromDiscovery(const FString& InDiscoveryId, const FText& InDiscoveryName);
+    void InitializeFromDiscovery(const FString& InDiscoveryId, const FText& InDiscoveryName, const FText& InDescription = FText());
 
 protected:
     virtual void BeginPlay() override;
@@ -42,6 +42,9 @@ private:
 
     UPROPERTY()
     FText DiscoveryName;
+
+    UPROPERTY()
+    FText DiscoveryDescription;
 
     bool bRecorded = false;
     void TryRecordDiscovery();
