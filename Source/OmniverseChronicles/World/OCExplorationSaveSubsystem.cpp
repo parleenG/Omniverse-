@@ -33,7 +33,10 @@ void UOCExplorationSaveSubsystem::LoadOrCreate()
 
     if (IsValid(CurrentSave))
     {
-        CurrentSave->SaveVersion = 1;
+        if (CurrentSave->SaveVersion < 1)
+        {
+            CurrentSave->SaveVersion = 1;
+        }
         if (CurrentSave->ActiveUniverseSeed == 0)
         {
             CurrentSave->ActiveUniverseSeed = 730201;
