@@ -6,6 +6,7 @@
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "GameFramework/Pawn.h"
+#include "UObject/ConstructorHelpers.h"
 
 AOCPlanetSurfaceStreamer::AOCPlanetSurfaceStreamer()
 {
@@ -14,6 +15,13 @@ AOCPlanetSurfaceStreamer::AOCPlanetSurfaceStreamer()
 
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
     SetRootComponent(SceneRoot);
+
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> DefaultTerrainMaterial(
+        TEXT("/Game/Materials/M_TerrainVertexColor.M_TerrainVertexColor"));
+    if (DefaultTerrainMaterial.Succeeded())
+    {
+        TerrainMaterial = DefaultTerrainMaterial.Object;
+    }
 }
 
 void AOCPlanetSurfaceStreamer::BeginPlay()
