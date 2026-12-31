@@ -23,6 +23,12 @@ renderer.toneMappingExposure=1.08;
 const hemi=new THREE.HemisphereLight(0xd9edff,0x596044,1.35);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffedcf,3.0);sun.position.set(-900,1500,700);sun.castShadow=!isTouch;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-450;sun.shadow.camera.right=450;sun.shadow.camera.top=450;sun.shadow.camera.bottom=-450;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xb1d3e5,.55);fill.position.set(600,500,-900);scene.add(fill);
+// Distant mountain silhouettes frame the playable valley; a star dome gives night exploration a second mood.
+const mountainGroup=new THREE.Group();scene.add(mountainGroup);const mountainMats=[0x71827b,0x63766f,0x53675f].map(color=>new THREE.MeshStandardMaterial({color,roughness:1,fog:true}));
+for(let i=0;i<13;i++){const a=i/13*Math.PI*2,r=2150+(i%3)*180,h=360+(i*97%520),rad=210+(i*31%150);const peak=new THREE.Mesh(new THREE.ConeGeometry(rad,h,7),mountainMats[i%3]);peak.position.set(Math.cos(a)*r,h*.5-35,Math.sin(a)*r);peak.rotation.y=i*.37;mountainGroup.add(peak)}
+const starPositions=new Float32Array(900*3);for(let i=0;i<900;i++){const a=Math.random()*Math.PI*2,v=Math.acos(2*Math.random()-1),r=3000;starPositions[i*3]=r*Math.sin(v)*Math.cos(a);starPositions[i*3+1]=r*Math.cos(v)+1200;starPositions[i*3+2]=r*Math.sin(v)*Math.sin(a)}
+const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(starPositions,3));const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xe8f0f2,size:3,transparent:true,opacity:.8,depthWrite:false}));stars.visible=false;scene.add(stars);
+const moon=new THREE.Mesh(new THREE.SphereGeometry(34,20,16),new THREE.MeshBasicMaterial({color:0xd8e5e5}));moon.position.set(-1650,1380,-1850);scene.add(moon);
 
 // Procedural cloud bank and lightweight rain particles; both remain bounded for mobile GPUs.
 const cloudGroup=new THREE.Group();scene.add(cloudGroup);
@@ -135,7 +141,7 @@ function jump(){if(state.grounded){state.vY=12.5;state.grounded=false}}document.
 
 document.querySelector('#weather-toggle').addEventListener('click',()=>{state.weather=(state.weather+1)%3;const names=['CLEAR','OVERCAST','RAIN'];weatherLabel.textContent=names[state.weather];document.querySelector('#weather-toggle').textContent='WEATHER: '+names[state.weather];scene.fog.density=[.00072,.00105,.00145][state.weather];hemi.intensity=[1.35,1.05,.82][state.weather];sun.intensity=[3,1.6,.95][state.weather];cloudMat.opacity=[.18,.42,.58][state.weather];cloudGroup.visible=state.weather>0;rain.visible=state.weather===2});cloudGroup.visible=false;cloudMat.opacity=.18;
 document.querySelector('#time-toggle').addEventListener('click',e=>{state.paused=!state.paused;e.currentTarget.textContent='TIME: '+(state.paused?'PAUSED':'RUNNING')});
-function updateSun(){const a=(state.time/24)*Math.PI*2-Math.PI/2;sun.position.set(Math.cos(a)*1300,Math.sin(a)*1500,600);sun.intensity=Math.max(.12,Math.sin(a)*3.1);sun.color.setHSL(.105+Math.max(0,-Math.sin(a))*.055,.72,.72);scene.background.setHSL(.56,.24,.38+Math.max(0,Math.sin(a))*.22);scene.fog.color.copy(scene.background);clockLabel.textContent=String(Math.floor(state.time)).padStart(2,'0')+':'+String(Math.floor((state.time%1)*60)).padStart(2,'0')}
+function updateSun(){const a=(state.time/24)*Math.PI*2-Math.PI/2;sun.position.set(Math.cos(a)*1300,Math.sin(a)*1500,600);const daylight=Math.max(0,Math.sin(a));sun.intensity=Math.max(.08,daylight*3.1);sun.color.setHSL(.105+Math.max(0,-Math.sin(a))*.055,.72,.72);scene.background.setHSL(.56,.24,.19+daylight*.43);scene.fog.color.copy(scene.background);stars.visible=daylight<.12;stars.material.opacity=THREE.MathUtils.clamp((.12-daylight)*5,0,.8);moon.visible=daylight<.35;clockLabel.textContent=String(Math.floor(state.time)).padStart(2,'0')+':'+String(Math.floor((state.time%1)*60)).padStart(2,'0')}
 const clock=new THREE.Clock();let frames=0,fpsTime=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);frames++;fpsTime+=dt;if(fpsTime>=1){fpsLabel.textContent=Math.round(frames/fpsTime)+' FPS';frames=0;fpsTime=0}
 if(!state.paused)state.time=(state.time+dt*.025)%24;updateSun();waterTime+=dt;if(waterMat.userData.shader)waterMat.userData.shader.uniforms.uRiverTime.value=waterTime;cloudGroup.position.x=(cloudGroup.position.x+dt*1.7)%900;
