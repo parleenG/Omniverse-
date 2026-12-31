@@ -26,7 +26,13 @@ void AOCGameMode::BeginPlay()
             FRotator::ZeroRotator,
             SpawnParameters);
 
-        if (UOCEarthExperience* EarthExperience = World->GetSubsystem<UOCEarthExperience>())\n        {\n            EarthExperience->GenerateRegion(FIntPoint::ZeroValue);\n            EarthExperience->GenerateWorldEvent(FIntPoint::ZeroValue, 0);\n        }\n\n        World->SpawnActor<AOCProceduralWorld>(
+        if (UOCEarthExperience* EarthExperience = World->GetSubsystem<UOCEarthExperience>())
+        {
+            EarthExperience->GenerateRegion(FIntPoint::ZeroValue);
+            EarthExperience->GenerateWorldEvent(FIntPoint::ZeroValue, 0);
+        }
+
+        World->SpawnActor<AOCProceduralWorld>(
             AOCProceduralWorld::StaticClass(),
             FVector::ZeroVector,
             FRotator::ZeroRotator,
