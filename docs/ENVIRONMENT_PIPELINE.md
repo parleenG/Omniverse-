@@ -29,8 +29,11 @@ The mesh arrays are intentionally asset-driven. They are empty until real enviro
 Run `Scripts/CreateTerrainVertexColorMaterial.py` from Unreal Editor's Python environment. It creates or updates:
 - `/Game/Materials/M_TerrainVertexColor`
 - `/Game/Materials/M_RiverWater`
+- `/Game/Materials/M_ExplorerSuit`
+- `/Game/Materials/M_ExplorerTrim`
+- `/Game/Materials/M_ExplorerVisor`
 
-The terrain material consumes generated vertex colours. The river material uses a translucent surface. The runtime terrain actor looks up these asset paths when it is constructed.
+The terrain material consumes generated vertex colours. The river material uses a translucent surface. The runtime terrain actor and native explorer look up these asset paths when they are constructed.
 
 ## Asset requirements for the first Earth biome
 
@@ -52,13 +55,13 @@ Source is committed, but no Unreal Editor session is available in this workflow 
 2. Add layered PBR terrain materials and biome-specific material instances.
 3. Add shoreline blending, shallow-water colour, depth tint and underwater presentation.
 4. Add cloud layers, rain particles, wind response and wet-surface response.
-5. Add terrain chunking/LOD and region streaming before scaling beyond the first playable slice.
+5. Add LOD transitions and async mesh generation to the native planetary chunk streamer before scaling beyond the first playable slice.
 6. Validate camera readability, cover placement, collision, frame pacing and landscape presentation on target hardware.
 
 ## Three.js mobile exploration slice
 
 A separate browser prototype now exists in `WebEnvironment/`. It provides a procedural Earth valley, biome vertex colours, tiled ground detail, instanced vegetation/rocks/grass, an animated river ribbon, riverbanks, distant mountain silhouettes, day/night sky, moon/stars, clouds, rain and mist.
 
-The first exploration slice adds five authored landmarks, ambient wildlife, proximity-based investigation, six evolving story stages and local field-journal persistence. Keyboard and touch controls are supported. This is an experimental browser path; it does not replace the Unreal environment foundation.
+The browser exploration loop now includes nine authored Earth landmarks, ambient wildlife, a seven-universe Cosmos Atlas, on-demand galaxy-sector charting, cross-sector system flight, wormhole universe transit, persistent ship surveys, and streamed procedural planetary terrain with endless sector-based investigation signals. Keyboard and touch controls are supported. This remains an experimental browser path; it does not replace the Unreal environment foundation.
 
 See `docs/NEVER_ENDING_STORY_MODE.md`, `docs/ENVIRONMENT_ASSET_MANIFEST.md` and `WebEnvironment/README.md`.
