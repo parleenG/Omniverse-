@@ -69,8 +69,27 @@ export function createSystemPreview(canvas, system, anomalies = []) {
   });
 
   const starPositions = new Float32Array(480 * 3);
-  let seed = system.id.length * 97;
+  let seed = 2166136261;
+  for (const character of system.id) seed = Math.imul(seed ^ character.charCodeAt(0), 16777619) >>> 0;
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  const nebulaPositions = new Float32Array(900 * 3);
+  const nebulaColors = new Float32Array(900 * 3);
+  const nebulaPalette = [new THREE.Color(0x365baf), new THREE.Color(0x7850a5), new THREE.Color(0x327f94)];
+  for (let i = 0; i < 900; i++) {
+    const angle = random() * Math.PI * 2;
+    const radius = 55 + random() * 48;
+    nebulaPositions[i * 3] = Math.cos(angle) * radius + (random() - 0.5) * 24;
+    nebulaPositions[i * 3 + 1] = (random() - 0.5) * 34;
+    nebulaPositions[i * 3 + 2] = Math.sin(angle) * radius + (random() - 0.5) * 24;
+    const color = nebulaPalette[Math.floor(random() * nebulaPalette.length)];
+    nebulaColors[i * 3] = color.r; nebulaColors[i * 3 + 1] = color.g; nebulaColors[i * 3 + 2] = color.b;
+  }
+  const nebulaGeometry = new THREE.BufferGeometry();
+  nebulaGeometry.setAttribute('position', new THREE.BufferAttribute(nebulaPositions, 3));
+  nebulaGeometry.setAttribute('color', new THREE.BufferAttribute(nebulaColors, 3));
+  const nebula = new THREE.Points(nebulaGeometry, new THREE.PointsMaterial({ size: 2.4, vertexColors: true, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
+  scene.add(nebula);
   for (let i = 0; i < 480; i++) {
     const radius = 70 + random() * 65;
     const theta = random() * Math.PI * 2;
@@ -107,6 +126,7 @@ export function createSystemPreview(canvas, system, anomalies = []) {
       body.mesh.rotation.y += 0.002;
     }
     starField.rotation.y = time * 0.08;
+    nebula.rotation.y = time * 0.018;
     for (const anomaly of anomalyObjects) {
       anomaly.group.rotation.y = time * anomaly.spin;
       anomaly.rings[0].rotation.z = time * anomaly.spin * 1.8;
