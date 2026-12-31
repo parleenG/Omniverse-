@@ -5,7 +5,7 @@ on:
     paths:
       - "WebEnvironment/**"
       - "package.json"
-      - ".github/workflows/threejs-build.yml"
+      - ".github/workflows/threejs-mobile.yml"
   pull_request:
     branches: [unreal-foundation]
 jobs:
