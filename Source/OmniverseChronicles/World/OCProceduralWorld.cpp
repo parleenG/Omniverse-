@@ -2,6 +2,7 @@
 
 #include "KismetProceduralMeshLibrary.h"
 #include "ProceduralMeshComponent.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 
 namespace
 {
@@ -9,6 +10,12 @@ namespace
     {
         return FLinearColor::LerpUsingHSV(
             FLinearColor(A), FLinearColor(B), FMath::Clamp(Alpha, 0.0f, 1.0f)).ToFColor(true);
+    }
+
+    float SmoothBand(float Value, float Inner, float Outer)
+    {
+        const float T = FMath::Clamp((Value - Inner) / FMath::Max(Outer - Inner, KINDA_SMALL_NUMBER), 0.0f, 1.0f);
+        return T * T * (3.0f - 2.0f * T);
     }
 }
 
@@ -18,6 +25,12 @@ AOCProceduralWorld::AOCProceduralWorld()
     TerrainMesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("TerrainMesh"));
     SetRootComponent(TerrainMesh);
     TerrainMesh->bUseAsyncCooking = true;
+    TerrainMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+
+    TerrainPhysicalMaterial = CreateDefaultSubobject<UPhysicalMaterial>(TEXT("TerrainPhysicalMaterial"));
+    TerrainPhysicalMaterial->Friction = 0.92f;
+    TerrainPhysicalMaterial->Restitution = 0.02f;
+    TerrainMesh->SetPhysMaterialOverride(TerrainPhysicalMaterial);
 }
 
 void AOCProceduralWorld::BeginPlay()
@@ -35,6 +48,7 @@ void AOCProceduralWorld::GenerateWorld()
     const int32 VerticesPerSide = Side + 1;
     const float SafeSpacing = FMath::Max(GridSpacing, 100.0f);
     const float SafeAmplitude = FMath::Max(HeightAmplitude, 100.0f);
+    const float SafeRiverWidth = FMath::Max(RiverWidth, 100.0f);
 
     TArray<FVector> Vertices;
     TArray<int32> Triangles;
@@ -42,19 +56,21 @@ void AOCProceduralWorld::GenerateWorld()
     TArray<FVector> Normals;
     TArray<FProcMeshTangent> Tangents;
     TArray<FColor> Colors;
+    TArray<float> Heights;
 
-    Vertices.Reserve(VerticesPerSide * VerticesPerSide);
-    UVs.Reserve(VerticesPerSide * VerticesPerSide);
-    Colors.Reserve(VerticesPerSide * VerticesPerSide);
+    const int32 VertexCount = VerticesPerSide * VerticesPerSide;
+    Vertices.Reserve(VertexCount);
+    UVs.Reserve(VertexCount);
+    Colors.Reserve(VertexCount);
+    Heights.SetNumUninitialized(VertexCount);
     Triangles.Reserve(Side * Side * 6);
 
     const float HalfExtent = Side * SafeSpacing * 0.5f;
-    const FColor DeepForest(24, 62, 43, 255);
-    const FColor Grassland(78, 119, 62, 255);
-    const FColor DryEarth(154, 132, 87, 255);
-    const FColor Rock(105, 103, 98, 255);
-    const FColor Snow(224, 231, 231, 255);
+    const float SeedA = static_cast<float>(WorldSeed) * 0.013f;
+    const float SeedB = static_cast<float>(WorldSeed) * 0.021f;
+    const float RiverPhase = static_cast<float>(WorldSeed % 997) * 0.013f;
 
+    // First pass: large-scale landforms, ridgelines, drainage valleys and fine detail.
     for (int32 Y = 0; Y <= Side; ++Y)
     {
         for (int32 X = 0; X <= Side; ++X)
@@ -63,22 +79,66 @@ void AOCProceduralWorld::GenerateWorld()
             const float WorldY = Y * SafeSpacing - HalfExtent;
             const FVector2D P(WorldX, WorldY);
 
-            const float Continental = FMath::PerlinNoise2D(P * 0.00016f + FVector2D(WorldSeed * 0.013f, 17.0f));
-            const float MountainNoise = FMath::PerlinNoise2D(P * 0.00062f + FVector2D(31.0f, WorldSeed * 0.021f));
+            const float Continental = FMath::PerlinNoise2D(P * 0.00016f + FVector2D(SeedA, 17.0f));
+            const float MountainNoise = FMath::PerlinNoise2D(P * 0.00062f + FVector2D(31.0f, SeedB));
             const float RidgeNoise = 1.0f - FMath::Abs(MountainNoise);
             const float MountainMask = FMath::Clamp((Continental + 0.15f) * 1.6f, 0.0f, 1.0f);
-            const float Detail = FMath::PerlinNoise2D(P * 0.0028f);
-            const float Moisture = FMath::PerlinNoise2D(P * 0.00043f + FVector2D(-WorldSeed * 0.017f, 83.0f));
+            const float Detail = FMath::PerlinNoise2D(P * 0.0028f + FVector2D(9.0f, SeedA));
+            const float BroadErosion = FMath::PerlinNoise2D(P * 0.0009f + FVector2D(71.0f, SeedB));
 
-            const float Height =
+            float Height =
                 Continental * SafeAmplitude * 0.42f +
                 (RidgeNoise - 0.48f) * SafeAmplitude * 1.25f * MountainMask +
+                BroadErosion * SafeAmplitude * 0.11f +
                 Detail * SafeAmplitude * 0.055f;
 
+            // A deterministic meandering drainage corridor cuts a shallow river valley.
+            const float RiverCenter = FMath::Sin(WorldX * 0.00034f + RiverPhase) * 1450.0f
+                + FMath::Sin(WorldX * 0.00091f + RiverPhase * 1.7f) * 420.0f;
+            const float RiverDistance = FMath::Abs(WorldY - RiverCenter);
+            const float RiverMask = 1.0f - SmoothBand(RiverDistance, SafeRiverWidth * 0.55f, SafeRiverWidth * 2.8f);
+            const float ChannelProfile = 1.0f - SmoothBand(RiverDistance, 0.0f, SafeRiverWidth);
+            Height -= RiverMask * FMath::Max(RiverDepth, 0.0f) * ChannelProfile;
+
+            const int32 Index = Y * VerticesPerSide + X;
+            Heights[Index] = Height;
             Vertices.Add(FVector(WorldX, WorldY, Height));
             UVs.Add(FVector2D(static_cast<float>(X) / Side, static_cast<float>(Y) / Side) * 24.0f);
+        }
+    }
+
+    // Second pass: slope-aware biome palette. A vertex-colour material is still required
+    // for these values to become visible in the final rendered surface.
+    const FColor DeepForest(24, 62, 43, 255);
+    const FColor Grassland(78, 119, 62, 255);
+    const FColor DryEarth(154, 132, 87, 255);
+    const FColor Rock(105, 103, 98, 255);
+    const FColor Snow(224, 231, 231, 255);
+    const FColor RiverBank(66, 91, 69, 255);
+
+    for (int32 Y = 0; Y <= Side; ++Y)
+    {
+        for (int32 X = 0; X <= Side; ++X)
+        {
+            const int32 Index = Y * VerticesPerSide + X;
+            const int32 Left = Y * VerticesPerSide + FMath::Max(X - 1, 0);
+            const int32 Right = Y * VerticesPerSide + FMath::Min(X + 1, Side);
+            const int32 Down = FMath::Max(Y - 1, 0) * VerticesPerSide + X;
+            const int32 Up = FMath::Min(Y + 1, Side) * VerticesPerSide + X;
+            const float Dx = (Heights[Right] - Heights[Left]) / (SafeSpacing * (X == 0 || X == Side ? 1.0f : 2.0f));
+            const float Dy = (Heights[Up] - Heights[Down]) / (SafeSpacing * (Y == 0 || Y == Side ? 1.0f : 2.0f));
+            const float Slope = FMath::RadiansToDegrees(FMath::Atan(FMath::Sqrt(Dx * Dx + Dy * Dy)));
+            const float Height = Heights[Index];
+            const FVector P(Vertices[Index].X, Vertices[Index].Y, 0.0f);
+            const float Moisture = FMath::PerlinNoise2D(FVector2D(P.X, P.Y) * 0.00043f + FVector2D(-SeedA, 83.0f));
+            const float RiverCenter = FMath::Sin(P.X * 0.00034f + RiverPhase) * 1450.0f
+                + FMath::Sin(P.X * 0.00091f + RiverPhase * 1.7f) * 420.0f;
+            const float RiverDistance = FMath::Abs(P.Y - RiverCenter);
+            const float RiverInfluence = 1.0f - SmoothBand(RiverDistance, SafeRiverWidth, SafeRiverWidth * 3.5f);
 
             FColor TerrainColor = BlendTerrainColor(DeepForest, Grassland, (Moisture + 1.0f) * 0.5f);
+            TerrainColor = BlendTerrainColor(TerrainColor, RiverBank, RiverInfluence * 0.7f);
+
             if (Height < -180.0f)
             {
                 TerrainColor = BlendTerrainColor(FColor(119, 107, 77), FColor(177, 157, 112), FMath::Clamp((Height + 900.0f) / 720.0f, 0.0f, 1.0f));
@@ -96,10 +156,14 @@ void AOCProceduralWorld::GenerateWorld()
             {
                 TerrainColor = BlendTerrainColor(Rock, Snow, FMath::Clamp((Height - SafeAmplitude * 0.52f) / (SafeAmplitude * 0.42f), 0.0f, 1.0f));
             }
+
+            // Exposed steep faces trend toward bare rock irrespective of the biome.
+            TerrainColor = BlendTerrainColor(TerrainColor, Rock, SmoothBand(Slope, 28.0f, 52.0f) * 0.88f);
             Colors.Add(TerrainColor);
         }
     }
 
+    // Correct upward-facing triangle winding for a Z-up landscape.
     for (int32 Y = 0; Y < Side; ++Y)
     {
         for (int32 X = 0; X < Side; ++X)
@@ -108,7 +172,7 @@ void AOCProceduralWorld::GenerateWorld()
             const int32 B = A + 1;
             const int32 C = A + VerticesPerSide;
             const int32 D = C + 1;
-            Triangles.Append({A, C, B, B, C, D});
+            Triangles.Append({A, B, C, B, D, C});
         }
     }
 
@@ -116,4 +180,5 @@ void AOCProceduralWorld::GenerateWorld()
     TerrainMesh->ClearAllMeshSections();
     TerrainMesh->CreateMeshSection(0, Vertices, Triangles, Normals, UVs, Colors, Tangents, true);
     TerrainMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    TerrainMesh->SetPhysMaterialOverride(TerrainPhysicalMaterial);
 }
