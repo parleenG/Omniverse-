@@ -10,7 +10,8 @@
     "dev": "node --watch dist/src/main.js",
     "dev:web": "vite --host 0.0.0.0 WebEnvironment",
     "build:web": "vite build WebEnvironment --outDir ../dist-web",
-    "preview:web": "vite preview --host 0.0.0.0"
+    "preview:web": "vite preview --host 0.0.0.0",
+    "test:web": "node --test WebEnvironment/tests/*.test.js"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
