@@ -4,6 +4,7 @@
 #include "Components/InputComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Engine/GameInstance.h"
 #include "World/OCExplorationSaveSubsystem.h"
@@ -32,6 +33,12 @@ AOCPlayerCharacter::AOCPlayerCharacter()
         TEXT("/Engine/BasicShapes/Sphere.Sphere"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(
         TEXT("/Engine/BasicShapes/Cube.Cube"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> SuitMaterial(
+        TEXT("/Game/Materials/M_ExplorerSuit.M_ExplorerSuit"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> TrimMaterial(
+        TEXT("/Game/Materials/M_ExplorerTrim.M_ExplorerTrim"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> VisorMaterial(
+        TEXT("/Game/Materials/M_ExplorerVisor.M_ExplorerVisor"));
 
     auto ConfigureExplorerPart = [this](
         UStaticMeshComponent* Component,
@@ -71,6 +78,24 @@ AOCPlayerCharacter::AOCPlayerCharacter()
 
     RightLeg = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RightLeg"));
     ConfigureExplorerPart(RightLeg, CylinderMesh.Object, FVector(0.0f, 14.0f, -48.0f), FVector(0.14f, 0.14f, 0.36f));
+
+    if (SuitMaterial.Succeeded())
+    {
+        ExplorerTorso->SetMaterial(0, SuitMaterial.Object);
+        LeftArm->SetMaterial(0, SuitMaterial.Object);
+        RightArm->SetMaterial(0, SuitMaterial.Object);
+        LeftLeg->SetMaterial(0, SuitMaterial.Object);
+        RightLeg->SetMaterial(0, SuitMaterial.Object);
+    }
+    if (TrimMaterial.Succeeded())
+    {
+        ExplorerHelmet->SetMaterial(0, TrimMaterial.Object);
+        ExplorerPack->SetMaterial(0, TrimMaterial.Object);
+    }
+    if (VisorMaterial.Succeeded())
+    {
+        ExplorerVisor->SetMaterial(0, VisorMaterial.Object);
+    }
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
