@@ -18,7 +18,6 @@ def create_or_update_terrain_material():
     if material is None:
         raise RuntimeError("Could not create M_TerrainVertexColor")
 
-    material.pre_edit_change(None)
     material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
     material.set_editor_property("two_sided", False)
 
@@ -55,6 +54,7 @@ def create_or_update_terrain_material():
 
 
 def create_river_material():
+    asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
     river_path = "/Game/Materials/M_RiverWater"
     river = unreal.EditorAssetLibrary.load_asset(river_path)
     if river is None:
