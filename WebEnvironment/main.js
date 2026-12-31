@@ -165,7 +165,7 @@ function launchSpaceFlight(system){
   document.querySelector('#flight-system-name').textContent=system.name+' · '+system.starClass;
   const destination=document.querySelector('#flight-destination');destination.replaceChildren();
   const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Select destination system';destination.appendChild(placeholder);
-  const flightDestinations=activeUniverse.galaxies.flatMap(galaxy=>galaxy.systems.map(candidate=>({...candidate,galaxyId:galaxy.id,galaxyName:galaxy.name,sector:galaxy.sector})));for(const candidate of flightDestinations){if(candidate.id===system.id)continue;const option=document.createElement('option');option.value=candidate.id;option.textContent=candidate.name+' · '+candidate.galaxyName;destination.appendChild(option)}
+  const flightGalaxies=activeUniverse.galaxies.slice(-60);if(activeCosmosSector&&!flightGalaxies.some(galaxy=>galaxy.id===activeCosmosSector.id))flightGalaxies.push(activeCosmosSector);const flightDestinations=flightGalaxies.flatMap(galaxy=>galaxy.systems.map(candidate=>({...candidate,galaxyId:galaxy.id,galaxyName:galaxy.name,sector:galaxy.sector})));for(const candidate of flightDestinations){if(candidate.id===system.id)continue;const option=document.createElement('option');option.value=candidate.id;option.textContent=candidate.name+' · '+candidate.galaxyName;destination.appendChild(option)}
   destination.disabled=destination.options.length<2;document.querySelector('#flight-jump').disabled=true;
   destination.onchange=()=>{document.querySelector('#flight-jump').disabled=!destination.value};
   const flightCanvas=document.querySelector('#spaceflight-canvas');
