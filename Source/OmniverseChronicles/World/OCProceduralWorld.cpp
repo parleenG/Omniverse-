@@ -2,6 +2,8 @@
 
 #include "KismetProceduralMeshLibrary.h"
 #include "ProceduralMeshComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
@@ -251,4 +253,99 @@ void AOCProceduralWorld::GenerateWorld()
         0, RiverVertices, RiverTriangles, RiverNormals, RiverUVs,
         RiverColors, RiverTangents, false);
     RiverMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+    GenerateFoliage(Heights, Side, SafeSpacing, HalfExtent);
+}
+
+void AOCProceduralWorld::GenerateFoliage(
+    const TArray<float>& Heights, int32 Side, float SafeSpacing, float HalfExtent)
+{
+    for (UHierarchicalInstancedStaticMeshComponent* Component : RuntimeFoliageComponents)
+    {
+        if (IsValid(Component))
+        {
+            Component->DestroyComponent();
+        }
+    }
+    RuntimeFoliageComponents.Reset();
+
+    const int32 VerticesPerSide = Side + 1;
+    const int32 ScatterStep = 5;
+    FRandomStream Random(WorldSeed);
+
+    auto ScatterSet = [this, &Heights, Side, VerticesPerSide, SafeSpacing, HalfExtent, &Random](
+        const TArray<TObjectPtr<UStaticMesh>>& Meshes,
+        int32 GridStep,
+        float Chance,
+        float MinScale,
+        float MaxScale,
+        int32 BiomeRule)
+    {
+        if (Meshes.IsEmpty()) return;
+
+        TArray<UHierarchicalInstancedStaticMeshComponent*> Components;
+        Components.Reserve(Meshes.Num());
+        for (int32 MeshIndex = 0; MeshIndex < Meshes.Num(); ++MeshIndex)
+        {
+            UStaticMesh* Mesh = Meshes[MeshIndex];
+            if (!IsValid(Mesh)) continue;
+
+            UHierarchicalInstancedStaticMeshComponent* Instances =
+                NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+            Instances->SetStaticMesh(Mesh);
+            Instances->SetMobility(EComponentMobility::Static);
+            Instances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Instances->SetCanEverAffectNavigation(false);
+            Instances->SetupAttachment(TerrainMesh);
+            Instances->RegisterComponent();
+            RuntimeFoliageComponents.Add(Instances);
+            Components.Add(Instances);
+        }
+        if (Components.IsEmpty()) return;
+
+        for (int32 Y = 2; Y < Side - 2; Y += GridStep)
+        {
+            for (int32 X = 2; X < Side - 2; X += GridStep)
+            {
+                if (Random.FRand() > Chance) continue;
+
+                const int32 Index = Y * VerticesPerSide + X;
+                const float Height = Heights[Index];
+                const float WorldX = X * SafeSpacing - HalfExtent;
+                const float WorldY = Y * SafeSpacing - HalfExtent;
+                const int32 Left = Index - 1;
+                const int32 Right = Index + 1;
+                const int32 Down = Index - VerticesPerSide;
+                const int32 Up = Index + VerticesPerSide;
+                const float Dx = (Heights[Right] - Heights[Left]) / (2.0f * SafeSpacing);
+                const float Dy = (Heights[Up] - Heights[Down]) / (2.0f * SafeSpacing);
+                const float Slope = FMath::RadiansToDegrees(FMath::Atan(FMath::Sqrt(Dx * Dx + Dy * Dy)));
+                const float Moisture = FMath::PerlinNoise2D(
+                    FVector2D(WorldX, WorldY) * 0.00043f
+                    + FVector2D(-static_cast<float>(WorldSeed) * 0.013f, 83.0f));
+
+                bool bSuitable = true;
+                if (BiomeRule == 0) bSuitable = Slope < 24.0f && Height > -150.0f && Moisture > -0.25f;
+                if (BiomeRule == 1) bSuitable = Slope < 32.0f && Height > -350.0f;
+                if (BiomeRule == 2) bSuitable = Slope < 18.0f && Height > -200.0f;
+                if (BiomeRule == 3) bSuitable = Slope > 20.0f || Height > 900.0f;
+                if (!bSuitable) continue;
+
+                const float Yaw = Random.FRandRange(0.0f, 360.0f);
+                const float Scale = Random.FRandRange(MinScale, MaxScale);
+                const int32 MeshChoice = Random.RandRange(0, Components.Num() - 1);
+                const FVector Location(
+                    WorldX + Random.FRandRange(-SafeSpacing * 0.35f, SafeSpacing * 0.35f),
+                    WorldY + Random.FRandRange(-SafeSpacing * 0.35f, SafeSpacing * 0.35f),
+                    Height);
+                const FRotator Rotation(0.0f, Yaw, Random.FRandRange(-3.0f, 3.0f));
+                Components[MeshChoice]->AddInstance(FTransform(Rotation, Location, FVector(Scale)));
+            }
+        }
+    };
+
+    ScatterSet(TreeMeshes, ScatterStep * 2, 0.42f, 0.85f, 1.55f, 0);
+    ScatterSet(ShrubMeshes, ScatterStep, 0.18f, 0.65f, 1.25f, 1);
+    ScatterSet(GroundCoverMeshes, FMath::Max(2, ScatterStep / 2), 0.32f, 0.45f, 0.95f, 2);
+    ScatterSet(RockMeshes, ScatterStep, 0.22f, 0.55f, 1.65f, 3);
 }
