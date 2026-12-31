@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { landmarkData, storyStages, getStoryStage } from '../world-data.js';
+import { landmarkData, storyStages, endlessLeads, getStoryStage } from '../world-data.js';
 
 test('landmarks have unique IDs and complete discovery records', () => {
   assert.ok(landmarkData.length >= 5);
@@ -14,10 +14,11 @@ test('landmarks have unique IDs and complete discovery records', () => {
 test('story progression advances as discoveries are recorded', () => {
   assert.equal(getStoryStage(0).title, storyStages[0].title);
   assert.equal(getStoryStage(1).title, storyStages[1].title);
-  assert.equal(getStoryStage(landmarkData.length).title, storyStages[landmarkData.length].title);
+  assert.equal(getStoryStage(storyStages.length).title, endlessLeads[0].title);
 });
 
 test('story progression remains defined beyond the initial Earth slice', () => {
-  assert.equal(getStoryStage(999).title, storyStages.at(-1).title);
+  assert.match(getStoryStage(999).title, /EXPEDITION/);
   assert.ok(storyStages.length >= 6);
+  assert.ok(endlessLeads.length >= 5);
 });
