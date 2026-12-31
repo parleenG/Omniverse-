@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const palette = { Terrestrial:0x6c9b70, Ocean:0x397fbd, Desert:0xc69b63, Ice:0xc7e3ee, Forest:0x367a51, Volcanic:0xa9573c, 'Gas Giant':0xc69b83, 'Super-Earth':0x8c8dbb };
 
-export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = () => {} } = {}) {
+export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = () => {}, onLand = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
   renderer.setSize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, false);
@@ -54,7 +54,9 @@ export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = 
   const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;observer?.observe(canvas);window.addEventListener('resize',resize);
   const nearestBody=()=>bodies.map(b=>({...b,distance:ship.position.distanceTo(b.mesh.position)})).sort((a,b)=>a.distance-b.distance)[0];
   const scan=()=>{const nearest=nearestBody();if(!nearest)return;if(nearest.distance>nearest.radius+42){onScan('APPROACH REQUIRED · '+nearest.planet.name+' is '+Math.round(nearest.distance)+' units away');return}onScan('WORLD SURVEYED · '+nearest.planet.name+' · '+nearest.planet.kind);nearest.mesh.userData.surveyed=true};
+  const landButton=document.querySelector('#flight-land');
   document.querySelector('#flight-scan').onclick=scan;
+  landButton.onclick=()=>{const nearest=nearestBody();if(nearest&&nearest.distance<=nearest.radius+14)onLand(nearest.planet)};
   document.querySelector('#flight-exit').onclick=onExit;
   const animate=now=>{if(disposed)return;frame=requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
     const forward=(held.has('forward')?1:0)-(held.has('back')?1:0),strafe=(held.has('right')?1:0)-(held.has('left')?1:0),vertical=(held.has('rise')?1:0)-(held.has('descend')?1:0);
@@ -63,7 +65,7 @@ export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = 
     yaw+=(strafe*.45-yaw*.18)*dt;pitch+=(vertical*.22-pitch*.18)*dt;ship.rotation.set(-pitch, yaw, -strafe*.12);
     const t=now*.00004;for(const b of bodies){const a=t/b.speed*0.000001+b.phase+now*.000008*b.speed;b.mesh.position.set(Math.cos(a)*b.orbitRadius,Math.sin(a*.37)*b.orbitRadius*.045,Math.sin(a)*b.orbitRadius);b.mesh.rotation.y+=dt*.08}
     const cameraOffset=new THREE.Vector3(0,12,31).applyEuler(new THREE.Euler(-pitch*.55,yaw*.55,0));camera.position.copy(ship.position).add(cameraOffset);camera.lookAt(ship.position.clone().add(new THREE.Vector3(0,0,-24).applyEuler(ship.rotation)));
-    const nearest=nearestBody();const label=nearest?nearest.planet.name+' · '+nearest.planet.kind+' · '+Math.round(nearest.distance)+'u':'Deep space';document.querySelector('#flight-target').textContent=label;
+    const nearest=nearestBody();const label=nearest?nearest.planet.name+' · '+nearest.planet.kind+' · '+Math.round(nearest.distance)+'u':'Deep space';document.querySelector('#flight-target').textContent=label;const canLand=nearest&&nearest.planet.hasSurface&&nearest.distance<=nearest.radius+14;landButton.disabled=!canLand;landButton.textContent=canLand?'LAND ON '+nearest.planet.name.toUpperCase():'APPROACH A SOLID WORLD';
     renderer.render(scene,camera);
   };
   resize();frame=requestAnimationFrame(animate);
