@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { landmarkData, getStoryStage } from './world-data.js';
 import { SpatialCollisionGrid } from './world-collision.js';
 import { generateMultiverseCatalog, civilizationLabel } from './world-cosmos.js';
+import { createSystemPreview } from './space-preview.js';
 
 const canvas=document.querySelector('#world');
 const loading=document.querySelector('#loading');
@@ -135,17 +136,29 @@ const cosmosUniverseList=document.querySelector('#cosmos-universe-list');
 const cosmosDetail=document.querySelector('#cosmos-detail');
 const multiverseCatalog=generateMultiverseCatalog({seed:1847,radius:1},7);
 let activeUniverse=multiverseCatalog[0];
+let disposeSystemPreview=null;
 let activeCosmosSector=null;
 function appendText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;parent.appendChild(el);return el}
 function renderCosmosSector(sector,button){
   cosmosSectorList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el===button));
   activeCosmosSector=sector;
+  if(disposeSystemPreview){disposeSystemPreview();disposeSystemPreview=null}
   cosmosDetail.replaceChildren();
   appendText(cosmosDetail,'span','eyebrow',sector.type.toUpperCase()+' GALAXY · SECTOR '+[sector.sector.x,sector.sector.y,sector.sector.z].join(', '));
   appendText(cosmosDetail,'h3','',sector.name);
   appendText(cosmosDetail,'p','',sector.systems.length+' star systems catalogued · '+sector.systems.reduce((n,sys)=>n+sys.planets.length,0)+' planetary bodies indexed');
+  const previewSlot=appendText(cosmosDetail,'div','system-preview-slot','');
+  const showSystemPreview=system=>{
+    if(disposeSystemPreview){disposeSystemPreview();disposeSystemPreview=null}
+    const canvas=document.createElement('canvas');canvas.className='system-preview';canvas.setAttribute('aria-label','Animated 3D preview of '+system.name);
+    previewSlot.replaceChildren(canvas);
+    disposeSystemPreview=createSystemPreview(canvas,system);
+  };
   for(const system of sector.systems){
     const card=appendText(cosmosDetail,'article','cosmos-system','');
+    card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Preview '+system.name);
+    const chooseSystem=()=>{cosmosDetail.querySelectorAll('.cosmos-system').forEach(el=>el.classList.toggle('selected',el===card));showSystemPreview(system)};
+    card.addEventListener('click',chooseSystem);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();chooseSystem()}});
     appendText(card,'strong','',system.name+' · '+system.starClass);
     appendText(card,'p','',system.planets.length+' orbiting worlds · stellar luminosity '+system.luminosity+' L☉');
     const tags=appendText(card,'div','cosmos-tags','');
@@ -154,6 +167,7 @@ function renderCosmosSector(sector,button){
       appendText(tags,'span','',label);
     }
   }
+  const firstSystem=cosmosDetail.querySelector('.cosmos-system');if(firstSystem)firstSystem.click();
   if(sector.anomalies.length){
     appendText(cosmosDetail,'h4','', 'SPACETIME ANOMALIES');
     const tags=appendText(cosmosDetail,'div','cosmos-tags','');
