@@ -2,6 +2,9 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Engine/GameInstance.h"
 #include "World/OCExplorationSaveSubsystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -11,7 +14,7 @@
 AOCPlayerCharacter::AOCPlayerCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
-    PrimaryActorTick.TickInterval = 5.0f;
+    PrimaryActorTick.TickInterval = 0.05f;
 
     bUseControllerRotationPitch = false;
     bUseControllerRotationYaw = false;
@@ -22,6 +25,52 @@ AOCPlayerCharacter::AOCPlayerCharacter()
     GetCharacterMovement()->JumpZVelocity = 520.0f;
     GetCharacterMovement()->AirControl = 0.30f;
     GetCharacterMovement()->MaxWalkSpeed = 420.0f;
+
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(
+        TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(
+        TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+
+    auto ConfigureExplorerPart = [this](
+        UStaticMeshComponent* Component,
+        UStaticMesh* Mesh,
+        const FVector& Location,
+        const FVector& Scale)
+    {
+        Component->SetupAttachment(RootComponent);
+        if (IsValid(Mesh)) Component->SetStaticMesh(Mesh);
+        Component->SetRelativeLocation(Location);
+        Component->SetRelativeScale3D(Scale);
+        Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Component->SetGenerateOverlapEvents(false);
+        Component->SetCastShadow(true);
+    };
+
+    ExplorerTorso = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ExplorerTorso"));
+    ConfigureExplorerPart(ExplorerTorso, CylinderMesh.Object, FVector(0.0f, 0.0f, 0.0f), FVector(0.28f, 0.28f, 0.42f));
+
+    ExplorerHelmet = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ExplorerHelmet"));
+    ConfigureExplorerPart(ExplorerHelmet, SphereMesh.Object, FVector(0.0f, 0.0f, 74.0f), FVector(0.34f));
+
+    ExplorerVisor = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ExplorerVisor"));
+    ConfigureExplorerPart(ExplorerVisor, SphereMesh.Object, FVector(25.0f, 0.0f, 75.0f), FVector(0.27f, 0.12f, 0.17f));
+
+    ExplorerPack = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ExplorerPack"));
+    ConfigureExplorerPart(ExplorerPack, CubeMesh.Object, FVector(-23.0f, 0.0f, 8.0f), FVector(0.23f, 0.31f, 0.27f));
+
+    LeftArm = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LeftArm"));
+    ConfigureExplorerPart(LeftArm, CylinderMesh.Object, FVector(0.0f, -34.0f, 18.0f), FVector(0.12f, 0.12f, 0.34f));
+
+    RightArm = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RightArm"));
+    ConfigureExplorerPart(RightArm, CylinderMesh.Object, FVector(0.0f, 34.0f, 18.0f), FVector(0.12f, 0.12f, 0.34f));
+
+    LeftLeg = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LeftLeg"));
+    ConfigureExplorerPart(LeftLeg, CylinderMesh.Object, FVector(0.0f, -14.0f, -48.0f), FVector(0.14f, 0.14f, 0.36f));
+
+    RightLeg = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RightLeg"));
+    ConfigureExplorerPart(RightLeg, CylinderMesh.Object, FVector(0.0f, 14.0f, -48.0f), FVector(0.14f, 0.14f, 0.36f));
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
@@ -60,6 +109,15 @@ void AOCPlayerCharacter::BeginPlay()
 void AOCPlayerCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    const float SpeedAlpha = FMath::Clamp(GetVelocity().Size2D() / FMath::Max(GetCharacterMovement()->MaxWalkSpeed, 1.0f), 0.0f, 1.0f);
+    const float Swing = SpeedAlpha > 0.03f && GetWorld()
+        ? FMath::Sin(GetWorld()->GetTimeSeconds() * 9.0f) * 28.0f * SpeedAlpha
+        : 0.0f;
+    LeftArm->SetRelativeRotation(FRotator(Swing, 0.0f, 0.0f));
+    RightArm->SetRelativeRotation(FRotator(-Swing, 0.0f, 0.0f));
+    LeftLeg->SetRelativeRotation(FRotator(-Swing, 0.0f, 0.0f));
+    RightLeg->SetRelativeRotation(FRotator(Swing, 0.0f, 0.0f));
+
     SaveElapsed += DeltaSeconds;
     if (SaveElapsed < 30.0f) return;
 
