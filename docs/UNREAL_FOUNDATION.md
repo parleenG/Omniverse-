@@ -30,7 +30,7 @@ The source files have been added to GitHub, but this project has not yet been co
 
 ## Universe architecture milestone
 
-The runtime now includes `UOCUniverseDirector`, a `UWorldSubsystem` that generates deterministic, seed-based sector catalogues. Each generated sector can contain a star, multiple planets, and low-frequency black-hole and wormhole records. Planet records carry procedural seeds, parent-star IDs, and optional civilization tiers.
+The runtime now includes `UOCUniverseDirector`, a `UWorldSubsystem` that generates deterministic, seed-based sector catalogues. Each generated sector can contain a star, multiple planets, and low-frequency black-hole and wormhole records. Planet records carry procedural seeds, parent-star IDs, and optional civilization tiers. Wormhole records now include deterministic destination-sector coordinates and can resolve that sector on demand through `ResolveWormhole`.
 
 The game's Type 0-10 civilization scale is a fictional progression system for worldbuilding; it is not a scientifically established extension of the Kardashev scale.
 
