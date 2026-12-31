@@ -161,9 +161,14 @@ function launchSpaceFlight(system){
   closeCosmos();
   flightPanel.classList.add('open');flightPanel.setAttribute('aria-hidden','false');
   document.querySelector('#flight-system-name').textContent=system.name+' · '+system.starClass;
+  const destination=document.querySelector('#flight-destination');destination.replaceChildren();
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Select destination system';destination.appendChild(placeholder);
+  for(const candidate of activeCosmosSector?.systems||[]){if(candidate.id===system.id)continue;const option=document.createElement('option');option.value=candidate.id;option.textContent=candidate.name+' · '+candidate.starClass;destination.appendChild(option)}
+  destination.disabled=destination.options.length<2;document.querySelector('#flight-jump').disabled=true;
+  destination.onchange=()=>{document.querySelector('#flight-jump').disabled=!destination.value};
   const flightCanvas=document.querySelector('#spaceflight-canvas');
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
-  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message),onLand:launchPlanetSurface});
+  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message),onLand:launchPlanetSurface,onTravel:nextSystem=>{closeSpaceFlight();launchSpaceFlight(nextSystem)}});
 }
 function closeSpaceFlight(){
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
