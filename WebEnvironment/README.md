@@ -33,9 +33,9 @@ npm run test:web
 - Each sector contains generated star systems, planetary bodies, fictional civilization tiers and optional spacetime anomalies.
 - Cosmos Atlas displays system catalogues and animated 3D system previews; chart adjacent sectors repeatedly to extend the galaxy map on demand, then jump between charted systems across the active universe.
 - Survey craft flight is a playable non-combat navigation mode with steering, altitude control, boost, target range and proximity-gated scans.
-- Solid planets transition into a separate third-person surface scene with deterministic terrain, biome tinting, instanced vegetation/rocks and three investigation sites.
+- Solid planets transition into a third-person surface scene with deterministic terrain chunks streamed around the explorer, biome tinting, instanced vegetation/rocks and planet-specific investigation sites.
 - Surface survey records persist locally by planet ID and feed the cross-world discovery ledger in the Field Journal.
-- Flight position and mapped planet records persist per star system. The current landing scene is a bounded regional environment, not a complete spherical planet or global terrain streamer.
+- Flight position and mapped planet records persist per star system. Planetary terrain chunks stream indefinitely across a procedural plane, but the world is not yet a curved spherical surface with poles, orbital-scale geography or global biomes.
 
 ## Current Earth environment systems
 - Deterministic procedural terrain, vertex-colour biomes and tiled detail texture.
@@ -49,11 +49,11 @@ npm run test:web
 
 ## Known limitations
 - Foliage and rocks are still procedural fallback geometry; no scanned model pack has been imported.
-- Terrain is a single finite mesh, not planet-scale streamed terrain.
+- The Earth valley remains a single finite mesh; off-world planetary terrain uses streamed chunk meshes.
 - River movement is a visual shader effect, not fluid simulation.
 - Character grounding is a simplified height-field controller, not a full rigid-body character system.
 - Wildlife is ambient placeholder behaviour, not a full ecology simulation.
 - Story discovery is a first-slice implementation; the full narrative director and character memory systems are documented but not implemented.
-- Planetary surfaces are bounded regional maps, not seamless spherical planets; terrain streaming and global traversal remain future work.
+- Planetary surfaces stream across an effectively unbounded plane, not a seamless spherical planet; spherical curvature, poles, global geography and orbital-to-ground continuity remain future work.
 - Spaceflight uses stylised procedural geometry and simplified navigation physics, not spacecraft simulation.
 - No physical Android performance test or browser compatibility test has yet been verified; CI must complete before treating the browser build as validated.
