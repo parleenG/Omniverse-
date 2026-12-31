@@ -27,10 +27,15 @@ const namesA = ['Aster','Vela','Orion','Nyx','Cinder','Eidolon','Solis','Morrow'
 const namesB = ['Reach','Haven','Drift','Crown','Hollow','Garden','Expanse','Archive','Veil','Tide','Sanctum','Frontier'];
 const systemName = (rng) => pick(rng, namesA) + ' ' + pick(rng, namesB);
 
-export function generateUniverseSector({ seed = 1847, x = 0, y = 0, z = 0 } = {}) {
+export function generateUniverseSector({ seed = 1847, x = 0, y = 0, z = 0, rules = {} } = {}) {
   if (![seed, x, y, z].every(Number.isFinite)) throw new TypeError('Sector coordinates and seed must be finite numbers');
   const key = [Math.trunc(seed), Math.trunc(x), Math.trunc(y), Math.trunc(z)].join(':');
   const rng = rngFor(key);
+  const gravityScale = Number.isFinite(rules.gravityScale) ? Math.max(0.4, Math.min(2.5, rules.gravityScale)) : 1;
+  const civilizationChance = Number.isFinite(rules.civilizationChance) ? Math.max(0, Math.min(0.6, rules.civilizationChance)) : 0.16;
+  const wormholeRate = Number.isFinite(rules.wormholeRate) ? Math.max(0, Math.min(1, rules.wormholeRate)) : 0.65;
+  const blackHoleRate = Number.isFinite(rules.blackHoleRate) ? Math.max(0, Math.min(1, rules.blackHoleRate)) : 0.42;
+  const preferredKinds = Array.isArray(rules.preferredPlanetKinds) && rules.preferredPlanetKinds.length ? rules.preferredPlanetKinds.filter(kind => planetKinds.includes(kind)) : planetKinds;
   const galaxy = {
     id: 'galaxy-' + hash32(key).toString(16),
     name: systemName(rng) + ' Galaxy',
@@ -45,14 +50,14 @@ export function generateUniverseSector({ seed = 1847, x = 0, y = 0, z = 0 } = {}
     const planetCount = 2 + Math.floor(rng() * 7);
     const starClass = pick(rng, starClasses);
     for (let p = 0; p < planetCount; p++) {
-      const kind = pick(rng, planetKinds);
+      const kind = rng() < 0.58 ? pick(rng, preferredKinds) : pick(rng, planetKinds);
       planets.push({
         id: id + '-world-' + p,
         name: systemName(rng),
         kind,
-        radius: Number(((kind === 'Gas Giant' ? 4 : 0.55) + rng() * (kind === 'Gas Giant' ? 8 : 1.9)).toFixed(2)),
+        radius: Number((((kind === 'Gas Giant' ? 4 : 0.55) + rng() * (kind === 'Gas Giant' ? 8 : 1.9)) * gravityScale).toFixed(2)),
         orbitAU: Number((0.25 + p * 0.42 + rng() * 0.3).toFixed(2)),
-        civilizationTier: rng() > 0.84 ? Math.floor(rng() * 11) : null,
+        civilizationTier: rng() < civilizationChance ? Math.floor(rng() * 11) : null,
         hasSurface: kind !== 'Gas Giant'
       });
     }
@@ -65,8 +70,8 @@ export function generateUniverseSector({ seed = 1847, x = 0, y = 0, z = 0 } = {}
     });
   }
   galaxy.anomalies = [];
-  if (rng() > 0.35) galaxy.anomalies.push({ id: galaxy.id + '-anomaly-wormhole', type: 'Wormhole', stability: Number((0.2 + rng() * 0.8).toFixed(2)) });
-  if (rng() > 0.58) galaxy.anomalies.push({ id: galaxy.id + '-anomaly-singularity', type: 'Black hole', class: pick(rng, ['Stellar','Intermediate','Supermassive']) });
+  if (rng() < wormholeRate) galaxy.anomalies.push({ id: galaxy.id + '-anomaly-wormhole', type: 'Wormhole', stability: Number((0.2 + rng() * 0.8).toFixed(2)) });
+  if (rng() < blackHoleRate) galaxy.anomalies.push({ id: galaxy.id + '-anomaly-singularity', type: 'Black hole', class: pick(rng, ['Stellar','Intermediate','Supermassive']) });
   return galaxy;
 }
 
@@ -90,22 +95,22 @@ export function civilizationLabel(tier) {
 }
 
 const universeProfiles = [
-  { name: 'Baseline Continuum', laws: 'Familiar stellar and planetary physics', gravity: 'Standard', spacetime: 'Stable' },
-  { name: 'Pelagic Continuum', laws: 'Ocean-dominant worlds and dense atmospheric systems', gravity: 'Variable', spacetime: 'Stable' },
-  { name: 'Luminous Continuum', laws: 'High-energy stars and radiant nebular regions', gravity: 'Standard', spacetime: 'Stable' },
-  { name: 'Crystalline Continuum', laws: 'Silicate megastructures and mineral-rich planetary systems', gravity: 'Elevated', spacetime: 'Stable' },
-  { name: 'Umbral Continuum', laws: 'Dark-matter-dominant structures and sparse visible matter', gravity: 'Anomalous', spacetime: 'Stable' },
-  { name: 'Tidal Continuum', laws: 'Strong orbital resonances and extreme tidal environments', gravity: 'Variable', spacetime: 'Distorted locally' },
-  { name: 'Echo Continuum', laws: 'Fictional regions with measurable temporal drift', gravity: 'Standard', spacetime: 'Variable' },
-  { name: 'Verdant Continuum', laws: 'Biosphere-dominant worlds and unusually resilient ecosystems', gravity: 'Standard', spacetime: 'Stable' },
-  { name: 'Ember Continuum', laws: 'Red-dwarf abundance and active volcanic planetary systems', gravity: 'Elevated', spacetime: 'Stable' },
-  { name: 'Fractal Continuum', laws: 'Self-similar galaxy clusters and recursive large-scale structure', gravity: 'Variable', spacetime: 'Fractal' },
-  { name: 'Clockwork Continuum', laws: 'Highly ordered orbital resonances and predictable celestial cycles', gravity: 'Standard', spacetime: 'Stable' },
-  { name: 'Mirror Continuum', laws: 'Exotic matter symmetry and unusual luminous-matter distributions', gravity: 'Anomalous', spacetime: 'Stable' },
-  { name: 'Hollow Continuum', laws: 'Vast low-density voids and isolated stellar islands', gravity: 'Weak', spacetime: 'Stable' },
-  { name: 'Aurora Continuum', laws: 'Charged nebulae and magnetically active planetary environments', gravity: 'Variable', spacetime: 'Stable' },
-  { name: 'Liminal Continuum', laws: 'Frequent transit anomalies and unstable interstellar boundaries', gravity: 'Anomalous', spacetime: 'Distorted' },
-  { name: 'Shattered Continuum', laws: 'Fragmented cosmic structures and localized spacetime discontinuities', gravity: 'Variable', spacetime: 'Fractured' }
+  { name: 'Baseline Continuum', laws: 'Familiar stellar and planetary physics', gravity: 'Standard', spacetime: 'Stable', rules: { gravityScale: 1, civilizationChance: .16, wormholeRate: .65, blackHoleRate: .42 } },
+  { name: 'Pelagic Continuum', laws: 'Ocean-dominant worlds and dense atmospheric systems', gravity: 'Variable', spacetime: 'Stable', rules: { gravityScale: .9, civilizationChance: .12, wormholeRate: .7, blackHoleRate: .35, preferredPlanetKinds: ['Ocean','Terrestrial'] } },
+  { name: 'Luminous Continuum', laws: 'High-energy stars and radiant nebular regions', gravity: 'Standard', spacetime: 'Stable', rules: { gravityScale: .95, civilizationChance: .18, wormholeRate: .8, blackHoleRate: .55, preferredPlanetKinds: ['Ice','Super-Earth','Volcanic'] } },
+  { name: 'Crystalline Continuum', laws: 'Silicate megastructures and mineral-rich planetary systems', gravity: 'Elevated', spacetime: 'Stable', rules: { gravityScale: 1.35, civilizationChance: .14, wormholeRate: .55, blackHoleRate: .5, preferredPlanetKinds: ['Super-Earth','Desert','Ice'] } },
+  { name: 'Umbral Continuum', laws: 'Dark-matter-dominant structures and sparse visible matter', gravity: 'Anomalous', spacetime: 'Stable', rules: { gravityScale: 1.15, civilizationChance: .08, wormholeRate: .45, blackHoleRate: .75, preferredPlanetKinds: ['Ice','Desert','Gas Giant'] } },
+  { name: 'Tidal Continuum', laws: 'Strong orbital resonances and extreme tidal environments', gravity: 'Variable', spacetime: 'Distorted locally', rules: { gravityScale: 1.1, civilizationChance: .17, wormholeRate: .75, blackHoleRate: .45, preferredPlanetKinds: ['Ocean','Terrestrial'] } },
+  { name: 'Echo Continuum', laws: 'Fictional regions with measurable temporal drift', gravity: 'Standard', spacetime: 'Variable', rules: { gravityScale: 1, civilizationChance: .2, wormholeRate: .9, blackHoleRate: .5, preferredPlanetKinds: ['Forest','Terrestrial'] } },
+  { name: 'Verdant Continuum', laws: 'Biosphere-dominant worlds and unusually resilient ecosystems', gravity: 'Standard', spacetime: 'Stable', rules: { gravityScale: .95, civilizationChance: .24, wormholeRate: .55, blackHoleRate: .25, preferredPlanetKinds: ['Forest','Terrestrial','Ocean'] } },
+  { name: 'Ember Continuum', laws: 'Red-dwarf abundance and active volcanic planetary systems', gravity: 'Elevated', spacetime: 'Stable', rules: { gravityScale: 1.25, civilizationChance: .12, wormholeRate: .45, blackHoleRate: .7, preferredPlanetKinds: ['Volcanic','Desert','Gas Giant'] } },
+  { name: 'Fractal Continuum', laws: 'Self-similar galaxy clusters and recursive large-scale structure', gravity: 'Variable', spacetime: 'Fractal', rules: { gravityScale: 1.05, civilizationChance: .19, wormholeRate: .85, blackHoleRate: .6, preferredPlanetKinds: ['Super-Earth','Gas Giant'] } },
+  { name: 'Clockwork Continuum', laws: 'Highly ordered orbital resonances and predictable celestial cycles', gravity: 'Standard', spacetime: 'Stable', rules: { gravityScale: 1, civilizationChance: .18, wormholeRate: .4, blackHoleRate: .3, preferredPlanetKinds: ['Terrestrial','Ice'] } },
+  { name: 'Mirror Continuum', laws: 'Exotic matter symmetry and unusual luminous-matter distributions', gravity: 'Anomalous', spacetime: 'Stable', rules: { gravityScale: 1.2, civilizationChance: .13, wormholeRate: .7, blackHoleRate: .65, preferredPlanetKinds: ['Ice','Volcanic'] } },
+  { name: 'Hollow Continuum', laws: 'Vast low-density voids and isolated stellar islands', gravity: 'Weak', spacetime: 'Stable', rules: { gravityScale: .7, civilizationChance: .04, wormholeRate: .2, blackHoleRate: .2, preferredPlanetKinds: ['Gas Giant','Ice'] } },
+  { name: 'Aurora Continuum', laws: 'Charged nebulae and magnetically active planetary environments', gravity: 'Variable', spacetime: 'Stable', rules: { gravityScale: .9, civilizationChance: .16, wormholeRate: .8, blackHoleRate: .45, preferredPlanetKinds: ['Ice','Ocean'] } },
+  { name: 'Liminal Continuum', laws: 'Frequent transit anomalies and unstable interstellar boundaries', gravity: 'Anomalous', spacetime: 'Distorted', rules: { gravityScale: 1.05, civilizationChance: .15, wormholeRate: .95, blackHoleRate: .8, preferredPlanetKinds: ['Super-Earth','Volcanic'] } },
+  { name: 'Shattered Continuum', laws: 'Fragmented cosmic structures and localized spacetime discontinuities', gravity: 'Variable', spacetime: 'Fractured', rules: { gravityScale: 1.4, civilizationChance: .11, wormholeRate: .9, blackHoleRate: .7, preferredPlanetKinds: ['Volcanic','Desert','Super-Earth'] } }
 ];
 
 export function generateMultiverseCatalog({ seed = 1847, radius = 1 } = {}, count = universeProfiles.length) {
@@ -120,7 +125,8 @@ export function generateMultiverseCatalog({ seed = 1847, radius = 1 } = {}, coun
       laws: profile.laws,
       gravity: profile.gravity,
       spacetime: profile.spacetime,
-      galaxies: generateUniverseNeighborhood({ seed: universeSeed }, radius)
+      rules: profile.rules,
+      galaxies: generateUniverseNeighborhood({ seed: universeSeed, rules: profile.rules }, radius)
     };
   });
 }
