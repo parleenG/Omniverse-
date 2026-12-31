@@ -89,8 +89,8 @@ TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateLeadBatch(
         Lead.ProceduralSeed = Random.RandRange(1, MAX_int32);
         Lead.SequenceNumber = SequenceBase + Index;
         Lead.LocalPosition = FVector(
-            Random.FRandRange(-12500000.0f, 12500000.0f),
-            Random.FRandRange(-12500000.0f, 12500000.0f),
+            Random.FRandRange(-7500.0f, 7500.0f),
+            Random.FRandRange(-7500.0f, 7500.0f),
             0.0f);
         Lead.bCompleted = IsLeadCompleted(Lead.Id);
         Result.Add(Lead);
