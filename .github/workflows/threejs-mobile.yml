@@ -8,6 +8,7 @@ on:
       - ".github/workflows/threejs-mobile.yml"
   pull_request:
     branches: [unreal-foundation]
+  workflow_dispatch:
 jobs:
   build-web-environment:
     runs-on: ubuntu-latest
@@ -17,7 +18,11 @@ jobs:
         with:
           node-version: 22.12.0
       - run: npm install --no-audit --no-fund --package-lock=false
-      - run: node --check WebEnvironment/main.js
+      - name: Check JavaScript syntax
+        run: |
+          for file in WebEnvironment/*.js WebEnvironment/tests/*.js; do
+            node --check "$file"
+          done
       - run: npm run build:web
       - run: npm run test:web
       - run: test -s dist-web/index.html
