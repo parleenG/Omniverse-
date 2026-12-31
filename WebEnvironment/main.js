@@ -50,9 +50,9 @@ const trunkMat=new THREE.MeshStandardMaterial({color:0x554333,roughness:1});
 const crownMats=[0x294c37,0x345b3c,0x456846].map(color=>new THREE.MeshStandardMaterial({color,roughness:.92}));
 const treeCount=isTouch?700:1600;
 const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount);const crowns=crownMats.map(m=>new THREE.InstancedMesh(crownGeo,m,treeCount));trunks.castShadow=!isTouch;trunks.receiveShadow=true;crowns.forEach(c=>{c.castShadow=!isTouch;c.receiveShadow=true});
-const dummy=new THREE.Object3D();let placed=0,attempt=0;
-while(placed<treeCount&&attempt<treeCount*8){attempt++;const x=(hash(attempt,seed)-.5)*WORLD,z=(hash(seed,attempt)-.5)*WORLD;const h=heightAt(x,z),d=Math.abs(z-riverZ(x));const slope=Math.abs(heightAt(x+4,z)-heightAt(x-4,z));if(h< -5||h>83||d<35||slope>13||hash(x|0,z|0)<.23)continue;const scale=.72+hash(attempt*3,seed)*.75;const y=h;dummy.position.set(x,y+6*scale,z);dummy.rotation.set(0,hash(attempt,3)*Math.PI*2,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(placed,dummy.matrix);dummy.position.y=y+13*scale;dummy.scale.set(1.1*scale,1.25*scale,1.1*scale);dummy.updateMatrix();crowns[Math.floor(hash(attempt,77)*3)].setMatrixAt(placed,dummy.matrix);placed++}
-trunks.count=placed;crowns.forEach(c=>c.count=placed);treeGroup.add(trunks,...crowns);
+const dummy=new THREE.Object3D();let placed=0,attempt=0;const crownCounts=[0,0,0];
+while(placed<treeCount&&attempt<treeCount*8){attempt++;const x=(hash(attempt,seed)-.5)*WORLD,z=(hash(seed,attempt)-.5)*WORLD;const h=heightAt(x,z),d=Math.abs(z-riverZ(x));const slope=Math.abs(heightAt(x+4,z)-heightAt(x-4,z));if(h< -5||h>83||d<35||slope>13||hash(x|0,z|0)<.23)continue;const scale=.72+hash(attempt*3,seed)*.75;const y=h;dummy.position.set(x,y+6*scale,z);dummy.rotation.set(0,hash(attempt,3)*Math.PI*2,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(placed,dummy.matrix);dummy.position.y=y+13*scale;dummy.scale.set(1.1*scale,1.25*scale,1.1*scale);dummy.updateMatrix();const crownIndex=Math.floor(hash(attempt,77)*3);crowns[crownIndex].setMatrixAt(crownCounts[crownIndex]++,dummy.matrix);placed++}
+trunks.count=placed;crowns.forEach((c,i)=>c.count=crownCounts[i]);treeGroup.add(trunks,...crowns);
 
 // Ground cover and rocks are low-cost instanced meshes, density deliberately scales down on touch devices.
 const rockGeo=new THREE.DodecahedronGeometry(1,1),rockMat=new THREE.MeshStandardMaterial({color:0x77776f,roughness:1});const rocks=new THREE.InstancedMesh(rockGeo,rockMat,isTouch?450:1000);let rockN=0;
