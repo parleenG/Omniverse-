@@ -3,6 +3,8 @@
 #include "KismetProceduralMeshLibrary.h"
 #include "ProceduralMeshComponent.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
@@ -26,6 +28,12 @@ AOCProceduralWorld::AOCProceduralWorld()
     SetRootComponent(TerrainMesh);
     TerrainMesh->bUseAsyncCooking = true;
     TerrainMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> TerrainMaterial(TEXT("/Game/Materials/M_TerrainVertexColor.M_TerrainVertexColor"));
+    if (TerrainMaterial.Succeeded())
+    {
+        TerrainMesh->SetMaterial(0, TerrainMaterial.Object);
+    }
 
     TerrainPhysicalMaterial = CreateDefaultSubobject<UPhysicalMaterial>(TEXT("TerrainPhysicalMaterial"));
     TerrainPhysicalMaterial->Friction = 0.92f;
