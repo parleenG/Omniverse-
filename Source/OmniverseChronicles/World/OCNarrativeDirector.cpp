@@ -132,7 +132,7 @@ TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateNextLeadBatch(
     return Leads;
 }
 
-bool UOCNarrativeDirector::CompleteLead(const FString& LeadId, const FText& LeadTitle)
+bool UOCNarrativeDirector::CompleteLead(const FString& LeadId, const FText& LeadTitle, const FText& LeadDescription)
 {
     if (LeadId.TrimStartAndEnd().IsEmpty())
     {
@@ -149,8 +149,10 @@ bool UOCNarrativeDirector::CompleteLead(const FString& LeadId, const FText& Lead
         return false;
     }
 
-    Save->AddJournalEntry(FString::Printf(
-        TEXT("Expedition completed: %s"), *LeadTitle.ToString()));
+    const FString JournalEntry = LeadDescription.IsEmpty()
+        ? FString::Printf(TEXT("Expedition completed: %s"), *LeadTitle.ToString())
+        : FString::Printf(TEXT("Expedition completed: %s — %s"), *LeadTitle.ToString(), *LeadDescription.ToString());
+    Save->AddJournalEntry(JournalEntry);
     return true;
 }
 
