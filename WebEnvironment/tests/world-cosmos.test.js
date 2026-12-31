@@ -40,11 +40,11 @@ test('civilization tier labels are bounded and safely handle unknown values', ()
 });
 
 test('multiverse catalogues contain stable universes with distinct fictional law profiles', () => {
-  const a = generateMultiverseCatalog({ seed: 1847, radius: 0 }, 7);
+  const a = generateMultiverseCatalog({ seed: 1847, radius: 0 }, 16);
   const b = generateMultiverseCatalog({ seed: 1847, radius: 0 }, 7);
   assert.deepEqual(a, b);
-  assert.equal(a.length, 7);
-  assert.equal(new Set(a.map(universe => universe.id)).size, 7);
+  assert.equal(a.length, 16);
+  assert.equal(new Set(a.map(universe => universe.id)).size, 16);
   for (const universe of a) {
     assert.ok(universe.name && universe.laws && universe.gravity && universe.spacetime);
     assert.equal(universe.galaxies.length, 1);
@@ -53,5 +53,5 @@ test('multiverse catalogues contain stable universes with distinct fictional law
 
 test('multiverse catalogue enforces safe generation bounds', () => {
   assert.throws(() => generateMultiverseCatalog({}, 0), RangeError);
-  assert.throws(() => generateMultiverseCatalog({}, 13), RangeError);
+  assert.throws(() => generateMultiverseCatalog({}, 17), RangeError);
 });
