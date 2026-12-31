@@ -11,7 +11,8 @@ public class OmniverseChronicles : ModuleRules
             "Core",
             "CoreUObject",
             "Engine",
-            "InputCore"
+            "InputCore",
+            "ProceduralMeshComponent"
         });
     }
 }
