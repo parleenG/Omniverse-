@@ -121,7 +121,7 @@ int32 UOCExplorationSaveSubsystem::GetActiveUniverseSeed() const
 
 void UOCExplorationSaveSubsystem::SavePlayerTransform(const FTransform& Transform)
 {
-    if (!IsValid(CurrentSave))
+    if (!IsValid(CurrentSave) || !Transform.IsValid())
     {
         return;
     }
