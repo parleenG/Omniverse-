@@ -26,8 +26,8 @@ private:
     void MoveRight(float Value);
     void Turn(float Value);
     void LookUp(float Value);
-    void StartAim();
-    void StopAim();
+    void StartFocus();
+    void StopFocus();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<USpringArmComponent> CameraBoom;
@@ -47,6 +47,6 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "TPS|Camera")
     FVector AimCameraOffset = FVector(0.0f, 78.0f, 62.0f);
 
-    bool bIsAiming = false;
+    bool bIsFocusing = false;
     float SaveElapsed = 0.0f;
 };
