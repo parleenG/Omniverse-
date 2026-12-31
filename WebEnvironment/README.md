@@ -21,9 +21,21 @@ npm run test:web
 - Touch: left joystick to move, right-side drag zone to look, arrow button to jump, on-screen Investigate prompt to discover sites.
 - Use the weather button to cycle clear, overcast, rain and mist.
 - Use the time button to pause/resume the day-night cycle.
-- Open Field Journal to review discoveries saved on this device.
+- Open Field Journal to review Earth discoveries saved on this device.
+- Open Cosmos Atlas, choose a universe and galaxy, select a star system, then launch the survey craft.
+- Spaceflight: WASD/arrow keys steer, Space/E rise, Q descends, Shift boosts; touch controls are on-screen.
+- Approach a solid planet and use LAND when the proximity indicator enables it. Gas giants are catalogued but cannot be landed on.
+- Planet surface: WASD/arrows move, mouse or touch drag looks, Space jumps; approach signal markers and investigate. Use Return to Orbit to resume flight.
 
-## Current environment systems
+## Space and planetary exploration
+- Seven deterministic fictional universes, each with a 3×3×3 neighbourhood of galaxy sectors in the initial catalogue.
+- Each sector contains generated star systems, planetary bodies, fictional civilization tiers and optional spacetime anomalies.
+- Cosmos Atlas displays system catalogues and animated 3D system previews.
+- Survey craft flight is a playable non-combat navigation mode with steering, altitude control, boost, target range and proximity-gated scans.
+- Solid planets transition into a separate third-person surface scene with deterministic terrain, biome tinting, instanced vegetation/rocks and three investigation sites.
+- Surface survey records persist locally by planet ID. The current landing scene is a bounded regional environment, not a complete spherical planet or global terrain streamer.
+
+## Current Earth environment systems
 - Deterministic procedural terrain, vertex-colour biomes and tiled detail texture.
 - Meandering river ribbon with animated surface movement and riverbank edging.
 - Instanced trees, rocks and meadow ground cover.
@@ -40,4 +52,6 @@ npm run test:web
 - Character grounding is a simplified height-field controller, not a full rigid-body character system.
 - Wildlife is ambient placeholder behaviour, not a full ecology simulation.
 - Story discovery is a first-slice implementation; the full narrative director and character memory systems are documented but not implemented.
-- No physical Android performance test, browser compatibility test or successful CI result has yet been verified.
+- Planetary surfaces are bounded regional maps, not seamless spherical planets; terrain streaming and global traversal remain future work.
+- Spaceflight uses stylised procedural geometry and simplified navigation physics, not spacecraft simulation.
+- No physical Android performance test or browser compatibility test has yet been verified; CI must complete before treating the browser build as validated.
