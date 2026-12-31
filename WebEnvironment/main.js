@@ -24,6 +24,18 @@ const hemi=new THREE.HemisphereLight(0xd9edff,0x596044,1.35);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffedcf,3.0);sun.position.set(-900,1500,700);sun.castShadow=!isTouch;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-450;sun.shadow.camera.right=450;sun.shadow.camera.top=450;sun.shadow.camera.bottom=-450;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xb1d3e5,.55);fill.position.set(600,500,-900);scene.add(fill);
 
+// Procedural cloud bank and lightweight rain particles; both remain bounded for mobile GPUs.
+const cloudGroup=new THREE.Group();scene.add(cloudGroup);
+const cloudGeo=new THREE.SphereGeometry(1,8,6);
+const cloudMat=new THREE.MeshStandardMaterial({color:0xf3f5f1,roughness:1,transparent:true,opacity:.34,depthWrite:false});
+const cloudPuffs=new THREE.InstancedMesh(cloudGeo,cloudMat,isTouch?70:150);const cloudDummy=new THREE.Object3D();
+for(let i=0;i<cloudPuffs.count;i++){const x=(Math.sin(i*91.7)*.5+.5)*2600-1300,z=(Math.sin(i*17.3+5)*.5+.5)*2200-1100;cloudDummy.position.set(x,145+(i%5)*5,z);cloudDummy.scale.set(28+(i%7)*8,7+(i%3)*2,18+(i%6)*5);cloudDummy.rotation.y=i*.7;cloudDummy.updateMatrix();cloudPuffs.setMatrixAt(i,cloudDummy.matrix)}cloudGroup.add(cloudPuffs);
+const rainPositions=new Float32Array((isTouch?450:1100)*3);const rainCount=rainPositions.length/3;
+for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*850;rainPositions[i*3+1]=Math.random()*240;rainPositions[i*3+2]=(Math.random()-.5)*850}
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xd9e7ed,size:isTouch?1.0:1.25,transparent:true,opacity:.42,depthWrite:false}));rain.visible=false;scene.add(rain);
+let waterTime=0;
+
 const WORLD=1600,SEG=256,HALF=WORLD/2,seed=1847;
 function hash(x,z){let n=Math.sin(x*127.1+z*311.7+seed*74.7)*43758.5453;return n-Math.floor(n)}
 function noise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,u),THREE.MathUtils.lerp(c,d,u),v)*2-1}
@@ -40,6 +52,7 @@ const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:tr
 const riverPoints=[];for(let i=0;i<=320;i++){const x=-HALF+i/320*WORLD;riverPoints.push(new THREE.Vector3(x,heightAt(x,riverZ(x))+1.3,riverZ(x)))}
 const riverCurve=new THREE.CatmullRomCurve3(riverPoints);const riverGeo=new THREE.BufferGeometry().setFromPoints(riverCurve.getPoints(700));
 const waterMat=new THREE.MeshPhysicalMaterial({color:0x4d8990,roughness:.16,metalness:.06,transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.08});
+waterMat.onBeforeCompile=shader=>{shader.uniforms.uRiverTime={value:0};shader.vertexShader='uniform float uRiverTime;\\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\ntransformed.y += sin(position.x * 0.75 + uRiverTime * 1.7) * 0.055 + cos(position.y * 1.2 + uRiverTime) * 0.035;');waterMat.userData.shader=shader};
 const river=new THREE.Mesh(new THREE.TubeGeometry(riverCurve,700,5.8,8,false),waterMat);scene.add(river);
 const banks=new THREE.Group();for(let side of [-1,1]){const points=[];for(let i=0;i<=320;i++){const x=-HALF+i/320*WORLD,z=riverZ(x)+side*13;points.push(new THREE.Vector3(x,heightAt(x,z)+.8,z))}const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),450,1.7,5,false),new THREE.MeshStandardMaterial({color:0x8b8767,roughness:1}));banks.add(m)}scene.add(banks);
 
@@ -75,12 +88,13 @@ stickZone.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stickZone.
 const lookZone=document.querySelector('#look-zone');let lookPointer=null,lastLook=null;lookZone.addEventListener('pointerdown',e=>{lookPointer=e.pointerId;lookZone.setPointerCapture(e.pointerId);lastLook={x:e.clientX,y:e.clientY}});lookZone.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;state.yaw-=(e.clientX-lastLook.x)*.006;state.pitch=THREE.MathUtils.clamp(state.pitch+(e.clientY-lastLook.y)*.004,-.05,.72);lastLook={x:e.clientX,y:e.clientY}});lookZone.addEventListener('pointerup',()=>lookPointer=null);
 function jump(){if(state.grounded){state.vY=12.5;state.grounded=false}}document.querySelector('#jump').addEventListener('pointerdown',jump);addEventListener('keydown',e=>{if(e.code==='Space')jump()});
 
-document.querySelector('#weather-toggle').addEventListener('click',()=>{state.weather=(state.weather+1)%3;const names=['CLEAR','OVERCAST','MIST'];weatherLabel.textContent=names[state.weather];document.querySelector('#weather-toggle').textContent='WEATHER: '+names[state.weather];scene.fog.density=[.00072,.00105,.0020][state.weather];hemi.intensity=[1.35,1.05,.78][state.weather];sun.intensity=[3,1.6,.8][state.weather]});
+document.querySelector('#weather-toggle').addEventListener('click',()=>{state.weather=(state.weather+1)%3;const names=['CLEAR','OVERCAST','RAIN'];weatherLabel.textContent=names[state.weather];document.querySelector('#weather-toggle').textContent='WEATHER: '+names[state.weather];scene.fog.density=[.00072,.00105,.00145][state.weather];hemi.intensity=[1.35,1.05,.82][state.weather];sun.intensity=[3,1.6,.95][state.weather];cloudMat.opacity=[.18,.42,.58][state.weather];cloudGroup.visible=state.weather>0;rain.visible=state.weather===2});cloudGroup.visible=false;cloudMat.opacity=.18;
 document.querySelector('#time-toggle').addEventListener('click',e=>{state.paused=!state.paused;e.currentTarget.textContent='TIME: '+(state.paused?'PAUSED':'RUNNING')});
 function updateSun(){const a=(state.time/24)*Math.PI*2-Math.PI/2;sun.position.set(Math.cos(a)*1300,Math.sin(a)*1500,600);sun.intensity=Math.max(.12,Math.sin(a)*3.1);sun.color.setHSL(.105+Math.max(0,-Math.sin(a))*.055,.72,.72);scene.background.setHSL(.56,.24,.38+Math.max(0,Math.sin(a))*.22);scene.fog.color.copy(scene.background);clockLabel.textContent=String(Math.floor(state.time)).padStart(2,'0')+':'+String(Math.floor((state.time%1)*60)).padStart(2,'0')}
 const clock=new THREE.Clock();let frames=0,fpsTime=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);frames++;fpsTime+=dt;if(fpsTime>=1){fpsLabel.textContent=Math.round(frames/fpsTime)+' FPS';frames=0;fpsTime=0}
-if(!state.paused)state.time=(state.time+dt*.025)%24;updateSun();
+if(!state.paused)state.time=(state.time+dt*.025)%24;updateSun();waterTime+=dt;if(waterMat.userData.shader)waterMat.userData.shader.uniforms.uRiverTime.value=waterTime;cloudGroup.position.x=(cloudGroup.position.x+dt*1.7)%900;
+if(rain.visible){const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.getY(i)-dt*115;if(y<0){y=180+Math.random()*65;p.setX(i,(Math.random()-.5)*850)}p.setY(i,y);p.setZ(i,p.getZ(i)+dt*9)}p.needsUpdate=true}
 let mx=state.moveX,mz=state.moveZ;if(!isTouch){mx=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);mz=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)}
 const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len}const forwardX=Math.sin(state.yaw),forwardZ=Math.cos(state.yaw),rightX=Math.cos(state.yaw),rightZ=-Math.sin(state.yaw);const speed=24;
 state.x+=(forwardX*(-mz)+rightX*mx)*speed*dt;state.z+=(forwardZ*(-mz)+rightZ*mx)*speed*dt;state.x=THREE.MathUtils.clamp(state.x,-HALF+20,HALF-20);state.z=THREE.MathUtils.clamp(state.z,-HALF+20,HALF-20);
