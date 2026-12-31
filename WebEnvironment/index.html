@@ -20,7 +20,11 @@
       <div class="look-zone" id="look-zone">DRAG TO LOOK</div>
       <button id="jump" aria-label="Jump">↑</button>
     </div>
-    <div class="actions"><button id="weather-toggle">WEATHER: CLEAR</button><button id="time-toggle">TIME: RUNNING</button></div>
+    <div class="actions"><button id="weather-toggle">WEATHER: CLEAR</button><button id="time-toggle">TIME: RUNNING</button><button id="journal-toggle">FIELD JOURNAL</button></div>
+    <div class="quest-hud"><span class="eyebrow">CURRENT THREAD</span><strong id="quest-title">The Living Archive</strong><span id="quest-objective">Follow the strange lights beyond the river.</span><div class="progress-track"><i id="quest-progress"></i></div></div>
+    <div class="discovery-prompt" id="discovery-prompt"><span id="discovery-name">Unknown signal</span><button id="discover-button">INVESTIGATE</button></div>
+    <section class="journal" id="journal" aria-hidden="true"><div class="journal-head"><div><span class="eyebrow">EXPLORER'S LOG</span><h2>Field Journal</h2></div><button id="journal-close" aria-label="Close journal">×</button></div><div class="journal-stats"><span><b id="discovery-count">0</b> discoveries</span><span><b id="world-events">0</b> world echoes</span></div><div id="journal-entries" class="journal-entries"><p>Your field notes will appear here as you explore.</p></div><div class="journal-footer">Progress is saved locally on this device.</div></section>
+    <div class="toast" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loader"></div><strong>GENERATING EARTH</strong><span>Building terrain, river, atmosphere and biome systems</span></div>
     <div class="orientation">Rotate your device to landscape for the intended view.</div>
   </main>
