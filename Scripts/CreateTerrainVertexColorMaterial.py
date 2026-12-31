@@ -21,9 +21,7 @@ def create_or_update_terrain_material():
     material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
     material.set_editor_property("two_sided", False)
 
-    expressions = list(material.get_editor_property("expressions"))
-    for expression in expressions:
-        unreal.MaterialEditingLibrary.delete_material_expression(material, expression)
+    unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
 
     vertex_color = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionVertexColor, -420, 0
@@ -64,8 +62,7 @@ def create_river_material():
     if river is None:
         raise RuntimeError("Could not create M_RiverWater")
 
-    for expression in list(river.get_editor_property("expressions")):
-        unreal.MaterialEditingLibrary.delete_material_expression(river, expression)
+    unreal.MaterialEditingLibrary.delete_all_material_expressions(river)
 
     river.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     river.set_editor_property("two_sided", True)
