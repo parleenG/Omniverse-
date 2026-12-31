@@ -5,6 +5,8 @@
 #include "OCPlanetSurfaceStreamer.generated.h"
 
 class UProceduralMeshComponent;
+class UHierarchicalInstancedStaticMeshComponent;
+class UStaticMesh;
 class UMaterialInterface;
 class USceneComponent;
 
@@ -38,6 +40,15 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Planet|Terrain")
     TObjectPtr<UMaterialInterface> TerrainMaterial;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Planet|Foliage")
+    TArray<TObjectPtr<UStaticMesh>> TreeMeshes;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Planet|Foliage")
+    TArray<TObjectPtr<UStaticMesh>> RockMeshes;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Planet|Foliage")
+    TArray<TObjectPtr<UStaticMesh>> GroundCoverMeshes;
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Planet|Streaming")
     bool bGenerateCollision = true;
 
@@ -57,6 +68,9 @@ private:
 
     UPROPERTY(Transient)
     TMap<FIntPoint, TObjectPtr<UProceduralMeshComponent>> ActiveChunks;
+
+    UPROPERTY(Transient)
+    TMap<FIntPoint, TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>> ActiveFoliageComponents;
 
     FIntPoint LastCenter = FIntPoint(MAX_int32, MAX_int32);
 
