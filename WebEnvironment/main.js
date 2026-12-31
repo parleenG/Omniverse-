@@ -150,7 +150,7 @@ function launchPlanetSurface(planet){
   if(!activeFlightSystem)return;
   closeSpaceFlight();
   surfacePanel.classList.add('open');surfacePanel.setAttribute('aria-hidden','false');
-  document.querySelector('#surface-planet-name').textContent=planet.name+' · '+planet.kind;
+  document.querySelector('#surface-planet-name').textContent=planet.name+' · '+planet.kind+(planet.civilizationTier===null?' · UNCLASSIFIED': ' · '+civilizationLabel(planet.civilizationTier)+' CIVILIZATION');
   const surfaceCanvas=document.querySelector('#surface-canvas');
   if(disposePlanetSurface){disposePlanetSurface();disposePlanetSurface=null}
   disposePlanetSurface=createPlanetSurface(surfaceCanvas,planet,{onReturn:()=>{closePlanetSurface();launchSpaceFlight(activeFlightSystem)},onDiscover:recordOffworldDiscovery});
