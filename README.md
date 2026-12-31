@@ -22,7 +22,7 @@ Current browser implementation includes:
 - Third-person explorer, follow camera, jump, keyboard movement, touch joystick and touch camera.
 - Nine authored landmarks, wildlife ambience, proximity-based discovery and a persistent local field journal.
 - Discovery-driven story stages: The Living Archive, The Listening Forest, Beneath the Current, The Empty City, A Shared Sky and Beyond the Blue.
-- Seven deterministic universes, on-demand adjacent galaxy-sector charting, star-system previews, cross-sector navigation and wormhole-based universe transit.
+- Sixteen deterministic universes, on-demand adjacent galaxy-sector charting, star-system previews, cross-sector navigation and wormhole-based universe transit.
 - Playable non-combat survey craft flight with steering, altitude control, boost, planetary scans and local save state.
 - Proximity-gated landing on solid worlds, endlessly streamed planetary terrain chunks, biome-specific atmospheric effects, third-person surface exploration and persistent sector-based survey discoveries.
 - Endless deterministic surface survey signals, civilization observations and a cross-world discovery ledger in the Field Journal.
