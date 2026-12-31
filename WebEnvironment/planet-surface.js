@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { planetTerrainHeight as terrainHeight } from './planet-terrain.js';
 
 const biomeColors={Terrestrial:0x557d50,Ocean:0x397f87,Desert:0xb18c60,Ice:0xb8d0d7,Forest:0x426b48,Volcanic:0x76554d,'Gas Giant':0x9c8b7e,'Super-Earth':0x777e9c};
+const hash=(x,z,seed)=>{const n=Math.sin(x*127.1+z*311.7+seed*74.7)*43758.5453;return n-Math.floor(n)};
 export function createPlanetSurface(canvas,planet,{onReturn=()=>{},onDiscover=()=>{}}={}){
   const seed=planet.id.split('').reduce((n,c)=>n+c.charCodeAt(0),0),base=biomeColors[planet.kind]||0x647a70;
   const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
