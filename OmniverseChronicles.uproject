@@ -3,6 +3,12 @@
   "EngineAssociation": "5.8",
   "Category": "Games",
   "Description": "Omniverse Chronicles - Android-first third-person open-world game.",
+  "Plugins": [
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    }
+  ],
   "Modules": [
     {
       "Name": "OmniverseChronicles",
