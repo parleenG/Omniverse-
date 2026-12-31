@@ -116,7 +116,7 @@ TArray<FOCEarthDiscovery> UOCEarthExperience::GenerateRegion(FIntPoint RegionCoo
     for (int32 Index = 0; Index < Count; ++Index)
     {
         FOCEarthDiscovery Discovery;
-        Discovery.Id = FString::Printf(TEXT("earth:%d:%d:%d"), RegionCoordinate.X, RegionCoordinate.Y, Index);
+        Discovery.Id = FString::Printf(TEXT("earth:%d:%d:%d:%d"), EarthSeed, RegionCoordinate.X, RegionCoordinate.Y, Index);
         Discovery.Biome = RollBiome(Random);
         Discovery.Type = RollDiscovery(Discovery.Biome, Random);
         Discovery.Seed = Random.RandRange(1, MAX_int32);
