@@ -1,28 +1,43 @@
-# Three.js Earth Environment Prototype
+# Three.js Earth Environment
 
-This is an isolated browser/mobile rendering experiment. It does not replace the Unreal Engine project.
+A mobile-first third-person exploration slice for Omniverse Chronicles. This remains an alternative browser implementation; Unreal Engine 5 stays the primary production target until measured Android results justify a change.
 
 ## Run
-- Install repository dependencies with `npm install`.
-- Start with `npm run dev:web`.
-- Build static output with `npm run build:web`.
 
-## Implemented in this prototype
-- 16:9-oriented full-screen third-person scene with responsive viewport.
-- Seeded procedural terrain with hills, ridges, biome colour variation and a meandering river valley.
-- Animated time-of-day lighting, atmospheric fog and selectable clear/overcast/mist presentation.
-- Instanced tree canopy/trunk and rock scatter with density reduced for touch devices.
-- Third-person explorer, follow camera, keyboard movement, touch joystick, touch look and jump.
-- Optional local GLB loading slots under `public/assets/environment`.
+```bash
+npm install
+npm run dev:web
+```
 
-## Asset policy
-The procedural fallback meshes are deliberately lightweight placeholders, not photorealistic scanned assets. For production visual quality, import properly licensed GLB assets and PBR textures. Poly Haven publishes CC0 assets; keep the downloaded asset's original license/source record beside each imported file. The runtime does not fetch third-party models automatically.
+Build and test:
 
-## Important limitations
-- Terrain generation is a visual prototype; it is not a planet-scale streamed world.
-- The water ribbon is not fluid simulation.
-- Character movement uses a simple height-field ground constraint, not a full rigid-body physics engine.
-- Foliage fallback is stylized geometry, not scanned photogrammetry.
-- No Android device benchmark, browser compatibility matrix, build or visual QA has been completed yet.
-- Three.js/WebGL2 can provide an accessible mobile path, but this prototype does not establish parity with Unreal Engine 5's high-end rendering.
-- Use Unreal as the primary high-fidelity game target until measured mobile results prove otherwise.
+```bash
+npm run build:web
+npm run test:web
+```
+
+## Controls
+- Desktop: WASD/arrow keys to move, mouse drag to look, Space to jump, E to investigate.
+- Touch: left joystick to move, right-side drag zone to look, arrow button to jump, on-screen Investigate prompt to discover sites.
+- Use the weather button to cycle clear, overcast, rain and mist.
+- Use the time button to pause/resume the day-night cycle.
+- Open Field Journal to review discoveries saved on this device.
+
+## Current environment systems
+- Deterministic procedural terrain, vertex-colour biomes and tiled detail texture.
+- Meandering river ribbon with animated surface movement and riverbank edging.
+- Instanced trees, rocks and meadow ground cover.
+- Distant mountain silhouette, moon and night stars.
+- Dynamic sun, fog, cloud bank, rain and mist.
+- Five authored landmarks with distinct architecture and story fragments.
+- Ambient wildlife groups, proximity-based discovery, story stage progression and local save persistence.
+- Optional local GLB slots at `public/assets/environment/tree_01.glb` and `rock_01.glb`.
+
+## Known limitations
+- Foliage and rocks are still procedural fallback geometry; no scanned model pack has been imported.
+- Terrain is a single finite mesh, not planet-scale streamed terrain.
+- River movement is a visual shader effect, not fluid simulation.
+- Character grounding is a simplified height-field controller, not a full rigid-body character system.
+- Wildlife is ambient placeholder behaviour, not a full ecology simulation.
+- Story discovery is a first-slice implementation; the full narrative director and character memory systems are documented but not implemented.
+- No physical Android performance test, browser compatibility test or successful CI result has yet been verified.
