@@ -51,10 +51,12 @@ AOCDiscoveryBeacon::AOCDiscoveryBeacon()
 
 void AOCDiscoveryBeacon::InitializeFromDiscovery(
     const FString& InDiscoveryId,
-    const FText& InDiscoveryName)
+    const FText& InDiscoveryName,
+    const FText& InDescription)
 {
     DiscoveryId = InDiscoveryId;
     DiscoveryName = InDiscoveryName;
+    DiscoveryDescription = InDescription;
     if (IsValid(BeaconLabel))
     {
         BeaconLabel->SetText(DiscoveryName);
@@ -107,7 +109,7 @@ void AOCDiscoveryBeacon::TryRecordDiscovery()
         {
             if (UOCNarrativeDirector* Narrative = World->GetSubsystem<UOCNarrativeDirector>())
             {
-                bSaved = Narrative->CompleteLead(DiscoveryId, DiscoveryName);
+                bSaved = Narrative->CompleteLead(DiscoveryId, DiscoveryName, DiscoveryDescription);
             }
         }
         if (bSaved)
