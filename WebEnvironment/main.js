@@ -168,7 +168,7 @@ function launchSpaceFlight(system){
   destination.onchange=()=>{document.querySelector('#flight-jump').disabled=!destination.value};
   const flightCanvas=document.querySelector('#spaceflight-canvas');
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
-  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message),onLand:launchPlanetSurface,onTravel:nextSystem=>{closeSpaceFlight();launchSpaceFlight(nextSystem)}});
+  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message),onLand:launchPlanetSurface,onTravel:nextSystem=>{closeSpaceFlight();launchSpaceFlight(nextSystem)},systems:activeCosmosSector?.systems||[]});
 }
 function closeSpaceFlight(){
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
