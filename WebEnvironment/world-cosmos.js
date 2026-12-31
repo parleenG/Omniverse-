@@ -104,7 +104,6 @@ export function generateMultiverseCatalog({ seed = 1847, radius = 1 } = {}, coun
   if (!Number.isInteger(count) || count < 1 || count > 12) throw new RangeError('Universe count must be from 1 to 12');
   return universeProfiles.slice(0, count).map((profile, index) => {
     const universeSeed = Math.trunc(seed) + (index + 1) * 7919;
-    const rng = rngFor('universe:' + universeSeed);
     return {
       id: 'universe-' + hash32(String(universeSeed)).toString(16),
       name: profile.name,
