@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#9db6c2" />
+  <meta name="description" content="Omniverse Chronicles — mobile third-person Earth environment prototype." />
+  <title>Omniverse Chronicles — Earth</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="game" aria-label="Omniverse Chronicles environment">
+    <canvas id="world"></canvas>
+    <div class="topbar"><div class="brand">OMNIVERSE <span>CHRONICLES</span></div><div class="world-label">EARTH · FIELD TEST</div></div>
+    <div class="status"><span id="weather">CLEAR</span><span id="clock">08:00</span><span id="fps">— FPS</span></div>
+    <div class="crosshair" aria-hidden="true"></div>
+    <div class="controls-hint" id="hint">Drag to look · WASD / arrows to move · Space to jump</div>
+    <div class="mobile-controls" id="mobile-controls">
+      <div class="stick-zone" id="stick-zone"><div class="stick" id="stick"></div></div>
+      <div class="look-zone" id="look-zone">DRAG TO LOOK</div>
+      <button id="jump" aria-label="Jump">↑</button>
+    </div>
+    <div class="actions"><button id="weather-toggle">WEATHER: CLEAR</button><button id="time-toggle">TIME: RUNNING</button></div>
+    <div class="loading" id="loading"><div class="loader"></div><strong>GENERATING EARTH</strong><span>Building terrain, river, atmosphere and biome systems</span></div>
+    <div class="orientation">Rotate your device to landscape for the intended view.</div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
