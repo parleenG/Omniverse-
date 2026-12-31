@@ -76,6 +76,11 @@ trunks.count=placed;crowns.forEach((c,i)=>c.count=crownCounts[i]);treeGroup.add(
 // Ground cover and rocks are low-cost instanced meshes, density deliberately scales down on touch devices.
 const rockGeo=new THREE.DodecahedronGeometry(1,1),rockMat=new THREE.MeshStandardMaterial({color:0x77776f,roughness:1});const rocks=new THREE.InstancedMesh(rockGeo,rockMat,isTouch?450:1000);let rockN=0;
 for(let i=0;i<rocks.count;i++){const x=(hash(i,33)-.5)*WORLD,z=(hash(33,i)-.5)*WORLD,h=heightAt(x,z);if(Math.abs(z-riverZ(x))<24)continue;dummy.position.set(x,h+.7,z);dummy.rotation.set(hash(i,2),hash(i,5)*6,hash(i,7));const s=.8+hash(i,9)*3;dummy.scale.set(s*.9,s*.55,s);dummy.updateMatrix();rocks.setMatrixAt(rockN++,dummy.matrix)}rocks.count=rockN;scene.add(rocks);
+// Layered low-poly ground cover adds near-field scale without per-blade draw calls.
+const grassGeo=new THREE.ConeGeometry(.42,2.8,3);grassGeo.translate(0,1.4,0);
+const grassMats=[0x536b3e,0x647a45,0x7a8050].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+const grassCount=isTouch?1800:5200,grassBatches=grassMats.map(m=>new THREE.InstancedMesh(grassGeo,m,grassCount));
+const grassCounts=[0,0,0];for(let i=0;i<grassCount*3;i++){const x=(hash(i,121)-.5)*WORLD,z=(hash(121,i)-.5)*WORLD,h=heightAt(x,z),dist=Math.abs(z-riverZ(x)),slope=Math.abs(heightAt(x+3,z)-heightAt(x-3,z));if(h< -4||h>82||dist<19||slope>10||hash(i,19)<.36)continue;const batch=Math.floor(hash(i,71)*3),n=grassCounts[batch];if(n>=grassCount)continue;dummy.position.set(x,h,z);dummy.rotation.set(0,hash(i,7)*Math.PI*2,0);const scale=.55+hash(i,3)*.95;dummy.scale.set(scale,scale,scale);dummy.updateMatrix();grassBatches[batch].setMatrixAt(n,dummy.matrix);grassCounts[batch]++}grassBatches.forEach((m,i)=>{m.count=grassCounts[i];m.receiveShadow=true;scene.add(m)});
 
 // The optional GLB pipeline uses project-local licensed assets; no external runtime download is required.
 const gltfLoader=new GLTFLoader();
