@@ -32,7 +32,7 @@
     </section>
     <section class="spaceflight-panel" id="spaceflight-panel" aria-hidden="true" aria-label="Star system survey flight">
       <canvas id="spaceflight-canvas"></canvas>
-      <header class="flight-header"><div><span class="eyebrow">DEEP SPACE SURVEY</span><strong id="flight-system-name">Star system</strong><small id="flight-target">Calibrating navigation…</small></div><button id="flight-exit" type="button">EXIT FLIGHT</button></header>
+      <header class="flight-header"><div><span class="eyebrow">DEEP SPACE SURVEY</span><strong id="flight-system-name">Star system</strong><small id="flight-target">Calibrating navigation…</small></div><div class="flight-navigation"><select id="flight-destination" aria-label="Destination star system"><option value="">Select destination system</option></select><button id="flight-jump" type="button" disabled>JUMP</button></div><button id="flight-exit" type="button">EXIT FLIGHT</button></header>
       <div class="flight-controls" id="flight-controls"><button data-flight="forward">▲</button><div><button data-flight="left">◀</button><button data-flight="back">▼</button><button data-flight="right">▶</button></div><div><button data-flight="rise">ALT +</button><button data-flight="descend">ALT −</button><button data-flight="boost">BOOST</button></div></div>
       <div class="flight-actions"><button class="flight-land" id="flight-land" type="button" disabled>APPROACH A SOLID WORLD</button><button class="flight-scan" id="flight-scan" type="button">SCAN NEAREST WORLD</button></div>
       <p class="flight-help">WASD / arrows to steer · Space / E to rise · Q to descend · Shift to boost</p>
