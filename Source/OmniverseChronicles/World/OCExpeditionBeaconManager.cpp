@@ -60,7 +60,7 @@ void AOCExpeditionBeaconManager::RefreshLeads()
         if (AOCDiscoveryBeacon* Beacon = World->SpawnActor<AOCDiscoveryBeacon>(
             AOCDiscoveryBeacon::StaticClass(), BeaconTransform, SpawnParameters))
         {
-            Beacon->InitializeFromDiscovery(Lead.Id, Lead.Title);
+            Beacon->InitializeFromDiscovery(Lead.Id, Lead.Title, Lead.Description);
             SpawnedLeadIds.Add(Lead.Id);
         }
     }
