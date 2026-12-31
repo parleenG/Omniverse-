@@ -19,4 +19,5 @@ jobs:
           cache: npm
       - run: npm install --no-audit --no-fund
       - run: npm run build:web
+      - run: npm run test:web
       - run: test -s dist-web/index.html
