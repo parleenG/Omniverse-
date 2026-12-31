@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function createSystemPreview(canvas, system) {
+export function createSystemPreview(canvas, system, anomalies = []) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
   renderer.setSize(Math.max(280, canvas.clientWidth), Math.max(150, canvas.clientHeight), false);
@@ -42,6 +42,32 @@ export function createSystemPreview(canvas, system) {
     bodies.push({ mesh, orbitRadius, phase: index * 1.73, speed: 0.12 / Math.sqrt(index + 1) });
   });
 
+  const anomalyObjects = [];
+  anomalies.forEach((anomaly, index) => {
+    const angle = index * 2.35 + 0.8;
+    const distance = 37 + index * 8;
+    const group = new THREE.Group();
+    group.position.set(Math.cos(angle) * distance, index % 2 ? 5 : -4, Math.sin(angle) * distance);
+    if (anomaly.type === 'Wormhole') {
+      const outer = new THREE.Mesh(new THREE.TorusGeometry(4.8, 0.24, 10, 56), new THREE.MeshBasicMaterial({ color: 0x69d9f2, transparent: true, opacity: 0.9 }));
+      const inner = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.12, 8, 48), new THREE.MeshBasicMaterial({ color: 0xc1f7ff, transparent: true, opacity: 0.72 }));
+      const core = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x07131d }));
+      outer.rotation.x = Math.PI / 2; inner.rotation.x = Math.PI / 2; inner.rotation.z = 0.7;
+      group.add(outer, inner, core);
+      anomalyObjects.push({ group, spin: 0.32, rings: [outer, inner], pulse: 0.5 + (anomaly.stability || 0.5) });
+      group.add(new THREE.PointLight(0x54c9ed, 18, 22, 2));
+    } else if (anomaly.type === 'Black hole') {
+      const core = new THREE.Mesh(new THREE.SphereGeometry(3.0, 20, 16), new THREE.MeshBasicMaterial({ color: 0x010207 }));
+      const disk = new THREE.Mesh(new THREE.TorusGeometry(5.2, 0.72, 10, 56), new THREE.MeshStandardMaterial({ color: 0xe78a4a, emissive: 0x7c2f12, emissiveIntensity: 1.5, roughness: 0.38, metalness: 0.2, side: THREE.DoubleSide }));
+      const outer = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.12, 8, 56), new THREE.MeshBasicMaterial({ color: 0xf4c18b, transparent: true, opacity: 0.55 }));
+      disk.rotation.x = Math.PI / 2; outer.rotation.x = Math.PI / 2;
+      group.add(core, disk, outer);
+      anomalyObjects.push({ group, spin: 0.18, rings: [disk, outer], pulse: 1 });
+      group.add(new THREE.PointLight(0xf08b55, 12, 24, 2));
+    }
+    scene.add(group);
+  });
+
   const starPositions = new Float32Array(480 * 3);
   let seed = system.id.length * 97;
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -81,6 +107,12 @@ export function createSystemPreview(canvas, system) {
       body.mesh.rotation.y += 0.002;
     }
     starField.rotation.y = time * 0.08;
+    for (const anomaly of anomalyObjects) {
+      anomaly.group.rotation.y = time * anomaly.spin;
+      anomaly.rings[0].rotation.z = time * anomaly.spin * 1.8;
+      if (anomaly.rings[1]) anomaly.rings[1].rotation.z = -time * anomaly.spin * 1.25;
+      anomaly.group.scale.setScalar(0.94 + Math.sin(time * 2.4) * 0.035 * anomaly.pulse);
+    }
     renderer.render(scene, camera);
   };
   resize();
