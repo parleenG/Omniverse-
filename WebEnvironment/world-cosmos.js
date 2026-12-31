@@ -96,7 +96,16 @@ const universeProfiles = [
   { name: 'Crystalline Continuum', laws: 'Silicate megastructures and mineral-rich planetary systems', gravity: 'Elevated', spacetime: 'Stable' },
   { name: 'Umbral Continuum', laws: 'Dark-matter-dominant structures and sparse visible matter', gravity: 'Anomalous', spacetime: 'Stable' },
   { name: 'Tidal Continuum', laws: 'Strong orbital resonances and extreme tidal environments', gravity: 'Variable', spacetime: 'Distorted locally' },
-  { name: 'Echo Continuum', laws: 'Fictional regions with measurable temporal drift', gravity: 'Standard', spacetime: 'Variable' }
+  { name: 'Echo Continuum', laws: 'Fictional regions with measurable temporal drift', gravity: 'Standard', spacetime: 'Variable' },
+  { name: 'Verdant Continuum', laws: 'Biosphere-dominant worlds and unusually resilient ecosystems', gravity: 'Standard', spacetime: 'Stable' },
+  { name: 'Ember Continuum', laws: 'Red-dwarf abundance and active volcanic planetary systems', gravity: 'Elevated', spacetime: 'Stable' },
+  { name: 'Fractal Continuum', laws: 'Self-similar galaxy clusters and recursive large-scale structure', gravity: 'Variable', spacetime: 'Fractal' },
+  { name: 'Clockwork Continuum', laws: 'Highly ordered orbital resonances and predictable celestial cycles', gravity: 'Standard', spacetime: 'Stable' },
+  { name: 'Mirror Continuum', laws: 'Exotic matter symmetry and unusual luminous-matter distributions', gravity: 'Anomalous', spacetime: 'Stable' },
+  { name: 'Hollow Continuum', laws: 'Vast low-density voids and isolated stellar islands', gravity: 'Weak', spacetime: 'Stable' },
+  { name: 'Aurora Continuum', laws: 'Charged nebulae and magnetically active planetary environments', gravity: 'Variable', spacetime: 'Stable' },
+  { name: 'Liminal Continuum', laws: 'Frequent transit anomalies and unstable interstellar boundaries', gravity: 'Anomalous', spacetime: 'Distorted' },
+  { name: 'Shattered Continuum', laws: 'Fragmented cosmic structures and localized spacetime discontinuities', gravity: 'Variable', spacetime: 'Fractured' }
 ];
 
 export function generateMultiverseCatalog({ seed = 1847, radius = 1 } = {}, count = universeProfiles.length) {
