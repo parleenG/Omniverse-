@@ -6,3 +6,27 @@
 #radar{position:absolute;left:16px;top:76px;width:112px;height:112px;border-radius:50%;border:1px solid #ffffff55;background:#17251d88;backdrop-filter:blur(6px);opacity:.9;pointer-events:none}
 @media(pointer:coarse){#radar{left:14px;top:74px;width:92px;height:92px}.status{top:42px}}
 @media(max-height:440px){#radar{top:64px;width:82px;height:82px}}
+
+
+.cosmos-panel{position:absolute;inset:7vh 5vw;z-index:12;display:flex;flex-direction:column;max-height:86vh;overflow:hidden;background:linear-gradient(145deg,#101b27f5,#182b31f2);border:1px solid #a8c9d044;border-radius:18px;padding:clamp(14px,2.4vw,26px);color:#e8eee8;box-shadow:0 24px 90px #03080bcc;backdrop-filter:blur(22px);opacity:0;pointer-events:none;transform:translateY(10px) scale(.99);transition:opacity .2s,transform .2s}
+.cosmos-panel.open{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
+.cosmos-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:15px;border-bottom:1px solid #d5e4e322}
+.cosmos-head h2{font-size:clamp(22px,3vw,32px);font-weight:600;margin:5px 0}
+.cosmos-head p,.cosmos-foot{font-size:10px;color:#c1d0d0a8;line-height:1.5;margin:0}
+.cosmos-head button{width:34px;height:34px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff40;color:#fff;font-size:22px}
+.cosmos-body{display:grid;grid-template-columns:minmax(170px,.8fr) minmax(0,1.7fr);gap:16px;min-height:0;flex:1;padding:15px 0}
+.cosmos-sectors,.cosmos-detail{min-height:0;overflow:auto}
+.cosmos-sectors h3{font-size:9px;letter-spacing:.15em;color:#b9c9be;margin:0 0 10px}
+.cosmos-sector{display:block;width:100%;text-align:left;margin:0 0 7px;padding:10px;border-radius:9px;border:1px solid #dbe9e21c;background:#ffffff08;color:#e9eee8}
+.cosmos-sector.active{border-color:#a8d4c6a8;background:#8abca51d}
+.cosmos-sector strong,.cosmos-sector small{display:block}
+.cosmos-sector strong{font-size:11px}.cosmos-sector small{font-size:9px;color:#bdc9c1a8;margin-top:4px}
+.cosmos-detail{padding:4px 3px}
+.cosmos-detail h3{font-size:15px;margin:5px 0 12px}
+.cosmos-detail h4{font-size:9px;letter-spacing:.14em;color:#c2d7c8;margin:15px 0 8px}
+.cosmos-system{padding:10px 11px;margin:7px 0;background:#ffffff09;border:1px solid #dbe9e21c;border-radius:9px}
+.cosmos-system strong{font-size:11px}.cosmos-system p{font-size:9px;line-height:1.5;color:#c9d4d0;margin:5px 0}
+.cosmos-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.cosmos-tags span{font-size:8px;padding:4px 7px;border-radius:20px;background:#9bc8b51c;border:1px solid #9bc8b52a;color:#d5e6db}
+.cosmos-foot{border-top:1px solid #d5e4e322;padding-top:10px}
+@media(max-width:620px){.cosmos-panel{inset:4vh 3vw;max-height:92vh}.cosmos-body{grid-template-columns:1fr;grid-template-rows:minmax(100px,.7fr) minmax(0,1.3fr);gap:8px}.cosmos-sectors{border-bottom:1px solid #ffffff22;padding-bottom:8px}.cosmos-sector{display:inline-block;width:auto;min-width:130px;margin-right:6px}.cosmos-sector-list{display:flex;overflow-x:auto;gap:5px}.cosmos-sectors h3{margin-bottom:7px}}
