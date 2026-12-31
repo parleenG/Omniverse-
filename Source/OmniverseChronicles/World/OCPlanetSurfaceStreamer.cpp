@@ -38,6 +38,7 @@ void AOCPlanetSurfaceStreamer::Tick(float DeltaSeconds)
 
 float AOCPlanetSurfaceStreamer::SampleHeight(float WorldX, float WorldY) const
 {
+    const float SafeAmplitude = FMath::Max(HeightAmplitude, 100.0f);
     const float SeedA = static_cast<float>(WorldSeed) * 0.013f;
     const float SeedB = static_cast<float>(WorldSeed) * 0.021f;
     const FVector2D P(WorldX, WorldY);
@@ -48,13 +49,14 @@ float AOCPlanetSurfaceStreamer::SampleHeight(float WorldX, float WorldY) const
     const float Detail = FMath::PerlinNoise2D(P * 0.0028f + FVector2D(9.0f, SeedA));
     const float Mask = FMath::Clamp((Continental + 0.15f) * 1.6f, 0.0f, 1.0f);
 
-    return Continental * HeightAmplitude * 0.42f
-        + (Ridge - 0.48f) * HeightAmplitude * 1.1f * Mask
-        + Detail * HeightAmplitude * 0.055f;
+    return Continental * SafeAmplitude * 0.42f
+        + (Ridge - 0.48f) * SafeAmplitude * 1.1f * Mask
+        + Detail * SafeAmplitude * 0.055f;
 }
 
 FColor AOCPlanetSurfaceStreamer::SampleBiomeColor(float WorldX, float WorldY, float Height) const
 {
+    const float SafeAmplitude = FMath::Max(HeightAmplitude, 100.0f);
     const float Moisture = FMath::PerlinNoise2D(
         FVector2D(WorldX, WorldY) * 0.00043f
         + FVector2D(-static_cast<float>(WorldSeed) * 0.013f, 83.0f));
@@ -67,13 +69,13 @@ FColor AOCPlanetSurfaceStreamer::SampleBiomeColor(float WorldX, float WorldY, fl
     FColor Color = FLinearColor::LerpUsingHSV(
         FLinearColor(DryEarth), FLinearColor(Grass), FMath::Clamp((Moisture + 1.0f) * 0.5f, 0.0f, 1.0f)).ToFColor(true);
 
-    if (Height > HeightAmplitude * 0.48f)
+    if (Height > SafeAmplitude * 0.48f)
     {
         Color = FLinearColor::LerpUsingHSV(
             FLinearColor(Rock), FLinearColor(Snow),
-            FMath::Clamp((Height - HeightAmplitude * 0.48f) / FMath::Max(HeightAmplitude * 0.42f, 1.0f), 0.0f, 1.0f)).ToFColor(true);
+            FMath::Clamp((Height - SafeAmplitude * 0.48f) / FMath::Max(SafeAmplitude * 0.42f, 1.0f), 0.0f, 1.0f)).ToFColor(true);
     }
-    else if (Height > HeightAmplitude * 0.22f)
+    else if (Height > SafeAmplitude * 0.22f)
     {
         Color = FLinearColor::LerpUsingHSV(FLinearColor(Color), FLinearColor(Rock), 0.38f).ToFColor(true);
     }
