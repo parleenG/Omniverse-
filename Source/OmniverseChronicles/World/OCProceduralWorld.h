@@ -6,6 +6,8 @@
 
 class UProceduralMeshComponent;
 class UPhysicalMaterial;
+class UStaticMesh;
+class UHierarchicalInstancedStaticMeshComponent;
 
 /**
  * Deterministic first-pass landscape generator.
@@ -53,6 +55,23 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category="World|Water")
     TObjectPtr<UProceduralMeshComponent> RiverMesh;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="World|Foliage")
+    TArray<TObjectPtr<UStaticMesh>> TreeMeshes;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="World|Foliage")
+    TArray<TObjectPtr<UStaticMesh>> ShrubMeshes;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="World|Foliage")
+    TArray<TObjectPtr<UStaticMesh>> GroundCoverMeshes;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="World|Foliage")
+    TArray<TObjectPtr<UStaticMesh>> RockMeshes;
+
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> RuntimeFoliageComponents;
+
+    void GenerateFoliage(const TArray<float>& Heights, int32 Side, float SafeSpacing, float HalfExtent);
 
     UPROPERTY(VisibleAnywhere, Category="World|Physics")
     TObjectPtr<UPhysicalMaterial> TerrainPhysicalMaterial;
