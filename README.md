@@ -22,6 +22,10 @@ Current browser implementation includes:
 - Third-person explorer, follow camera, jump, keyboard movement, touch joystick and touch camera.
 - Nine authored landmarks, wildlife ambience, proximity-based discovery and a persistent local field journal.
 - Discovery-driven story stages: The Living Archive, The Listening Forest, Beneath the Current, The Empty City, A Shared Sky and Beyond the Blue.
+- Seven deterministic universes, on-demand adjacent galaxy-sector charting, star-system previews and cross-sector navigation.
+- Playable non-combat survey craft flight with steering, altitude control, boost, planetary scans and local save state.
+- Proximity-gated landing on solid worlds, streamed planetary terrain chunks, biome-specific atmospheric effects and third-person surface exploration.
+- Endless deterministic surface survey signals, civilization observations and a cross-world discovery ledger in the Field Journal.
 
 ## Run and build
 
@@ -47,8 +51,8 @@ See `docs/ENVIRONMENT_ASSET_MANIFEST.md` for the CC0 asset shortlist and mobile 
 
 ## Unreal environment foundation
 
-The Unreal project contains seeded procedural terrain, a river surface, biome-aware foliage placement hooks, a dynamic day/night and weather actor, a TPS player foundation and Editor-side material generation scripts.
+The Unreal project contains seeded procedural terrain, a river surface, biome-aware foliage placement hooks, a dynamic day/night and weather actor, a TPS player foundation, Editor-side material generation scripts and an optional `AOCPlanetSurfaceStreamer` actor. `AOCGameMode::bUseStreamedPlanetTerrain` can select the streamed planar surface at startup; the default remains the finite Earth valley.
 
 ## Verification boundary
 
-The source and a GitHub Actions build/test workflow are committed, but no successful CI run or physical Android test has been confirmed in this development session. The Unreal project has not been compiled or visually validated in Unreal Editor. The current Three.js environment is a substantial playable-source prototype, not a finished photorealistic production level.
+The source and a GitHub Actions build/test workflow are committed. Recent Actions attempts fail before runner allocation (`runner_id: 0`, no steps), so no source tests or browser build have executed successfully in CI. No physical Android test has been performed. The Unreal project has not been compiled or visually validated in Unreal Editor. The current Three.js environment is a substantial playable-source prototype, not a finished photorealistic production level.
