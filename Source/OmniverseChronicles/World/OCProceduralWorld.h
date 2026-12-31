@@ -51,6 +51,9 @@ private:
     UPROPERTY(VisibleAnywhere, Category="World")
     TObjectPtr<UProceduralMeshComponent> TerrainMesh;
 
+    UPROPERTY(VisibleAnywhere, Category="World|Water")
+    TObjectPtr<UProceduralMeshComponent> RiverMesh;
+
     UPROPERTY(VisibleAnywhere, Category="World|Physics")
     TObjectPtr<UPhysicalMaterial> TerrainPhysicalMaterial;
 };
