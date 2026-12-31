@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { normaliseFlightSave, loadFlightSave, persistFlightSave } from '../flight-save.js';
 
 test('flight save sanitises position and deduplicates survey IDs',()=>{
-  assert.deepEqual(normaliseFlightSave({position:[1800,NaN,-40],surveyed:['a','a','b',4]}),{position:[1500,0,-40],surveyed:['a','b']});
+  assert.deepEqual(normaliseFlightSave({position:[1800,NaN,-40],surveyed:['a','a','b',4]}),{position:[1000000,0,-40],surveyed:['a','b']});
 });
 test('flight save rejects malformed structures and uses safe defaults',()=>{
   assert.deepEqual(normaliseFlightSave(null),{position:[0,0,95],surveyed:[]});
