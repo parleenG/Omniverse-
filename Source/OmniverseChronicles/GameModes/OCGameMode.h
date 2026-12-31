@@ -3,7 +3,6 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 
-class AOCPlanetSurfaceStreamer;
 #include "OCGameMode.generated.h"
 
 UCLASS()
