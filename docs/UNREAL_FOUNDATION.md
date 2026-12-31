@@ -68,3 +68,8 @@ The native Unreal branch now includes `UOCEarthExperience`, a world subsystem th
 7. **Social-scale landmarks:** settlements, markets, safe hubs, research stations, abandoned infrastructure, and large-scale engineering projects.
 
 These are gameplay directions, not all completed features. The current subsystem creates data records and event seeds; it does not yet render the landmarks, implement animal AI, create quest chains, or provide the equipment/vehicle systems.
+
+
+## Visual, physics, and story direction
+
+See [`VISUAL_PHYSICS_STORY_DESIGN.md`](VISUAL_PHYSICS_STORY_DESIGN.md) for the rendering tiers, optional desktop hardware ray tracing strategy, Chaos physics acceptance criteria, proposed story campaign, and candidate exploration systems. Android is configured for landscape orientation; 16:9 is the reference composition while viewport framing remains adaptive to device aspect ratios.
