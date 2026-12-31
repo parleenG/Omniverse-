@@ -70,6 +70,9 @@ struct OMNIVERSECHRONICLES_API FOCUniverseBody
     FString DestinationId;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Universe")
+    FIntVector DestinationSector = FIntVector::ZeroValue;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Universe")
     bool bSurfaceExplorationSupported = true;
 };
 
@@ -91,6 +94,9 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Universe")
     bool FindBodyById(const FString& BodyId, FOCUniverseBody& OutBody) const;
+
+    UFUNCTION(BlueprintCallable, Category="Universe|Travel")
+    bool ResolveWormhole(const FString& WormholeId, TArray<FOCUniverseBody>& OutDestinationBodies);
 
     UFUNCTION(BlueprintCallable, Category="Universe")
     void SetUniverseSeed(int32 NewSeed);
