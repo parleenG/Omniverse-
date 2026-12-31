@@ -43,3 +43,28 @@ The game's Type 0-10 civilization scale is a fictional progression system for wo
 - Treat wormholes as explicit travel links and black holes as specialized high-risk destinations, not ordinary planets.
 
 This is the data foundation only. It does not yet render a galaxy map, stream planet surfaces, implement spacecraft, or make every celestial body physically explorable.
+
+
+## Earth exploration experience
+
+The native Unreal branch now includes `UOCEarthExperience`, a world subsystem that deterministically generates Earth-region discovery catalogues and timed world-event seeds. It is designed to feed streamed gameplay rather than spawn every destination at once.
+
+### Earth activities and discoveries
+
+- Biome-linked exploration: temperate forests, tropical regions, deserts, oceans, alpine zones, wetlands, tundra, volcanic regions, and urban areas.
+- Discoverable destinations: ancient ruins, hidden cave networks, deep-ocean trenches, wildlife sanctuaries, lost cities, research observatories, crash sites, underground networks, volcanic calderas, aurora fields, alien artifacts, and orbital elevators.
+- Region events: wildlife migrations, meteor showers, solar storms, severe weather, archaeological breakthroughs, unidentified signals, power failures, ecosystem recovery, and unstable anomalies.
+- Each discovery has a stable ID, deterministic seed, recommended level, biome, local position, and optional equipment requirement.
+- Discovery state can be marked and queried; persistence must be connected to the save-game layer in a later milestone.
+
+### Player-facing Earth activities to build on this foundation
+
+1. **Expedition loop:** scan a region, identify leads, prepare equipment, travel, investigate, document findings, and unlock follow-up locations.
+2. **Living ecosystems:** animal migration, predator/prey behavior, nesting seasons, plant growth, ecological recovery, and conservation choices.
+3. **Traversal variety:** climbing, cave navigation, underwater diving, gliding, vehicle exploration, and later orbital ascent.
+4. **Mystery chains:** connect ruins, signals, crash sites, and artifacts into multi-stage investigations with optional story outcomes.
+5. **Dynamic world:** weather windows, day/night-only discoveries, seasonal events, temporary anomalies, and changing access routes.
+6. **Meaningful progression:** field tools, research knowledge, vehicle modules, exploration permits, and a player-built global discovery archive.
+7. **Social-scale landmarks:** settlements, markets, safe hubs, research stations, abandoned infrastructure, and large-scale engineering projects.
+
+These are gameplay directions, not all completed features. The current subsystem creates data records and event seeds; it does not yet render the landmarks, implement animal AI, create quest chains, or provide the equipment/vehicle systems.
