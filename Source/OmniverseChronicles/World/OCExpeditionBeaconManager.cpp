@@ -46,7 +46,7 @@ void AOCExpeditionBeaconManager::RefreshLeads()
 
     for (const FOCExpeditionLead& Lead : Leads)
     {
-        if (Lead.bCompleted || SpawnedLeadIds.Contains(Lead.Id))
+        if (Lead.bCompleted || !Lead.bAvailable || SpawnedLeadIds.Contains(Lead.Id))
         {
             continue;
         }
