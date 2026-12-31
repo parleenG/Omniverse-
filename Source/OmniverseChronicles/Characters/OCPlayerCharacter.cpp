@@ -134,8 +134,8 @@ void AOCPlayerCharacter::StartFocus()
 {
     if (bIsFocusing) return;
     bIsFocusing = true;
-    CameraBoom->TargetArmLength = AimCameraArmLength;
-    CameraBoom->SocketOffset = AimCameraOffset;
+    CameraBoom->TargetArmLength = FocusCameraArmLength;
+    CameraBoom->SocketOffset = FocusCameraOffset;
     FollowCamera->SetFieldOfView(68.0f);
     bUseControllerRotationYaw = true;
     GetCharacterMovement()->bOrientRotationToMovement = false;
