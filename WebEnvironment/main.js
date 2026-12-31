@@ -138,7 +138,7 @@ const cosmosPanel=document.querySelector('#cosmos-panel');
 const cosmosSectorList=document.querySelector('#cosmos-sector-list');
 const cosmosUniverseList=document.querySelector('#cosmos-universe-list');
 const cosmosDetail=document.querySelector('#cosmos-detail');
-const multiverseCatalog=generateMultiverseCatalog({seed:1847,radius:1},7);
+const multiverseCatalog=generateMultiverseCatalog({seed:1847,radius:1},16);
 let savedChartedSectors={};try{const parsed=JSON.parse(localStorage.getItem('omniverse-charted-sectors-v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){for(const [universeId,coordinates] of Object.entries(parsed)){if(Array.isArray(coordinates))savedChartedSectors[universeId]=coordinates.filter(c=>c&&Number.isInteger(c.x)&&Number.isInteger(c.y)&&Number.isInteger(c.z)&&Math.abs(c.x)<=100000&&Math.abs(c.y)<=100000&&Math.abs(c.z)<=100000).slice(-250)}}}catch{}
 function persistChartedSector(universeId,coordinate){const list=savedChartedSectors[universeId]||[];if(list.some(c=>c.x===coordinate.x&&c.y===coordinate.y&&c.z===coordinate.z))return;list.push(coordinate);savedChartedSectors[universeId]=list.slice(-250);try{localStorage.setItem('omniverse-charted-sectors-v1',JSON.stringify(savedChartedSectors))}catch{}}
 let savedUniverseId='',savedActiveSectors={};try{savedUniverseId=localStorage.getItem('omniverse-active-universe-v1')||'';const parsed=JSON.parse(localStorage.getItem('omniverse-active-sectors-v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))savedActiveSectors=Object.fromEntries(Object.entries(parsed).filter(([,value])=>typeof value==='string'))}catch{}
