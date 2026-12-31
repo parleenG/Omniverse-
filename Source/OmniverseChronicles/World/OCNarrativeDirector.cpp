@@ -80,8 +80,8 @@ TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateLeadBatch(
 
         FOCExpeditionLead Lead;
         Lead.Id = FString::Printf(
-            TEXT("lead:%d:%d:%d:%d"),
-            RegionCoordinate.X, RegionCoordinate.Y, SafeBatch, Index);
+            TEXT("lead:%d:%d:%d:%d:%d"),
+            UniverseSeed, RegionCoordinate.X, RegionCoordinate.Y, SafeBatch, Index);
         Lead.Title = FText::FromString(Template.Title);
         Lead.Description = FText::FromString(Template.Description);
         Lead.Biome = Template.Biome;
@@ -102,8 +102,14 @@ TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateNextLeadBatch(
     FIntPoint RegionCoordinate,
     int32 Count)
 {
+    const UWorld* CurrentWorld = GetWorld();
+    const UGameInstance* CurrentGameInstance = CurrentWorld ? CurrentWorld->GetGameInstance() : nullptr;
+    const UOCExplorationSaveSubsystem* CurrentSave = CurrentGameInstance
+        ? CurrentGameInstance->GetSubsystem<UOCExplorationSaveSubsystem>()
+        : nullptr;
+    const int32 UniverseSeed = CurrentSave ? CurrentSave->GetActiveUniverseSeed() : 730201;
     const FString RegionId = FString::Printf(
-        TEXT("region:%d:%d"), RegionCoordinate.X, RegionCoordinate.Y);
+        TEXT("region:%d:%d:%d"), UniverseSeed, RegionCoordinate.X, RegionCoordinate.Y);
 
     UWorld* World = GetWorld();
     UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
