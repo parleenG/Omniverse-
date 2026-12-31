@@ -4,6 +4,7 @@ import { landmarkData, getStoryStage } from './world-data.js';
 import { SpatialCollisionGrid } from './world-collision.js';
 import { generateMultiverseCatalog, civilizationLabel } from './world-cosmos.js';
 import { createSystemPreview } from './space-preview.js';
+import { createSpaceFlight } from './space-flight.js';
 
 const canvas=document.querySelector('#world');
 const loading=document.querySelector('#loading');
@@ -138,6 +139,21 @@ const multiverseCatalog=generateMultiverseCatalog({seed:1847,radius:1},7);
 let activeUniverse=multiverseCatalog[0];
 let disposeSystemPreview=null;
 let activeCosmosSector=null;
+let disposeSpaceFlight=null;
+const flightPanel=document.querySelector('#spaceflight-panel');
+function launchSpaceFlight(system){
+  if(disposeSystemPreview){disposeSystemPreview();disposeSystemPreview=null}
+  closeCosmos();
+  flightPanel.classList.add('open');flightPanel.setAttribute('aria-hidden','false');
+  document.querySelector('#flight-system-name').textContent=system.name+' · '+system.starClass;
+  const flightCanvas=document.querySelector('#spaceflight-canvas');
+  if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
+  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message)});
+}
+function closeSpaceFlight(){
+  if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
+  flightPanel.classList.remove('open');flightPanel.setAttribute('aria-hidden','true');
+}
 function appendText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;parent.appendChild(el);return el}
 function renderCosmosSector(sector,button){
   cosmosSectorList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el===button));
@@ -148,6 +164,10 @@ function renderCosmosSector(sector,button){
   appendText(cosmosDetail,'h3','',sector.name);
   appendText(cosmosDetail,'p','',sector.systems.length+' star systems catalogued · '+sector.systems.reduce((n,sys)=>n+sys.planets.length,0)+' planetary bodies indexed');
   const previewSlot=appendText(cosmosDetail,'div','system-preview-slot','');
+  const launchButton=appendText(cosmosDetail,'button','launch-flight','LAUNCH SURVEY CRAFT');
+  launchButton.type='button';launchButton.disabled=true;
+  let selectedSystem=null;
+  launchButton.addEventListener('click',()=>{if(selectedSystem)launchSpaceFlight(selectedSystem)});
   const showSystemPreview=system=>{
     if(disposeSystemPreview){disposeSystemPreview();disposeSystemPreview=null}
     const canvas=document.createElement('canvas');canvas.className='system-preview';canvas.setAttribute('aria-label','Animated 3D preview of '+system.name);
@@ -157,7 +177,7 @@ function renderCosmosSector(sector,button){
   for(const system of sector.systems){
     const card=appendText(cosmosDetail,'article','cosmos-system','');
     card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Preview '+system.name);
-    const chooseSystem=()=>{cosmosDetail.querySelectorAll('.cosmos-system').forEach(el=>el.classList.toggle('selected',el===card));showSystemPreview(system)};
+    const chooseSystem=()=>{cosmosDetail.querySelectorAll('.cosmos-system').forEach(el=>el.classList.toggle('selected',el===card));selectedSystem=system;launchButton.disabled=false;showSystemPreview(system)};
     card.addEventListener('click',chooseSystem);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();chooseSystem()}});
     appendText(card,'strong','',system.name+' · '+system.starClass);
     appendText(card,'p','',system.planets.length+' orbiting worlds · stellar luminosity '+system.luminosity+' L☉');
@@ -216,7 +236,7 @@ function closeCosmos(){
 }
 document.querySelector('#cosmos-toggle').addEventListener('click',openCosmos);
 document.querySelector('#cosmos-close').addEventListener('click',closeCosmos);
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&cosmosPanel.classList.contains('open'))closeCosmos()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&cosmosPanel.classList.contains('open'))closeCosmos();else if(event.key==='Escape'&&flightPanel.classList.contains('open'))closeSpaceFlight()});
 
 function renderJournal(){const entries=landmarkData.filter(d=>discovered.has(d.id));document.querySelector('#discovery-count').textContent=entries.length;document.querySelector('#world-events').textContent=worldEchoes;journalEntries.innerHTML=entries.length?entries.map(d=>'<article class="journal-entry"><strong>'+d.title+'</strong><p>'+d.text+'</p><small>'+d.name.toUpperCase()+'</small></article>').join(''):'<p>Your field notes will appear here as you explore. Look for the floating green signals.</p>'}
 function investigate(){if(!nearbyDiscovery)return;const data=nearbyDiscovery.data;if(discovered.has(data.id))return;discovered.add(data.id);nearbyDiscovery.found=true;try{localStorage.setItem('omniverse-earth-save-v1',JSON.stringify({version:1,found:[...discovered]}))}catch{}worldEchoes++;showToast('DISCOVERY LOGGED · '+data.name);const stage=getStoryStage(discovered.size);document.querySelector('#quest-title').textContent=stage.title;document.querySelector('#quest-objective').textContent=discovered.size===landmarkData.length?'All local signals are mapped. A new lead is forming beyond the valley.':stage.objective;document.querySelector('#quest-progress').style.width=(discovered.size/landmarkData.length*100)+'%';discoveryPrompt.classList.remove('visible');nearbyDiscovery=null;renderJournal();setTimeout(()=>showToast(data.event),1300)}
