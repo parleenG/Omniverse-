@@ -14,7 +14,7 @@ The native player pawn is a third-person character with a spring-arm follow came
 
 ### Current limitations
 
-This is a traversal foundation, not a complete character controller. A combat trace and its input mappings were removed so the current loop remains focused on exploration, scanning and discovery. The native pawn still needs a licensed skeletal mesh, locomotion animation set, climbing/swimming traversal, mobile touch HUD and in-engine validation. It has not been compiled or tested in Unreal Editor.
+This is a traversal foundation, not a complete character controller. A combat trace and its input mappings were removed so the current loop remains focused on exploration, scanning and discovery. The native pawn now has a visible engine-basic-mesh explorer mannequin with a lightweight procedural walk swing. It still needs a production skeletal rig, authored locomotion animation set, climbing/swimming traversal, mobile touch HUD and in-engine validation. It has not been compiled or tested in Unreal Editor.
 
 ## TPS environment requirements
 
