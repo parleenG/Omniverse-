@@ -1,5 +1,9 @@
 #include "World/OCUniverseDirector.h"
 
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "World/OCExplorationSaveSubsystem.h"
+
 namespace
 {
     constexpr double KmToCm = 100000.0;
@@ -8,14 +12,23 @@ namespace
 
 void UOCUniverseDirector::SetUniverseSeed(int32 NewSeed)
 {
-    if (UniverseSeed == NewSeed)
+    if (UniverseSeed != NewSeed)
     {
-        return;
+        UniverseSeed = NewSeed;
+        GeneratedSectors.Reset();
+        BodyIndex.Reset();
     }
 
-    UniverseSeed = NewSeed;
-    GeneratedSectors.Reset();
-    BodyIndex.Reset();
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (UOCExplorationSaveSubsystem* Save = GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>())
+            {
+                Save->SetActiveUniverseSeed(NewSeed);
+            }
+        }
+    }
 }
 
 TArray<FOCUniverseBody> UOCUniverseDirector::GetKnownBodies() const
