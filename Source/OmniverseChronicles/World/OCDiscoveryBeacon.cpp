@@ -70,6 +70,10 @@ void AOCDiscoveryBeacon::BeginPlay()
         const FVector End = GetActorLocation() - FVector(0.0f, 0.0f, 20000.0f);
         FHitResult Hit;
         FCollisionQueryParams Params(SCENE_QUERY_STAT(DiscoveryBeaconGrounding), false, this);
+        if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0))
+        {
+            Params.AddIgnoredActor(Player);
+        }
         if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
         {
             SetActorLocation(Hit.Location + FVector(0.0f, 0.0f, 140.0f));
