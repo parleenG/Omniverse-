@@ -4,6 +4,8 @@
 #include "Kismet/ProceduralMeshLibrary.h"
 #include "Kismet/GameplayStatics.h"
 #include "ProceduralMeshComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "GameFramework/Pawn.h"
 #include "UObject/ConstructorHelpers.h"
@@ -158,6 +160,66 @@ void AOCPlanetSurfaceStreamer::BuildChunk(const FIntPoint& Coordinate)
     }
 
     ActiveChunks.Add(Coordinate, ChunkMesh);
+
+    TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> ChunkFoliage;
+    const uint32 ChunkHash = HashCombine(GetTypeHash(Coordinate.X), GetTypeHash(Coordinate.Y));
+    FRandomStream Random(static_cast<int32>(ChunkHash ^ static_cast<uint32>(WorldSeed)));
+
+    auto ScatterMeshes = [this, &Coordinate, &Random, SafeChunkSize, OriginX, OriginY, &ChunkFoliage](
+        const TArray<TObjectPtr<UStaticMesh>>& Meshes,
+        int32 InstancesPerMesh,
+        float MinimumScale,
+        float MaximumScale,
+        float MaximumSlope,
+        bool bUseCollision)
+    {
+        for (UStaticMesh* Mesh : Meshes)
+        {
+            if (!IsValid(Mesh)) continue;
+
+            UHierarchicalInstancedStaticMeshComponent* Instances =
+                NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+            if (!IsValid(Instances)) continue;
+
+            Instances->SetStaticMesh(Mesh);
+            Instances->SetupAttachment(SceneRoot);
+            Instances->SetMobility(EComponentMobility::Movable);
+            Instances->SetCollisionEnabled(bUseCollision ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+            Instances->SetCanEverAffectNavigation(false);
+            Instances->RegisterComponent();
+
+            int32 Added = 0;
+            int32 Attempts = 0;
+            while (Added < InstancesPerMesh && Attempts < InstancesPerMesh * 6)
+            {
+                ++Attempts;
+                const float WorldX = OriginX + Random.FRandRange(0.0f, SafeChunkSize);
+                const float WorldY = OriginY + Random.FRandRange(0.0f, SafeChunkSize);
+                const float Height = SampleHeight(WorldX, WorldY);
+                const float Dx = (SampleHeight(WorldX + 100.0f, WorldY) - SampleHeight(WorldX - 100.0f, WorldY)) / 200.0f;
+                const float Dy = (SampleHeight(WorldX, WorldY + 100.0f) - SampleHeight(WorldX, WorldY - 100.0f)) / 200.0f;
+                const float Slope = FMath::RadiansToDegrees(FMath::Atan(FMath::Sqrt(Dx * Dx + Dy * Dy)));
+                if (Slope > MaximumSlope || Height > HeightAmplitude * 0.72f || Height < -HeightAmplitude * 0.5f)
+                {
+                    continue;
+                }
+
+                const float Scale = Random.FRandRange(MinimumScale, MaximumScale);
+                const FTransform InstanceTransform(
+                    FRotator(0.0f, Random.FRandRange(0.0f, 360.0f), 0.0f),
+                    FVector(WorldX, WorldY, Height),
+                    FVector(Scale));
+                Instances->AddInstance(InstanceTransform, false);
+                ++Added;
+            }
+            ChunkFoliage.Add(Instances);
+        }
+    };
+
+    ScatterMeshes(TreeMeshes, 12, 0.85f, 1.55f, 28.0f, true);
+    ScatterMeshes(RockMeshes, 18, 0.55f, 1.65f, 48.0f, true);
+    ScatterMeshes(GroundCoverMeshes, 56, 0.45f, 0.95f, 18.0f, false);
+    ActiveFoliageComponents.Add(Coordinate, MoveTemp(ChunkFoliage));
 }
 
 void AOCPlanetSurfaceStreamer::UpdateChunks()
@@ -212,6 +274,17 @@ void AOCPlanetSurfaceStreamer::UpdateChunks()
                 Found->Get()->DestroyComponent();
             }
         }
+        if (TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>* Foliage = ActiveFoliageComponents.Find(Coordinate))
+        {
+            for (TObjectPtr<UHierarchicalInstancedStaticMeshComponent>& Component : *Foliage)
+            {
+                if (IsValid(Component.Get()))
+                {
+                    Component->DestroyComponent();
+                }
+            }
+        }
+        ActiveFoliageComponents.Remove(Coordinate);
         ActiveChunks.Remove(Coordinate);
     }
 }
