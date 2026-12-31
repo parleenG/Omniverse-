@@ -24,8 +24,7 @@ export function createPlanetChunkStreamer(scene,seed,kind,collisionGrid,{isTouch
     const trunkGeo=new THREE.CylinderGeometry(.65,1,8,6),crownGeo=new THREE.ConeGeometry(5.1,13,7);
     const trunkMat=new THREE.MeshStandardMaterial({color:0x554333,roughness:1}),crownMat=new THREE.MeshStandardMaterial({color:kind==='Ice'?0x82979b:kind==='Desert'?0x85714e:0x315b3e,roughness:1});
     const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount),crowns=new THREE.InstancedMesh(crownGeo,crownMat,treeCount),dummy=new THREE.Object3D();let trees=0;
-    const sparse=kind==='Desert'||kind==='Ice'||kind==='Volcanic';
-    for(let i=0;i<treeCount*4&&trees<treeCount&&!['Desert','Ice','Volcanic'].includes(kind);i++){
+    for(let i=0;i<treeCount*4&&trees<treeCount&&!['Desert','Ice','Volcanic','Ocean'].includes(kind);i++){
       const lx=(hash(i,cx*31+cz,seed+3)-.5)*chunkSize,lz=(hash(cx*31+cz,i,seed+9)-.5)*chunkSize,wx=cx*chunkSize+lx,wz=cz*chunkSize+lz,h=planetTerrainHeight(wx,wz,seed);
       if(h>32||Math.hypot(wx,wz)<32||hash(i,seed,seed+13)<.22)continue;
       const scale=.65+hash(i,4,seed+cx*7+cz)*.75;
