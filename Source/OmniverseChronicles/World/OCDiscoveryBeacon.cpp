@@ -1,6 +1,7 @@
 #include "World/OCDiscoveryBeacon.h"
 
 #include "Characters/OCPlayerCharacter.h"
+#include "Kismet/GameplayStatics.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -13,16 +14,14 @@
 
 AOCDiscoveryBeacon::AOCDiscoveryBeacon()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.TickInterval = 0.2f;
 
     ProximitySphere = CreateDefaultSubobject<USphereComponent>(TEXT("ProximitySphere"));
     SetRootComponent(ProximitySphere);
     ProximitySphere->InitSphereRadius(300.0f);
-    ProximitySphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-    ProximitySphere->SetCollisionObjectType(ECC_WorldDynamic);
-    ProximitySphere->SetCollisionResponseToAllChannels(ECR_Ignore);
-    ProximitySphere->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
-    ProximitySphere->SetGenerateOverlapEvents(true);
+    ProximitySphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    ProximitySphere->SetGenerateOverlapEvents(false);
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> BeaconSphere(
         TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -64,8 +63,6 @@ void AOCDiscoveryBeacon::InitializeFromDiscovery(
 void AOCDiscoveryBeacon::BeginPlay()
 {
     Super::BeginPlay();
-    ProximitySphere->OnComponentBeginOverlap.AddDynamic(this, &AOCDiscoveryBeacon::HandleOverlap);
-
     if (UWorld* World = GetWorld())
     {
         const FVector Start = GetActorLocation() + FVector(0.0f, 0.0f, 12000.0f);
@@ -79,15 +76,17 @@ void AOCDiscoveryBeacon::BeginPlay()
     }
 }
 
-void AOCDiscoveryBeacon::HandleOverlap(
-    UPrimitiveComponent* OverlappedComponent,
-    AActor* OtherActor,
-    UPrimitiveComponent* OtherComp,
-    int32 OtherBodyIndex,
-    bool bFromSweep,
-    const FHitResult& SweepResult)
+void AOCDiscoveryBeacon::Tick(float DeltaSeconds)
 {
-    if (!OtherActor || !OtherActor->IsA(AOCPlayerCharacter::StaticClass()))
+    Super::Tick(DeltaSeconds);
+    TryRecordDiscovery();
+}
+
+void AOCDiscoveryBeacon::TryRecordDiscovery()
+{
+    if (bRecorded) return;
+    APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+    if (!IsValid(Player) || FVector::DistSquared2D(Player->GetActorLocation(), GetActorLocation()) > FMath::Square(360.0f))
     {
         return;
     }
@@ -98,7 +97,7 @@ void AOCDiscoveryBeacon::HandleOverlap(
         {
             if (EarthExperience->MarkDiscovered(DiscoveryId))
             {
-                ProximitySphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                bRecorded = true;
                 BeaconLabel->SetText(FText::FromString(TEXT("RECORDED")));
                 BeaconLight->SetLightColor(FLinearColor(0.35f, 1.0f, 0.52f));
                 BeaconLight->SetIntensity(650.0f);
