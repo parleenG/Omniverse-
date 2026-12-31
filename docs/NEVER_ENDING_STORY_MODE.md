@@ -85,8 +85,8 @@ Earth remains a complete, revisitable world. Later chapters expand to the Moon, 
 
 ## First playable slice acceptance
 - Third-person movement and camera remain readable in landscape.
-- Player can discover at least five distinct Earth landmarks.
-- Each discovery persists across reloads in a local save.
+- Player can discover at least nine distinct Earth landmarks.
+- Each discovery persists across reloads in a local save, and later discoveries unlock repeatable expedition leads.
 - Journal records evidence and story fragments.
 - At least one weather/time-of-day change alters the mood of a location.
 - A restored or investigated site changes its visual state or unlocks a new lead.
