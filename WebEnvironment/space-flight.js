@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadFlightSave, persistFlightSave } from './flight-save.js';
 
 const palette = { Terrestrial:0x6c9b70, Ocean:0x397fbd, Desert:0xc69b63, Ice:0xc7e3ee, Forest:0x367a51, Volcanic:0xa9573c, 'Gas Giant':0xc69b83, 'Super-Earth':0x8c8dbb };
 
@@ -39,7 +40,12 @@ export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = 
   const wingMat=new THREE.MeshStandardMaterial({color:0x526a7a,metalness:.62,roughness:.4});
   for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.BoxGeometry(8,.45,3.4),wingMat);wing.position.set(side*4.3,0,1.2);wing.rotation.z=side*.08;ship.add(wing)}
   const engineMat=new THREE.MeshBasicMaterial({color:0x66d7ed});for(const side of [-1,1]){const engine=new THREE.Mesh(new THREE.SphereGeometry(.65,10,8),engineMat);engine.position.set(side*1.5,0,6);ship.add(engine)}
-  ship.position.set(0,0,95);scene.add(ship);
+  const saveKey='omniverse-flight-v1:'+system.id;
+  const saveStorage=(()=>{try{return window.localStorage}catch{return null}})();
+  const savedFlight=loadFlightSave(saveStorage,saveKey);
+  const surveyed=new Set(savedFlight.surveyed);
+  ship.position.fromArray(savedFlight.position);scene.add(ship);
+  const persist=()=>persistFlightSave(saveStorage,saveKey,{position:ship.position.toArray(),surveyed:[...surveyed]});
   const held=new Set();const keyMap={ArrowUp:'forward',KeyW:'forward',ArrowDown:'back',KeyS:'back',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'rise',KeyE:'rise',KeyQ:'descend',ControlLeft:'descend',ShiftLeft:'boost'};
   const down=e=>{if(keyMap[e.code]){held.add(keyMap[e.code]);e.preventDefault()}};
   const up=e=>{if(keyMap[e.code])held.delete(keyMap[e.code])};
@@ -48,12 +54,12 @@ export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = 
   const touchStart=e=>{e.preventDefault();held.add(e.currentTarget.dataset.flight)};
   const touchEnd=e=>{e.preventDefault();held.delete(e.currentTarget.dataset.flight)};
   touchButtons.forEach(b=>{b.addEventListener('pointerdown',touchStart);b.addEventListener('pointerup',touchEnd);b.addEventListener('pointercancel',touchEnd);b.addEventListener('pointerleave',touchEnd)});
-  let yaw=0,pitch=0,disposed=false,frame=0,last=performance.now(),scanCooldown=0;
+  let yaw=0,pitch=0,disposed=false,frame=0,last=performance.now(),saveElapsed=0;
   const velocity=new THREE.Vector3();
   const resize=()=>{if(disposed)return;const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
   const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;observer?.observe(canvas);window.addEventListener('resize',resize);
   const nearestBody=()=>bodies.map(b=>({...b,distance:ship.position.distanceTo(b.mesh.position)})).sort((a,b)=>a.distance-b.distance)[0];
-  const scan=()=>{const nearest=nearestBody();if(!nearest)return;if(nearest.distance>nearest.radius+42){onScan('APPROACH REQUIRED · '+nearest.planet.name+' is '+Math.round(nearest.distance)+' units away');return}onScan('WORLD SURVEYED · '+nearest.planet.name+' · '+nearest.planet.kind);nearest.mesh.userData.surveyed=true};
+  const scan=()=>{const nearest=nearestBody();if(!nearest)return;if(nearest.distance>nearest.radius+42){onScan('APPROACH REQUIRED · '+nearest.planet.name+' is '+Math.round(nearest.distance)+' units away');return}if(surveyed.has(nearest.planet.id)){onScan('ALREADY MAPPED · '+nearest.planet.name);return}surveyed.add(nearest.planet.id);nearest.mesh.userData.surveyed=true;persist();onScan('WORLD SURVEYED · '+nearest.planet.name+' · '+nearest.planet.kind)};
   const landButton=document.querySelector('#flight-land');
   document.querySelector('#flight-scan').onclick=scan;
   landButton.onclick=()=>{const nearest=nearestBody();if(nearest&&nearest.distance<=nearest.radius+14)onLand(nearest.planet)};
@@ -66,9 +72,10 @@ export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = 
     ship.rotation.set(-pitch,yaw,-turn*.12);
     const t=now*.00004;for(const b of bodies){const a=t/b.speed*0.000001+b.phase+now*.000008*b.speed;b.mesh.position.set(Math.cos(a)*b.orbitRadius,Math.sin(a*.37)*b.orbitRadius*.045,Math.sin(a)*b.orbitRadius);b.mesh.rotation.y+=dt*.08}
     const cameraOffset=new THREE.Vector3(0,12,31).applyEuler(new THREE.Euler(-pitch*.55,yaw*.55,0));camera.position.copy(ship.position).add(cameraOffset);camera.lookAt(ship.position.clone().add(new THREE.Vector3(0,0,-24).applyEuler(ship.rotation)));
-    const nearest=nearestBody();const label=nearest?nearest.planet.name+' · '+nearest.planet.kind+' · '+Math.round(nearest.distance)+'u':'Deep space';document.querySelector('#flight-target').textContent=label;const canLand=nearest&&nearest.planet.hasSurface&&nearest.distance<=nearest.radius+14;landButton.disabled=!canLand;landButton.textContent=canLand?'LAND ON '+nearest.planet.name.toUpperCase():'APPROACH A SOLID WORLD';
+    saveElapsed+=dt;if(saveElapsed>=2){persist();saveElapsed=0}
+    const nearest=nearestBody();const label=(nearest?nearest.planet.name+' · '+nearest.planet.kind+' · '+Math.round(nearest.distance)+'u':'Deep space')+' · '+surveyed.size+'/'+bodies.length+' mapped';document.querySelector('#flight-target').textContent=label;const canLand=nearest&&nearest.planet.hasSurface&&nearest.distance<=nearest.radius+14;landButton.disabled=!canLand;landButton.textContent=canLand?'LAND ON '+nearest.planet.name.toUpperCase():'APPROACH A SOLID WORLD';
     renderer.render(scene,camera);
   };
   resize();frame=requestAnimationFrame(animate);
-  return ()=>{disposed=true;cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);touchButtons.forEach(b=>{b.removeEventListener('pointerdown',touchStart);b.removeEventListener('pointerup',touchEnd);b.removeEventListener('pointercancel',touchEnd);b.removeEventListener('pointerleave',touchEnd)});scene.traverse(o=>{o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()});renderer.dispose()};
+  return ()=>{persist();disposed=true;cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);touchButtons.forEach(b=>{b.removeEventListener('pointerdown',touchStart);b.removeEventListener('pointerup',touchEnd);b.removeEventListener('pointercancel',touchEnd);b.removeEventListener('pointerleave',touchEnd)});scene.traverse(o=>{o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()});renderer.dispose()};
 }
