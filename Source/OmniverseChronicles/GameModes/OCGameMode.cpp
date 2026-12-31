@@ -5,6 +5,7 @@
 #include "World/OCProceduralWorld.h"
 #include "World/OCPlanetSurfaceStreamer.h"
 #include "World/OCDiscoveryBeacon.h"
+#include "World/OCExpeditionBeaconManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "World/OCWorldEnvironment.h"
 #include "World/OCEarthExperience.h"
@@ -73,6 +74,12 @@ void AOCGameMode::BeginPlay()
                 FRotator::ZeroRotator,
                 SpawnParameters);
         }
+
+        World->SpawnActor<AOCExpeditionBeaconManager>(
+            AOCExpeditionBeaconManager::StaticClass(),
+            FVector::ZeroVector,
+            FRotator::ZeroRotator,
+            SpawnParameters);
 
         for (const FOCEarthDiscovery& Discovery : StartingDiscoveries)
         {
