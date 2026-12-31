@@ -1,5 +1,6 @@
 #include "World/OCProceduralWorld.h"
 
+#include "KismetProceduralMeshLibrary.h"
 #include "ProceduralMeshComponent.h"
 
 AOCProceduralWorld::AOCProceduralWorld()
