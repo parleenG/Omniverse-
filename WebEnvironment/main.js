@@ -5,6 +5,7 @@ import { SpatialCollisionGrid } from './world-collision.js';
 import { generateMultiverseCatalog, civilizationLabel } from './world-cosmos.js';
 import { createSystemPreview } from './space-preview.js';
 import { createSpaceFlight } from './space-flight.js';
+import { createPlanetSurface } from './planet-surface.js';
 
 const canvas=document.querySelector('#world');
 const loading=document.querySelector('#loading');
@@ -140,15 +141,29 @@ let activeUniverse=multiverseCatalog[0];
 let disposeSystemPreview=null;
 let activeCosmosSector=null;
 let disposeSpaceFlight=null;
+let disposePlanetSurface=null;
+let activeFlightSystem=null;
+const surfacePanel=document.querySelector('#surface-panel');
+function launchPlanetSurface(planet){
+  if(!activeFlightSystem)return;
+  closeSpaceFlight();
+  surfacePanel.classList.add('open');surfacePanel.setAttribute('aria-hidden','false');
+  document.querySelector('#surface-planet-name').textContent=planet.name+' · '+planet.kind;
+  const surfaceCanvas=document.querySelector('#surface-canvas');
+  if(disposePlanetSurface){disposePlanetSurface();disposePlanetSurface=null}
+  disposePlanetSurface=createPlanetSurface(surfaceCanvas,planet,{onReturn:()=>{closePlanetSurface();launchSpaceFlight(activeFlightSystem)},onDiscover:message=>showToast(message)});
+}
+function closePlanetSurface(){if(disposePlanetSurface){disposePlanetSurface();disposePlanetSurface=null}surfacePanel.classList.remove('open');surfacePanel.setAttribute('aria-hidden','true')}
 const flightPanel=document.querySelector('#spaceflight-panel');
 function launchSpaceFlight(system){
+  activeFlightSystem=system;
   if(disposeSystemPreview){disposeSystemPreview();disposeSystemPreview=null}
   closeCosmos();
   flightPanel.classList.add('open');flightPanel.setAttribute('aria-hidden','false');
   document.querySelector('#flight-system-name').textContent=system.name+' · '+system.starClass;
   const flightCanvas=document.querySelector('#spaceflight-canvas');
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
-  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message)});
+  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message),onLand:launchPlanetSurface});
 }
 function closeSpaceFlight(){
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
@@ -236,7 +251,7 @@ function closeCosmos(){
 }
 document.querySelector('#cosmos-toggle').addEventListener('click',openCosmos);
 document.querySelector('#cosmos-close').addEventListener('click',closeCosmos);
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&cosmosPanel.classList.contains('open'))closeCosmos();else if(event.key==='Escape'&&flightPanel.classList.contains('open'))closeSpaceFlight()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&cosmosPanel.classList.contains('open'))closeCosmos();else if(event.key==='Escape'&&flightPanel.classList.contains('open'))closeSpaceFlight();else if(event.key==='Escape'&&surfacePanel.classList.contains('open'))closePlanetSurface()});
 
 function renderJournal(){const entries=landmarkData.filter(d=>discovered.has(d.id));document.querySelector('#discovery-count').textContent=entries.length;document.querySelector('#world-events').textContent=worldEchoes;journalEntries.innerHTML=entries.length?entries.map(d=>'<article class="journal-entry"><strong>'+d.title+'</strong><p>'+d.text+'</p><small>'+d.name.toUpperCase()+'</small></article>').join(''):'<p>Your field notes will appear here as you explore. Look for the floating green signals.</p>'}
 function investigate(){if(!nearbyDiscovery)return;const data=nearbyDiscovery.data;if(discovered.has(data.id))return;discovered.add(data.id);nearbyDiscovery.found=true;try{localStorage.setItem('omniverse-earth-save-v1',JSON.stringify({version:1,found:[...discovered]}))}catch{}worldEchoes++;showToast('DISCOVERY LOGGED · '+data.name);const stage=getStoryStage(discovered.size);document.querySelector('#quest-title').textContent=stage.title;document.querySelector('#quest-objective').textContent=discovered.size===landmarkData.length?'All local signals are mapped. A new lead is forming beyond the valley.':stage.objective;document.querySelector('#quest-progress').style.width=(discovered.size/landmarkData.length*100)+'%';discoveryPrompt.classList.remove('visible');nearbyDiscovery=null;renderJournal();setTimeout(()=>showToast(data.event),1300)}
