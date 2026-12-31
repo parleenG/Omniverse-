@@ -129,8 +129,10 @@ for(const data of landmarkData)addObstacle(data.x,data.z,data.type==='city'?13:d
 const saved={version:1,found:[]};try{const raw=localStorage.getItem('omniverse-earth-save-v1');if(raw){const parsed=JSON.parse(raw);if(parsed&&parsed.version===1&&Array.isArray(parsed.found))saved.found=parsed.found}}catch{}
 const discovered=new Set(saved.found);for(const marker of discoveryMarkers)marker.found=discovered.has(marker.data.id);
 const journal=document.querySelector('#journal'),journalEntries=document.querySelector('#journal-entries'),discoveryPrompt=document.querySelector('#discovery-prompt'),toast=document.querySelector('#toast');let nearbyDiscovery=null,toastTimer=0;
-let worldEchoes=discovered.size;
+let offworldDiscoveries=[];try{const savedOffworld=JSON.parse(localStorage.getItem('omniverse-offworld-discoveries-v1')||'[]');if(Array.isArray(savedOffworld))offworldDiscoveries=savedOffworld.filter(item=>item&&typeof item.id==='string'&&typeof item.site==='string')}catch{}
+let worldEchoes=discovered.size+offworldDiscoveries.length;
 function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2800)}
+function recordOffworldDiscovery(entry){if(!entry||typeof entry.id!=='string'||offworldDiscoveries.some(item=>item.id===entry.id))return;offworldDiscoveries.push(entry);worldEchoes++;try{localStorage.setItem('omniverse-offworld-discoveries-v1',JSON.stringify(offworldDiscoveries))}catch{}showToast('OFF-WORLD DISCOVERY · '+entry.planet+' · '+entry.site);const total=discovered.size+offworldDiscoveries.length;document.querySelector('#quest-title').textContent='Beyond the Blue';document.querySelector('#quest-objective').textContent='Continue mapping signals across unfamiliar worlds. '+total+' discoveries now recorded.';renderJournal()}
 
 const cosmosPanel=document.querySelector('#cosmos-panel');
 const cosmosSectorList=document.querySelector('#cosmos-sector-list');
@@ -151,7 +153,7 @@ function launchPlanetSurface(planet){
   document.querySelector('#surface-planet-name').textContent=planet.name+' · '+planet.kind;
   const surfaceCanvas=document.querySelector('#surface-canvas');
   if(disposePlanetSurface){disposePlanetSurface();disposePlanetSurface=null}
-  disposePlanetSurface=createPlanetSurface(surfaceCanvas,planet,{onReturn:()=>{closePlanetSurface();launchSpaceFlight(activeFlightSystem)},onDiscover:message=>showToast(message)});
+  disposePlanetSurface=createPlanetSurface(surfaceCanvas,planet,{onReturn:()=>{closePlanetSurface();launchSpaceFlight(activeFlightSystem)},onDiscover:recordOffworldDiscovery});
 }
 function closePlanetSurface(){if(disposePlanetSurface){disposePlanetSurface();disposePlanetSurface=null}surfacePanel.classList.remove('open');surfacePanel.setAttribute('aria-hidden','true')}
 const flightPanel=document.querySelector('#spaceflight-panel');
@@ -258,7 +260,7 @@ document.querySelector('#cosmos-toggle').addEventListener('click',openCosmos);
 document.querySelector('#cosmos-close').addEventListener('click',closeCosmos);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&cosmosPanel.classList.contains('open'))closeCosmos();else if(event.key==='Escape'&&flightPanel.classList.contains('open'))closeSpaceFlight();else if(event.key==='Escape'&&surfacePanel.classList.contains('open'))closePlanetSurface()});
 
-function renderJournal(){const entries=landmarkData.filter(d=>discovered.has(d.id));document.querySelector('#discovery-count').textContent=entries.length;document.querySelector('#world-events').textContent=worldEchoes;journalEntries.innerHTML=entries.length?entries.map(d=>'<article class="journal-entry"><strong>'+d.title+'</strong><p>'+d.text+'</p><small>'+d.name.toUpperCase()+'</small></article>').join(''):'<p>Your field notes will appear here as you explore. Look for the floating green signals.</p>'}
+function renderJournal(){const entries=landmarkData.filter(d=>discovered.has(d.id));document.querySelector('#discovery-count').textContent=entries.length+offworldDiscoveries.length;document.querySelector('#world-events').textContent=worldEchoes;const earth=entries.map(d=>'<article class="journal-entry"><strong>'+d.title+'</strong><p>'+d.text+'</p><small>'+d.name.toUpperCase()+'</small></article>').join('');const offworld=offworldDiscoveries.map(d=>'<article class="journal-entry"><strong>'+d.site+'</strong><p>'+d.detail+'</p><small>'+d.planet.toUpperCase()+' · OFF-WORLD SURVEY</small></article>').join('');journalEntries.innerHTML=earth+offworld||( '<p>Your field notes will appear here as you explore. Look for the floating green signals.</p>')}
 function investigate(){if(!nearbyDiscovery)return;const data=nearbyDiscovery.data;if(discovered.has(data.id))return;discovered.add(data.id);nearbyDiscovery.found=true;try{localStorage.setItem('omniverse-earth-save-v1',JSON.stringify({version:1,found:[...discovered]}))}catch{}worldEchoes++;showToast('DISCOVERY LOGGED · '+data.name);const stage=getStoryStage(discovered.size);document.querySelector('#quest-title').textContent=stage.title;document.querySelector('#quest-objective').textContent=discovered.size===landmarkData.length?'All local signals are mapped. A new lead is forming beyond the valley.':stage.objective;document.querySelector('#quest-progress').style.width=(discovered.size/landmarkData.length*100)+'%';discoveryPrompt.classList.remove('visible');nearbyDiscovery=null;renderJournal();setTimeout(()=>showToast(data.event),1300)}
 document.querySelector('#discover-button').addEventListener('click',investigate);
 document.querySelector('#journal-toggle').addEventListener('click',()=>{renderJournal();journal.classList.toggle('open');journal.setAttribute('aria-hidden',String(!journal.classList.contains('open')))});
