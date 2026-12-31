@@ -1,9 +1,13 @@
 #include "Characters/OCPlayerCharacter.h"
 
 #include "Camera/CameraComponent.h"
-#include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/SpringArmComponent.h"
 #include "Components/InputComponent.h"
+#include "DrawDebugHelpers.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 AOCPlayerCharacter::AOCPlayerCharacter()
 {
@@ -21,18 +25,25 @@ AOCPlayerCharacter::AOCPlayerCharacter()
 
     CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
     CameraBoom->SetupAttachment(RootComponent);
-    CameraBoom->TargetArmLength = 360.0f;
+    CameraBoom->TargetArmLength = HipCameraArmLength;
+    CameraBoom->SocketOffset = HipCameraOffset;
     CameraBoom->bUsePawnControlRotation = true;
+    CameraBoom->bDoCollisionTest = true;
+    CameraBoom->ProbeSize = 12.0f;
+    CameraBoom->bEnableCameraLag = true;
+    CameraBoom->CameraLagSpeed = 12.0f;
+    CameraBoom->bEnableCameraRotationLag = true;
+    CameraBoom->CameraRotationLagSpeed = 16.0f;
 
     FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
     FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
     FollowCamera->bUsePawnControlRotation = false;
+    FollowCamera->FieldOfView = 90.0f;
 }
 
 void AOCPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
     Super::SetupPlayerInputComponent(PlayerInputComponent);
-
     check(PlayerInputComponent);
 
     PlayerInputComponent->BindAxis(TEXT("MoveForward"), this, &AOCPlayerCharacter::MoveForward);
@@ -41,6 +52,9 @@ void AOCPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &AOCPlayerCharacter::LookUp);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+    PlayerInputComponent->BindAction(TEXT("Aim"), IE_Pressed, this, &AOCPlayerCharacter::StartAim);
+    PlayerInputComponent->BindAction(TEXT("Aim"), IE_Released, this, &AOCPlayerCharacter::StopAim);
+    PlayerInputComponent->BindAction(TEXT("Fire"), IE_Pressed, this, &AOCPlayerCharacter::Fire);
 }
 
 void AOCPlayerCharacter::MoveForward(float Value)
@@ -69,4 +83,54 @@ void AOCPlayerCharacter::Turn(float Value)
 void AOCPlayerCharacter::LookUp(float Value)
 {
     AddControllerPitchInput(Value);
+}
+
+void AOCPlayerCharacter::StartAim()
+{
+    if (bIsAiming) return;
+    bIsAiming = true;
+    CameraBoom->TargetArmLength = AimCameraArmLength;
+    CameraBoom->SocketOffset = AimCameraOffset;
+    FollowCamera->SetFieldOfView(68.0f);
+    bUseControllerRotationYaw = true;
+    GetCharacterMovement()->bOrientRotationToMovement = false;
+    GetCharacterMovement()->MaxWalkSpeed = 280.0f;
+}
+
+void AOCPlayerCharacter::StopAim()
+{
+    if (!bIsAiming) return;
+    bIsAiming = false;
+    CameraBoom->TargetArmLength = HipCameraArmLength;
+    CameraBoom->SocketOffset = HipCameraOffset;
+    FollowCamera->SetFieldOfView(90.0f);
+    bUseControllerRotationYaw = false;
+    GetCharacterMovement()->bOrientRotationToMovement = true;
+    GetCharacterMovement()->MaxWalkSpeed = 420.0f;
+}
+
+void AOCPlayerCharacter::Fire()
+{
+    if (!Controller || !GetWorld()) return;
+
+    FVector ViewLocation;
+    FRotator ViewRotation;
+    Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
+
+    const FVector TraceEnd = ViewLocation + ViewRotation.Vector() * HitscanRange;
+    FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(TPSWeaponTrace), true, this);
+    QueryParams.AddIgnoredActor(this);
+
+    FHitResult Hit;
+    if (GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, TraceEnd, ECC_Visibility, QueryParams))
+    {
+        UGameplayStatics::ApplyPointDamage(
+            Hit.GetActor(),
+            HitscanDamage,
+            ViewRotation.Vector(),
+            Hit,
+            Controller,
+            this,
+            UDamageType::StaticClass());
+    }
 }
