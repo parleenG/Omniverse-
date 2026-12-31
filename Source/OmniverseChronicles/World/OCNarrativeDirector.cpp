@@ -17,16 +17,16 @@ namespace
     {
         static const TArray<FOCLeadTemplate> Templates =
         {
-            { TEXT("The Unsent Letters"), TEXT("Reconstruct a route from weatherproof message capsules and preserve the stories they connect."), TEXT("Coastal") },
-            { TEXT("A River Changes Its Name"), TEXT("Compare old watercourse records with the living river and document how its route has changed."), TEXT("Wetland") },
-            { TEXT("The Night Garden"), TEXT("Observe a rare bloom after dusk and record how local pollinators move between habitats."), TEXT("Forest") },
-            { TEXT("The Clock Without Hands"), TEXT("Study a public sundial whose moving shadow reveals an overlooked observatory alignment."), TEXT("Urban") },
-            { TEXT("Footprints in the Snow"), TEXT("Follow a seasonal migration route and document the natural corridor connecting distant valleys."), TEXT("Alpine") },
-            { TEXT("The Borrowed Constellation"), TEXT("Compare sky observations from separated locations to trace an unusual repeating signal."), TEXT("Alpine") },
-            { TEXT("A Place for the Rain"), TEXT("Map an old rain-capture network and identify how its water can support a recovering landscape."), TEXT("Desert") },
-            { TEXT("The Last Recorded Song"), TEXT("Use safe acoustic observations across a canyon to locate a forgotten community archive."), TEXT("Mountain") },
-            { TEXT("The Living Archive"), TEXT("Connect a newly discovered surface signal to older records without assuming a single explanation."), TEXT("Any") },
-            { TEXT("The Far Shore"), TEXT("Survey a newly charted coastline and record the ecological patterns that link its coves."), TEXT("Ocean") }
+            { TEXT("The Unsent Letters"), TEXT("Reconstruct a route from weatherproof message capsules and preserve the stories they connect."), FName(TEXT("Coastal")) },
+            { TEXT("A River Changes Its Name"), TEXT("Compare old watercourse records with the living river and document how its route has changed."), FName(TEXT("Wetland")) },
+            { TEXT("The Night Garden"), TEXT("Observe a rare bloom after dusk and record how local pollinators move between habitats."), FName(TEXT("Forest")) },
+            { TEXT("The Clock Without Hands"), TEXT("Study a public sundial whose moving shadow reveals an overlooked observatory alignment."), FName(TEXT("Urban")) },
+            { TEXT("Footprints in the Snow"), TEXT("Follow a seasonal migration route and document the natural corridor connecting distant valleys."), FName(TEXT("Alpine")) },
+            { TEXT("The Borrowed Constellation"), TEXT("Compare sky observations from separated locations to trace an unusual repeating signal."), FName(TEXT("Alpine")) },
+            { TEXT("A Place for the Rain"), TEXT("Map an old rain-capture network and identify how its water can support a recovering landscape."), FName(TEXT("Desert")) },
+            { TEXT("The Last Recorded Song"), TEXT("Use safe acoustic observations across a canyon to locate a forgotten community archive."), FName(TEXT("Mountain")) },
+            { TEXT("The Living Archive"), TEXT("Connect a newly discovered surface signal to older records without assuming a single explanation."), FName(TEXT("Any")) },
+            { TEXT("The Far Shore"), TEXT("Survey a newly charted coastline and record the ecological patterns that link its coves."), FName(TEXT("Ocean")) }
         };
         return Templates;
     }
@@ -57,14 +57,25 @@ TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateLeadBatch(
     const uint32 RegionHash = HashCombine(
         GetTypeHash(RegionCoordinate.X),
         GetTypeHash(RegionCoordinate.Y));
-    const int32 Seed = static_cast<int32>(
-        RegionHash ^ static_cast<uint32>(UniverseSeed) ^ static_cast<uint32>(SafeBatch * 7919));
+    const uint32 BatchHash = static_cast<uint32>(SafeBatch) * 7919u;
+    const int32 Seed = static_cast<int32>(RegionHash ^ static_cast<uint32>(UniverseSeed) ^ BatchHash);
     FRandomStream Random(Seed);
+    TArray<int32> TemplateOrder;
+    for (int32 TemplateIndex = 0; TemplateIndex < Templates.Num(); ++TemplateIndex)
+    {
+        TemplateOrder.Add(TemplateIndex);
+    }
+    for (int32 Index = 0; Index < TemplateOrder.Num(); ++Index)
+    {
+        const int32 SwapIndex = Random.RandRange(Index, TemplateOrder.Num() - 1);
+        TemplateOrder.Swap(Index, SwapIndex);
+    }
+    const int32 SequenceBase = FMath::Min(SafeBatch, (MAX_int32 - 7) / 8) * 8;
 
     Result.Reserve(SafeCount);
     for (int32 Index = 0; Index < SafeCount; ++Index)
     {
-        const int32 TemplateIndex = (Random.RandRange(0, Templates.Num() - 1) + Index * 3) % Templates.Num();
+        const int32 TemplateIndex = TemplateOrder[Index];
         const FOCLeadTemplate& Template = Templates[TemplateIndex];
 
         FOCExpeditionLead Lead;
@@ -76,7 +87,7 @@ TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateLeadBatch(
         Lead.Biome = Template.Biome;
         Lead.RegionCoordinate = RegionCoordinate;
         Lead.ProceduralSeed = Random.RandRange(1, MAX_int32);
-        Lead.SequenceNumber = SafeBatch * 8 + Index;
+        Lead.SequenceNumber = SequenceBase + Index;
         Lead.LocalPosition = FVector(
             Random.FRandRange(-12500000.0f, 12500000.0f),
             Random.FRandRange(-12500000.0f, 12500000.0f),
