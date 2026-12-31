@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { landmarkData, getStoryStage } from './world-data.js';
 import { SpatialCollisionGrid } from './world-collision.js';
-import { generateUniverseNeighborhood, civilizationLabel } from './world-cosmos.js';
+import { generateMultiverseCatalog, civilizationLabel } from './world-cosmos.js';
 
 const canvas=document.querySelector('#world');
 const loading=document.querySelector('#loading');
@@ -131,8 +131,10 @@ function showToast(message){toast.textContent=message;toast.classList.add('show'
 
 const cosmosPanel=document.querySelector('#cosmos-panel');
 const cosmosSectorList=document.querySelector('#cosmos-sector-list');
+const cosmosUniverseList=document.querySelector('#cosmos-universe-list');
 const cosmosDetail=document.querySelector('#cosmos-detail');
-const cosmosSectors=generateUniverseNeighborhood({seed:1847,x:0,y:0,z:0},1);
+const multiverseCatalog=generateMultiverseCatalog({seed:1847,radius:1},7);
+let activeUniverse=multiverseCatalog[0];
 let activeCosmosSector=null;
 function appendText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;parent.appendChild(el);return el}
 function renderCosmosSector(sector,button){
@@ -158,7 +160,39 @@ function renderCosmosSector(sector,button){
     for(const anomaly of sector.anomalies)appendText(tags,'span','',anomaly.type+(anomaly.stability===undefined?'':' · stability '+Math.round(anomaly.stability*100)+'%'));
   }
 }
-function openCosmos(){cosmosPanel.classList.add('open');cosmosPanel.setAttribute('aria-hidden','false');if(!cosmosSectorList.childElementCount){for(const sector of cosmosSectors){const button=appendText(cosmosSectorList,'button','cosmos-sector','');button.type='button';appendText(button,'strong','',sector.name);appendText(button,'small','',sector.type+' · '+sector.systems.length+' systems');button.addEventListener('click',()=>renderCosmosSector(sector,button))}const first=cosmosSectorList.querySelector('button');if(first)first.click()}}
+function selectUniverse(universe,button){
+  activeUniverse=universe;
+  cosmosUniverseList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el===button));
+  cosmosSectorList.replaceChildren();
+  cosmosDetail.replaceChildren();
+  appendText(cosmosDetail,'span','eyebrow','UNIVERSE PROFILE');
+  appendText(cosmosDetail,'h3','',universe.name);
+  appendText(cosmosDetail,'p','',universe.laws);
+  const profile=appendText(cosmosDetail,'div','cosmos-tags','');
+  appendText(profile,'span','','Gravity · '+universe.gravity);
+  appendText(profile,'span','','Spacetime · '+universe.spacetime);
+  for(const galaxy of universe.galaxies){
+    const sectorButton=appendText(cosmosSectorList,'button','cosmos-sector','');
+    sectorButton.type='button';
+    appendText(sectorButton,'strong','',galaxy.name);
+    appendText(sectorButton,'small','',galaxy.type+' · '+galaxy.systems.length+' systems');
+    sectorButton.addEventListener('click',()=>renderCosmosSector(galaxy,sectorButton));
+  }
+  const first=cosmosSectorList.querySelector('button');if(first)first.click();
+}
+function openCosmos(){
+  cosmosPanel.classList.add('open');cosmosPanel.setAttribute('aria-hidden','false');
+  if(!cosmosUniverseList.childElementCount){
+    for(const universe of multiverseCatalog){
+      const button=appendText(cosmosUniverseList,'button','cosmos-sector','');
+      button.type='button';
+      appendText(button,'strong','',universe.name);
+      appendText(button,'small','',universe.galaxies.length+' galaxies · seed '+universe.seed);
+      button.addEventListener('click',()=>selectUniverse(universe,button));
+    }
+    const first=cosmosUniverseList.querySelector('button');if(first)first.click();
+  }
+}
 function closeCosmos(){cosmosPanel.classList.remove('open');cosmosPanel.setAttribute('aria-hidden','true')}
 document.querySelector('#cosmos-toggle').addEventListener('click',openCosmos);
 document.querySelector('#cosmos-close').addEventListener('click',closeCosmos);
