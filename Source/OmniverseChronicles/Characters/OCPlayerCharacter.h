@@ -39,13 +39,13 @@ private:
     float HipCameraArmLength = 360.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "TPS|Camera", meta = (ClampMin = "100.0"))
-    float AimCameraArmLength = 220.0f;
+    float FocusCameraArmLength = 220.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "TPS|Camera")
     FVector HipCameraOffset = FVector(0.0f, 65.0f, 70.0f);
 
     UPROPERTY(EditDefaultsOnly, Category = "TPS|Camera")
-    FVector AimCameraOffset = FVector(0.0f, 78.0f, 62.0f);
+    FVector FocusCameraOffset = FVector(0.0f, 78.0f, 62.0f);
 
     bool bIsFocusing = false;
     float SaveElapsed = 0.0f;
