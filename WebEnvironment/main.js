@@ -232,7 +232,7 @@ function appendGalaxyButton(universe,galaxy){
 function selectUniverse(universe,button){
   activeUniverse=universe;activeCosmosSector=null;try{localStorage.setItem('omniverse-active-universe-v1',universe.id)}catch{}
   const knownSectors=new Set(universe.galaxies.map(galaxy=>galaxy.id));
-  for(const coordinate of savedChartedSectors[universe.id]||[]){const galaxy=generateUniverseSector({seed:universe.seed,x:coordinate.x,y:coordinate.y,z:coordinate.z});if(!knownSectors.has(galaxy.id)){knownSectors.add(galaxy.id);universe.galaxies.push(galaxy)}}
+  for(const coordinate of savedChartedSectors[universe.id]||[]){const galaxy=generateUniverseSector({seed:universe.seed,x:coordinate.x,y:coordinate.y,z:coordinate.z,rules:universe.rules});if(!knownSectors.has(galaxy.id)){knownSectors.add(galaxy.id);universe.galaxies.push(galaxy)}}
   const universeCountLabel=button?.querySelector('small');if(universeCountLabel)universeCountLabel.textContent=universe.galaxies.length+' charted galaxy sectors · seed '+universe.seed;
   cosmosUniverseList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el===button));
   cosmosSectorList.replaceChildren();
@@ -252,7 +252,7 @@ function selectUniverse(universe,button){
     const known=new Set(universe.galaxies.map(galaxy=>galaxy.id));let added=0;const newCoordinates=[];
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
       if(dx===0&&dy===0&&dz===0)continue;
-      const galaxy=generateUniverseSector({seed:universe.seed,x:center.x+dx,y:center.y+dy,z:center.z+dz});
+      const galaxy=generateUniverseSector({seed:universe.seed,x:center.x+dx,y:center.y+dy,z:center.z+dz,rules:universe.rules});
       if(known.has(galaxy.id))continue;
       known.add(galaxy.id);universe.galaxies.push(galaxy);appendGalaxyButton(universe,galaxy);newCoordinates.push({x:galaxy.sector.x,y:galaxy.sector.y,z:galaxy.sector.z});added++;
     }
