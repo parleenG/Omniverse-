@@ -118,6 +118,21 @@ TArray<FString> UOCExplorationSaveSubsystem::GetCompletedLeadIds() const
     return IsValid(CurrentSave) ? CurrentSave->CompletedLeadIds : TArray<FString>();
 }
 
+int32 UOCExplorationSaveSubsystem::GetLeadBatchIndex(const FString& RegionId) const
+{
+    if (!IsValid(CurrentSave)) return 0;
+    const int32* Found = CurrentSave->LeadBatchIndices.Find(RegionId);
+    return Found ? FMath::Max(*Found, 0) : 0;
+}
+
+void UOCExplorationSaveSubsystem::AdvanceLeadBatch(const FString& RegionId)
+{
+    if (!IsValid(CurrentSave) || RegionId.TrimStartAndEnd().IsEmpty()) return;
+    int32& BatchIndex = CurrentSave->LeadBatchIndices.FindOrAdd(RegionId);
+    if (BatchIndex < MAX_int32) ++BatchIndex;
+    SaveNow();
+}
+
 void UOCExplorationSaveSubsystem::SetActiveUniverseSeed(int32 NewSeed)
 {
     if (!IsValid(CurrentSave) || CurrentSave->ActiveUniverseSeed == NewSeed)
