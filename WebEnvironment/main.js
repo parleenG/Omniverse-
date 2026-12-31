@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { landmarkData, getStoryStage } from './world-data.js';
 import { SpatialCollisionGrid } from './world-collision.js';
-import { generateMultiverseCatalog, civilizationLabel } from './world-cosmos.js';
+import { generateMultiverseCatalog, generateUniverseSector, civilizationLabel } from './world-cosmos.js';
 import { createSystemPreview } from './space-preview.js';
 import { createSpaceFlight } from './space-flight.js';
 import { createPlanetSurface } from './planet-surface.js';
@@ -216,8 +216,16 @@ function renderCosmosSector(sector,button){
     for(const anomaly of sector.anomalies)appendText(tags,'span','',anomaly.type+(anomaly.stability===undefined?'':' · stability '+Math.round(anomaly.stability*100)+'%'));
   }
 }
+function appendGalaxyButton(universe,galaxy){
+  const sectorButton=appendText(cosmosSectorList,'button','cosmos-sector','');
+  sectorButton.type='button';
+  appendText(sectorButton,'strong','',galaxy.name);
+  appendText(sectorButton,'small','',galaxy.type+' · '+galaxy.systems.length+' systems · '+galaxy.sector.x+','+galaxy.sector.y+','+galaxy.sector.z);
+  sectorButton.addEventListener('click',()=>renderCosmosSector(galaxy,sectorButton));
+  return sectorButton;
+}
 function selectUniverse(universe,button){
-  activeUniverse=universe;
+  activeUniverse=universe;activeCosmosSector=null;
   cosmosUniverseList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el===button));
   cosmosSectorList.replaceChildren();
   cosmosDetail.replaceChildren();
@@ -227,14 +235,24 @@ function selectUniverse(universe,button){
   const profile=appendText(cosmosDetail,'div','cosmos-tags','');
   appendText(profile,'span','','Gravity · '+universe.gravity);
   appendText(profile,'span','','Spacetime · '+universe.spacetime);
-  for(const galaxy of universe.galaxies){
-    const sectorButton=appendText(cosmosSectorList,'button','cosmos-sector','');
-    sectorButton.type='button';
-    appendText(sectorButton,'strong','',galaxy.name);
-    appendText(sectorButton,'small','',galaxy.type+' · '+galaxy.systems.length+' systems');
-    sectorButton.addEventListener('click',()=>renderCosmosSector(galaxy,sectorButton));
-  }
-  const first=cosmosSectorList.querySelector('button');if(first)first.click();
+  const chartButton=appendText(cosmosSectorList,'button','cosmos-sector chart-nearby','');
+  chartButton.type='button';
+  appendText(chartButton,'strong','','CHART NEARBY SECTORS');
+  appendText(chartButton,'small','','Generate the 26 adjacent galaxy sectors around the selected sector');
+  chartButton.addEventListener('click',()=>{
+    const center=activeCosmosSector?.sector||{x:0,y:0,z:0};
+    const known=new Set(universe.galaxies.map(galaxy=>galaxy.id));let added=0;
+    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
+      if(dx===0&&dy===0&&dz===0)continue;
+      const galaxy=generateUniverseSector({seed:universe.seed,x:center.x+dx,y:center.y+dy,z:center.z+dz});
+      if(known.has(galaxy.id))continue;
+      known.add(galaxy.id);universe.galaxies.push(galaxy);appendGalaxyButton(universe,galaxy);added++;
+    }
+    const countLabel=button?.querySelector('small');if(countLabel)countLabel.textContent=universe.galaxies.length+' charted galaxy sectors · seed '+universe.seed;
+    showToast(added?'CHART UPDATED · '+added+' NEW GALAXY SECTORS':'NEARBY SECTORS ALREADY CHARTED');
+  });
+  for(const galaxy of universe.galaxies)appendGalaxyButton(universe,galaxy);
+  const first=cosmosSectorList.querySelector('.cosmos-sector:not(.chart-nearby)');if(first)first.click();
 }
 function openCosmos(){
   cosmosPanel.classList.add('open');cosmosPanel.setAttribute('aria-hidden','false');
