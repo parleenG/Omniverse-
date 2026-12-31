@@ -6,6 +6,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UStaticMeshComponent;
 
 UCLASS()
 class OMNIVERSECHRONICLES_API AOCPlayerCharacter : public ACharacter
@@ -34,6 +35,30 @@ private:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UCameraComponent> FollowCamera;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Explorer", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> ExplorerTorso;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Explorer", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> ExplorerHelmet;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Explorer", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> ExplorerVisor;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Explorer", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> ExplorerPack;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Explorer", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> LeftArm;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Explorer", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> RightArm;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Explorer", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> LeftLeg;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Explorer", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UStaticMeshComponent> RightLeg;
 
     UPROPERTY(EditDefaultsOnly, Category = "TPS|Camera", meta = (ClampMin = "100.0"))
     float HipCameraArmLength = 360.0f;
