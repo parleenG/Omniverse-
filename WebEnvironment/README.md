@@ -31,7 +31,7 @@ npm run test:web
 ## Space and planetary exploration
 - Sixteen deterministic fictional universes, each with a 3×3×3 neighbourhood of galaxy sectors in the initial catalogue.
 - Each sector contains generated star systems, planetary bodies, fictional civilization tiers and optional spacetime anomalies.
-- Cosmos Atlas displays system catalogues and animated 3D system previews; chart adjacent sectors repeatedly to extend the galaxy map on demand, then jump between charted systems across the active universe.
+- Cosmos Atlas displays system catalogues and animated 3D system previews, including visualized wormhole and black-hole anomalies; chart adjacent sectors repeatedly to extend the galaxy map on demand, then jump between charted systems across the active universe.
 - Survey craft flight is a playable non-combat navigation mode with steering, altitude control, boost, target range and proximity-gated scans.
 - Solid planets transition into a third-person surface scene with deterministic terrain chunks streamed around the explorer, biome tinting, instanced vegetation/rocks and endlessly streamed, sector-specific investigation signals.
 - Surface survey records persist locally by planet ID; new survey sites stream in as the explorer crosses terrain chunks and feed the cross-world discovery ledger in the Field Journal.
