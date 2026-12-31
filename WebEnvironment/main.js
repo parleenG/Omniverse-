@@ -141,7 +141,8 @@ const cosmosDetail=document.querySelector('#cosmos-detail');
 const multiverseCatalog=generateMultiverseCatalog({seed:1847,radius:1},7);
 let savedChartedSectors={};try{const parsed=JSON.parse(localStorage.getItem('omniverse-charted-sectors-v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){for(const [universeId,coordinates] of Object.entries(parsed)){if(Array.isArray(coordinates))savedChartedSectors[universeId]=coordinates.filter(c=>c&&Number.isInteger(c.x)&&Number.isInteger(c.y)&&Number.isInteger(c.z)&&Math.abs(c.x)<=100000&&Math.abs(c.y)<=100000&&Math.abs(c.z)<=100000).slice(-250)}}}catch{}
 function persistChartedSector(universeId,coordinate){const list=savedChartedSectors[universeId]||[];if(list.some(c=>c.x===coordinate.x&&c.y===coordinate.y&&c.z===coordinate.z))return;list.push(coordinate);savedChartedSectors[universeId]=list.slice(-250);try{localStorage.setItem('omniverse-charted-sectors-v1',JSON.stringify(savedChartedSectors))}catch{}}
-let activeUniverse=multiverseCatalog[0];
+let savedUniverseId='',savedActiveSectors={};try{savedUniverseId=localStorage.getItem('omniverse-active-universe-v1')||'';const parsed=JSON.parse(localStorage.getItem('omniverse-active-sectors-v1')||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))savedActiveSectors=Object.fromEntries(Object.entries(parsed).filter(([,value])=>typeof value==='string'))}catch{}
+let activeUniverse=multiverseCatalog.find(universe=>universe.id===savedUniverseId)||multiverseCatalog[0];
 let disposeSystemPreview=null;
 let activeCosmosSector=null;
 let disposeSpaceFlight=null;
@@ -181,6 +182,7 @@ function closeSpaceFlight(){
 }
 function appendText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;parent.appendChild(el);return el}
 function renderCosmosSector(sector,button){
+  try{savedActiveSectors[activeUniverse.id]=sector.id;localStorage.setItem('omniverse-active-sectors-v1',JSON.stringify(savedActiveSectors))}catch{}
   cosmosSectorList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el===button));
   activeCosmosSector=sector;
   if(disposeSystemPreview){disposeSystemPreview();disposeSystemPreview=null}
@@ -228,7 +230,7 @@ function appendGalaxyButton(universe,galaxy){
   return sectorButton;
 }
 function selectUniverse(universe,button){
-  activeUniverse=universe;activeCosmosSector=null;
+  activeUniverse=universe;activeCosmosSector=null;try{localStorage.setItem('omniverse-active-universe-v1',universe.id)}catch{}
   const knownSectors=new Set(universe.galaxies.map(galaxy=>galaxy.id));
   for(const coordinate of savedChartedSectors[universe.id]||[]){const galaxy=generateUniverseSector({seed:universe.seed,x:coordinate.x,y:coordinate.y,z:coordinate.z});if(!knownSectors.has(galaxy.id)){knownSectors.add(galaxy.id);universe.galaxies.push(galaxy)}}
   const universeCountLabel=button?.querySelector('small');if(universeCountLabel)universeCountLabel.textContent=universe.galaxies.length+' charted galaxy sectors · seed '+universe.seed;
@@ -258,7 +260,7 @@ function selectUniverse(universe,button){
     showToast(added?'CHART UPDATED · '+added+' NEW GALAXY SECTORS':'NEARBY SECTORS ALREADY CHARTED');
   });
   for(const galaxy of universe.galaxies)appendGalaxyButton(universe,galaxy);
-  const first=cosmosSectorList.querySelector('.cosmos-sector:not(.chart-nearby)');if(first)first.click();
+  const savedSectorId=savedActiveSectors[universe.id];const sectorButtons=[...cosmosSectorList.querySelectorAll('.cosmos-sector:not(.chart-nearby)')];const first=sectorButtons.find(el=>el.dataset.galaxyId===savedSectorId)||sectorButtons[0];if(first)first.click();
 }
 function openCosmos(){
   cosmosPanel.classList.add('open');cosmosPanel.setAttribute('aria-hidden','false');
@@ -270,7 +272,7 @@ function openCosmos(){
       appendText(button,'small','',universe.galaxies.length+' galaxies · seed '+universe.seed);
       button.addEventListener('click',()=>selectUniverse(universe,button));
     }
-    const first=cosmosUniverseList.querySelector('button');if(first)first.click();
+    const universeButtons=[...cosmosUniverseList.querySelectorAll('button')];const first=universeButtons.find(el=>el.dataset.universeId===activeUniverse.id)||universeButtons[0];if(first)first.click();
   } else {
     const activeSectorButton=cosmosSectorList.querySelector('.cosmos-sector.active');
     if(activeSectorButton)activeSectorButton.click();
