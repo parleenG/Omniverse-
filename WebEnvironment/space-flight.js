@@ -3,7 +3,7 @@ import { loadFlightSave, persistFlightSave } from './flight-save.js';
 
 const palette = { Terrestrial:0x6c9b70, Ocean:0x397fbd, Desert:0xc69b63, Ice:0xc7e3ee, Forest:0x367a51, Volcanic:0xa9573c, 'Gas Giant':0xc69b83, 'Super-Earth':0x8c8dbb };
 
-export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = () => {}, onLand = () => {} } = {}) {
+export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = () => {}, onLand = () => {}, onTravel = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
   renderer.setSize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, false);
@@ -64,6 +64,9 @@ export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = 
   document.querySelector('#flight-scan').onclick=scan;
   landButton.onclick=()=>{const nearest=nearestBody();if(nearest&&nearest.distance<=nearest.radius+14)onLand(nearest.planet)};
   document.querySelector('#flight-exit').onclick=onExit;
+  const destination=document.querySelector('#flight-destination'),jumpButton=document.querySelector('#flight-jump');
+  const jump=()=>{const targetId=destination.value;if(!targetId)return;const target=(window.__ocFlightSystems||[]).find(candidate=>candidate.id===targetId);if(target)onTravel(target)};
+  jumpButton.onclick=jump;
   const animate=now=>{if(disposed)return;frame=requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
     const forward=(held.has('forward')?1:0)-(held.has('back')?1:0),turn=(held.has('right')?1:0)-(held.has('left')?1:0),vertical=(held.has('rise')?1:0)-(held.has('descend')?1:0);
     const speed=held.has('boost')?125:48;yaw+=turn*1.15*dt;pitch=THREE.MathUtils.clamp(pitch+vertical*.32*dt,-.65,.65);
@@ -77,5 +80,5 @@ export function createSpaceFlight(canvas, system, { onExit = () => {}, onScan = 
     renderer.render(scene,camera);
   };
   resize();frame=requestAnimationFrame(animate);
-  return ()=>{persist();disposed=true;cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);touchButtons.forEach(b=>{b.removeEventListener('pointerdown',touchStart);b.removeEventListener('pointerup',touchEnd);b.removeEventListener('pointercancel',touchEnd);b.removeEventListener('pointerleave',touchEnd)});scene.traverse(o=>{o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()});renderer.dispose()};
+  return ()=>{persist();disposed=true;cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);jumpButton.onclick=null;touchButtons.forEach(b=>{b.removeEventListener('pointerdown',touchStart);b.removeEventListener('pointerup',touchEnd);b.removeEventListener('pointercancel',touchEnd);b.removeEventListener('pointerleave',touchEnd)});scene.traverse(o=>{o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()});renderer.dispose()};
 }
