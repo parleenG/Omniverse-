@@ -49,7 +49,7 @@ void AOCPlayerCharacter::BeginPlay()
         if (UOCExplorationSaveSubsystem* Save = GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>())
         {
             FTransform SavedTransform;
-            if (Save->TryGetSavedPlayerTransform(SavedTransform))
+            if (Save->TryGetSavedPlayerTransform(SavedTransform) && SavedTransform.IsValid())
             {
                 SetActorTransform(SavedTransform, false, nullptr, ETeleportType::TeleportPhysics);
             }
