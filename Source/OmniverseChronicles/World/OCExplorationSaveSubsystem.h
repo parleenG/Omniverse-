@@ -34,6 +34,15 @@ public:
     UFUNCTION(BlueprintCallable, Category="Save|Journal")
     void AddJournalEntry(const FString& Entry);
 
+    UFUNCTION(BlueprintPure, Category="Save|Journal")
+    TArray<FString> GetJournalEntries() const;
+
+    UFUNCTION(BlueprintPure, Category="Save|Exploration")
+    TArray<FString> GetDiscoveredIds() const;
+
+    UFUNCTION(BlueprintPure, Category="Save|Story")
+    TArray<FString> GetCompletedLeadIds() const;
+
     UFUNCTION(BlueprintCallable, Category="Save|Universe")
     void SetActiveUniverseSeed(int32 NewSeed);
 
