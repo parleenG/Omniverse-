@@ -103,6 +103,21 @@ void UOCExplorationSaveSubsystem::AddJournalEntry(const FString& Entry)
     SaveNow();
 }
 
+TArray<FString> UOCExplorationSaveSubsystem::GetJournalEntries() const
+{
+    return IsValid(CurrentSave) ? CurrentSave->JournalEntries : TArray<FString>();
+}
+
+TArray<FString> UOCExplorationSaveSubsystem::GetDiscoveredIds() const
+{
+    return IsValid(CurrentSave) ? CurrentSave->DiscoveredIds : TArray<FString>();
+}
+
+TArray<FString> UOCExplorationSaveSubsystem::GetCompletedLeadIds() const
+{
+    return IsValid(CurrentSave) ? CurrentSave->CompletedLeadIds : TArray<FString>();
+}
+
 void UOCExplorationSaveSubsystem::SetActiveUniverseSeed(int32 NewSeed)
 {
     if (!IsValid(CurrentSave) || CurrentSave->ActiveUniverseSeed == NewSeed)
