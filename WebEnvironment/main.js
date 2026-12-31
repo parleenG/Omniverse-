@@ -74,15 +74,32 @@ const treeGroup=new THREE.Group();scene.add(treeGroup);
 const trunkGeo=new THREE.CylinderGeometry(.7,1.25,12,7);const crownGeo=new THREE.IcosahedronGeometry(6.8,1);
 const trunkMat=new THREE.MeshStandardMaterial({color:0x554333,roughness:1});
 const crownMats=[0x294c37,0x345b3c,0x456846].map(color=>new THREE.MeshStandardMaterial({color,roughness:.92}));
+
+// Deterministic broad-phase collision grid keeps the explorer inside the authored environment.
+const obstacleCellSize=48,obstacleGrid=new Map();
+function addObstacle(x,z,radius){
+  const key=Math.floor(x/obstacleCellSize)+','+Math.floor(z/obstacleCellSize);
+  let bucket=obstacleGrid.get(key);if(!bucket){bucket=[];obstacleGrid.set(key,bucket)}
+  bucket.push({x,z,radius});
+}
+function blockedAt(x,z){
+  const gx=Math.floor(x/obstacleCellSize),gz=Math.floor(z/obstacleCellSize);
+  for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){
+    const bucket=obstacleGrid.get((gx+ox)+','+(gz+oz));if(!bucket)continue;
+    for(const o of bucket){const dx=x-o.x,dz=z-o.z,min=o.radius+2.1;if(dx*dx+dz*dz<min*min)return true}
+  }
+  return false;
+}
+
 const treeCount=isTouch?700:1600;
 const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount);const crowns=crownMats.map(m=>new THREE.InstancedMesh(crownGeo,m,treeCount));trunks.castShadow=!isTouch;trunks.receiveShadow=true;crowns.forEach(c=>{c.castShadow=!isTouch;c.receiveShadow=true});
 const dummy=new THREE.Object3D();let placed=0,attempt=0;const crownCounts=[0,0,0];
-while(placed<treeCount&&attempt<treeCount*8){attempt++;const x=(hash(attempt,seed)-.5)*WORLD,z=(hash(seed,attempt)-.5)*WORLD;const h=heightAt(x,z),d=Math.abs(z-riverZ(x));const slope=Math.abs(heightAt(x+4,z)-heightAt(x-4,z));if(h< -5||h>83||d<35||slope>13||hash(x|0,z|0)<.23)continue;const scale=.72+hash(attempt*3,seed)*.75;const y=h;dummy.position.set(x,y+6*scale,z);dummy.rotation.set(0,hash(attempt,3)*Math.PI*2,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(placed,dummy.matrix);dummy.position.y=y+13*scale;dummy.scale.set(1.1*scale,1.25*scale,1.1*scale);dummy.updateMatrix();const crownIndex=Math.floor(hash(attempt,77)*3);crowns[crownIndex].setMatrixAt(crownCounts[crownIndex]++,dummy.matrix);placed++}
+while(placed<treeCount&&attempt<treeCount*8){attempt++;const x=(hash(attempt,seed)-.5)*WORLD,z=(hash(seed,attempt)-.5)*WORLD;const h=heightAt(x,z),d=Math.abs(z-riverZ(x));const slope=Math.abs(heightAt(x+4,z)-heightAt(x-4,z));if(h< -5||h>83||d<35||slope>13||hash(x|0,z|0)<.23)continue;const scale=.72+hash(attempt*3,seed)*.75;const y=h;dummy.position.set(x,y+6*scale,z);dummy.rotation.set(0,hash(attempt,3)*Math.PI*2,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(placed,dummy.matrix);dummy.position.y=y+13*scale;dummy.scale.set(1.1*scale,1.25*scale,1.1*scale);dummy.updateMatrix();const crownIndex=Math.floor(hash(attempt,77)*3);crowns[crownIndex].setMatrixAt(crownCounts[crownIndex]++,dummy.matrix);addObstacle(x,z,3.6*scale);placed++}
 trunks.count=placed;crowns.forEach((c,i)=>c.count=crownCounts[i]);treeGroup.add(trunks,...crowns);
 
 // Ground cover and rocks are low-cost instanced meshes, density deliberately scales down on touch devices.
 const rockGeo=new THREE.DodecahedronGeometry(1,1),rockMat=new THREE.MeshStandardMaterial({color:0x77776f,roughness:1});const rocks=new THREE.InstancedMesh(rockGeo,rockMat,isTouch?450:1000);let rockN=0;
-for(let i=0;i<rocks.count;i++){const x=(hash(i,33)-.5)*WORLD,z=(hash(33,i)-.5)*WORLD,h=heightAt(x,z);if(Math.abs(z-riverZ(x))<24)continue;dummy.position.set(x,h+.7,z);dummy.rotation.set(hash(i,2),hash(i,5)*6,hash(i,7));const s=.8+hash(i,9)*3;dummy.scale.set(s*.9,s*.55,s);dummy.updateMatrix();rocks.setMatrixAt(rockN++,dummy.matrix)}rocks.count=rockN;scene.add(rocks);
+for(let i=0;i<rocks.count;i++){const x=(hash(i,33)-.5)*WORLD,z=(hash(33,i)-.5)*WORLD,h=heightAt(x,z);if(Math.abs(z-riverZ(x))<24)continue;dummy.position.set(x,h+.7,z);dummy.rotation.set(hash(i,2),hash(i,5)*6,hash(i,7));const s=.8+hash(i,9)*3;dummy.scale.set(s*.9,s*.55,s);dummy.updateMatrix();rocks.setMatrixAt(rockN++,dummy.matrix);addObstacle(x,z,Math.max(2,s*.72))}rocks.count=rockN;scene.add(rocks);
 // Layered low-poly ground cover adds near-field scale without per-blade draw calls.
 const grassGeo=new THREE.ConeGeometry(.42,2.8,3);grassGeo.translate(0,1.4,0);
 const grassMats=[0x536b3e,0x647a45,0x7a8050].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
@@ -113,6 +130,8 @@ if(data.type==='observatory'){cylinder(root,0,1,0,23,26,2.2,stoneMat,24);const d
 if(data.type==='greenhouse'){const glass=new THREE.MeshPhysicalMaterial({color:0x9bc9bd,transparent:true,opacity:.24,roughness:.12,metalness:.08,side:THREE.DoubleSide});box(root,0,1,0,44,2,32,stoneMat);for(const x of [-21,0,21]){for(const z of [-15,15])cylinder(root,x,12,z,.7,.9,22,metalMat,6);box(root,x,23,0,1,1,31,metalMat)}for(const z of [-15,15])box(root,0,23,z,43,1,1,metalMat);for(const x of [-21,21]){const pane=new THREE.Mesh(new THREE.PlaneGeometry(30,20),glass);pane.position.set(x,12,0);pane.rotation.y=Math.PI/2;root.add(pane)}for(let i=0;i<6;i++){const plant=new THREE.Mesh(new THREE.SphereGeometry(2.3,8,6),new THREE.MeshStandardMaterial({color:i%2?0x557b4a:0x78945a,roughness:1}));plant.scale.set(.7,1.7,.7);plant.position.set(-16+i*6,3,(i%2)*9-4);root.add(plant)}}
 if(data.type==='station'){box(root,0,7,0,38,14,22,agedMat);box(root,0,15,0,42,2,26,stoneMat);for(const x of [-12,0,12])box(root,x,6,-11,3,10,2,stoneMat);box(root,0,1,18,70,1,8,metalMat);for(const x of [-22,22]){box(root,x,1,0,2,1,66,metalMat);for(let z=-30;z<35;z+=6)box(root,x,0,z,5,.5,1.1,agedMat)}cylinder(root,0,22,0,2,2,18,metalMat,8);box(root,0,31,0,20,1,2,glowMat)}
 const marker=new THREE.Group();marker.position.set(data.x,baseY+19,data.z);landmarkRoot.add(marker);const halo=new THREE.Mesh(new THREE.TorusGeometry(5,.42,8,32),glowMat);halo.rotation.x=Math.PI/2;marker.add(halo);const core=new THREE.Mesh(new THREE.OctahedronGeometry(2.3),glowMat);core.position.y=3;marker.add(core);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,24,8,1,true),new THREE.MeshBasicMaterial({color:0x91e2d0,transparent:true,opacity:.12,depthWrite:false}));beam.position.y=-11;marker.add(beam);discoveryMarkers.push({data,marker,core,found:false});}
+// Landmark footprints prevent walking through major structures while keeping their approach paths open.
+for(const data of landmarkData)addObstacle(data.x,data.z,data.type==='city'?13:data.type==='bridge'?5:10);
 const saved={version:1,found:[]};try{const raw=localStorage.getItem('omniverse-earth-save-v1');if(raw){const parsed=JSON.parse(raw);if(parsed&&parsed.version===1&&Array.isArray(parsed.found))saved.found=parsed.found}}catch{}
 const discovered=new Set(saved.found);for(const marker of discoveryMarkers)marker.found=discovered.has(marker.data.id);
 const journal=document.querySelector('#journal'),journalEntries=document.querySelector('#journal-entries'),discoveryPrompt=document.querySelector('#discovery-prompt'),toast=document.querySelector('#toast');let nearbyDiscovery=null,toastTimer=0;
@@ -146,7 +165,11 @@ if(!state.paused)state.time=(state.time+dt*.025)%24;updateSun();waterTime+=dt;if
 if(rain.visible){const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){let y=p.getY(i)-dt*115;if(y<0){y=180+Math.random()*65;p.setX(i,(Math.random()-.5)*850)}p.setY(i,y);p.setZ(i,p.getZ(i)+dt*9)}p.needsUpdate=true}
 let mx=state.moveX,mz=state.moveZ;if(!isTouch){mx=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);mz=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)}
 const len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len}radarElapsed+=dt;if(radarElapsed>.15){drawRadar();radarElapsed=0}const forwardX=Math.sin(state.yaw),forwardZ=Math.cos(state.yaw),rightX=Math.cos(state.yaw),rightZ=-Math.sin(state.yaw);const speed=24;
-state.x+=(forwardX*(-mz)+rightX*mx)*speed*dt;state.z+=(forwardZ*(-mz)+rightZ*mx)*speed*dt;state.x=THREE.MathUtils.clamp(state.x,-HALF+20,HALF-20);state.z=THREE.MathUtils.clamp(state.z,-HALF+20,HALF-20);
+const moveDX=(forwardX*(-mz)+rightX*mx)*speed*dt,moveDZ=(forwardZ*(-mz)+rightZ*mx)*speed*dt;
+const nextX=THREE.MathUtils.clamp(state.x+moveDX,-HALF+20,HALF-20),nextZ=THREE.MathUtils.clamp(state.z+moveDZ,-HALF+20,HALF-20);
+// Axis-separated resolution allows the player to slide naturally along trees, rocks and structures.
+if(!blockedAt(nextX,state.z))state.x=nextX;
+if(!blockedAt(state.x,nextZ))state.z=nextZ;
 const ground=heightAt(state.x,state.z);state.vY-=28*dt;state.y+=state.vY*dt;if(state.y<=ground){state.y=ground;state.vY=0;state.grounded=true}
 player.position.set(state.x,state.y,state.z);if(len>.05)player.rotation.y=Math.atan2(-forwardX*(-mz)-rightX*mx,-(forwardZ*(-mz)-rightZ*mx));
 // Discovery range, landmark animation and nearby wildlife update.
