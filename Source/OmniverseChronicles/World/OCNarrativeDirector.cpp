@@ -102,9 +102,9 @@ TArray<FOCExpeditionLead> UOCNarrativeDirector::GenerateNextLeadBatch(
     FIntPoint RegionCoordinate,
     int32 Count)
 {
-    const UWorld* CurrentWorld = GetWorld();
-    const UGameInstance* CurrentGameInstance = CurrentWorld ? CurrentWorld->GetGameInstance() : nullptr;
-    const UOCExplorationSaveSubsystem* CurrentSave = CurrentGameInstance
+    UWorld* CurrentWorld = GetWorld();
+    UGameInstance* CurrentGameInstance = CurrentWorld ? CurrentWorld->GetGameInstance() : nullptr;
+    UOCExplorationSaveSubsystem* CurrentSave = CurrentGameInstance
         ? CurrentGameInstance->GetSubsystem<UOCExplorationSaveSubsystem>()
         : nullptr;
     const int32 UniverseSeed = CurrentSave ? CurrentSave->GetActiveUniverseSeed() : 730201;
