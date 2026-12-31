@@ -9,6 +9,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "World/OCEarthExperience.h"
+#include "World/OCNarrativeDirector.h"
 
 #include "UObject/ConstructorHelpers.h"
 
@@ -93,16 +94,25 @@ void AOCDiscoveryBeacon::TryRecordDiscovery()
 
     if (UWorld* World = GetWorld())
     {
+        bool bSaved = false;
         if (UOCEarthExperience* EarthExperience = World->GetSubsystem<UOCEarthExperience>())
         {
-            if (EarthExperience->MarkDiscovered(DiscoveryId))
+            bSaved = EarthExperience->MarkDiscovered(DiscoveryId);
+        }
+        if (!bSaved)
+        {
+            if (UOCNarrativeDirector* Narrative = World->GetSubsystem<UOCNarrativeDirector>())
             {
-                bRecorded = true;
-                SetActorTickEnabled(false);
-                BeaconLabel->SetText(FText::FromString(TEXT("RECORDED")));
-                BeaconLight->SetLightColor(FLinearColor(0.35f, 1.0f, 0.52f));
-                BeaconLight->SetIntensity(650.0f);
+                bSaved = Narrative->CompleteLead(DiscoveryId, DiscoveryName);
             }
+        }
+        if (bSaved)
+        {
+            bRecorded = true;
+            SetActorTickEnabled(false);
+            BeaconLabel->SetText(FText::FromString(TEXT("RECORDED")));
+            BeaconLight->SetLightColor(FLinearColor(0.35f, 1.0f, 0.52f));
+            BeaconLight->SetIntensity(650.0f);
         }
     }
 }
