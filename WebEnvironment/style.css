@@ -59,3 +59,17 @@
 @media(max-width:620px){.flight-header{left:12px;right:12px}.flight-controls{left:12px;bottom:90px}.flight-controls button{min-width:42px;min-height:40px;padding:8px}.flight-scan{right:12px;bottom:22px}.flight-help{display:none}}
 .launch-flight{width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid #9bc8b577;border-radius:9px;background:linear-gradient(110deg,#2b5c60,#31506a);color:#f0f7f4;font-size:10px;font-weight:700;letter-spacing:.12em;cursor:pointer}
 .launch-flight:disabled{opacity:.4;cursor:not-allowed}
+
+.flight-actions{position:absolute;right:18px;bottom:max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.flight-actions button{pointer-events:auto;background:#102331e8;border:1px solid #a9d0df66;color:#eaf5f7;border-radius:9px;padding:12px 15px;font-size:10px;letter-spacing:.08em;backdrop-filter:blur(10px)}
+.flight-actions .flight-scan{position:static}.flight-actions .flight-land{background:#245b55e8;border-color:#8ee3d288;font-weight:700}
+.flight-actions button:disabled{opacity:.4}
+.surface-panel{position:absolute;inset:0;z-index:31;display:none;overflow:hidden;background:#111b20;color:#eaf1ed}
+.surface-panel.open{display:block}
+#surface-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.surface-controls{position:absolute;left:18px;bottom:max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px}
+.surface-controls>div{display:flex;gap:7px}
+.surface-controls button,.surface-interact{min-width:45px;min-height:42px;padding:9px 12px;border:1px solid #d5e6d477;border-radius:9px;background:#182b2bdc;color:#f0f5ed;font-size:10px;touch-action:none;backdrop-filter:blur(10px)}
+.surface-interact{position:absolute;right:18px;bottom:max(28px,env(safe-area-inset-bottom));min-width:190px;background:#28645be8;border-color:#9ce4df88;font-weight:700}
+.surface-interact:disabled{opacity:.42}
+@media(max-width:620px){.flight-actions{right:12px;bottom:18px}.flight-actions button{padding:11px 12px}.surface-controls{left:12px;bottom:18px}.surface-controls button{min-width:42px;min-height:40px}.surface-interact{right:12px;bottom:22px;min-width:160px}}
