@@ -29,6 +29,7 @@ AOCProceduralWorld::AOCProceduralWorld()
 
     TerrainPhysicalMaterial = CreateDefaultSubobject<UPhysicalMaterial>(TEXT("TerrainPhysicalMaterial"));
     TerrainPhysicalMaterial->Friction = 0.92f;
+    TerrainPhysicalMaterial->StaticFriction = 0.96f;
     TerrainPhysicalMaterial->Restitution = 0.02f;
     TerrainMesh->SetPhysMaterialOverride(TerrainPhysicalMaterial);
 }
