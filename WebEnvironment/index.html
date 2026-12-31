@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#9db6c2" />
-  <meta name="description" content="Omniverse Chronicles — mobile third-person Earth environment prototype." />
-  <title>Omniverse Chronicles — Earth</title>
+  <meta name="description" content="Omniverse Chronicles — third-person Earth, star-system flight and planetary surface exploration prototype." />
+  <title>Omniverse Chronicles — Multiverse Exploration</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -28,9 +28,22 @@
     <section class="cosmos-panel" id="cosmos-panel" aria-hidden="true" aria-label="Cosmos atlas">
       <div class="cosmos-head"><div><span class="eyebrow">OMNIVERSE CARTOGRAPHY</span><h2>Cosmos Atlas</h2><p>Procedurally catalogued sectors · deterministic universe seed</p></div><button id="cosmos-close" aria-label="Close cosmos atlas">×</button></div>
       <div class="cosmos-body"><div class="cosmos-sectors"><h3>UNIVERSE INDEX</h3><div id="cosmos-universe-list"></div><h3>GALAXY SECTORS</h3><div id="cosmos-sector-list"></div></div><div class="cosmos-detail" id="cosmos-detail"><span class="eyebrow">SELECT A SECTOR</span><p>Choose a galaxy sector to inspect its star systems, planetary catalogue and anomalies.</p></div></div>
-      <div class="cosmos-foot">Catalogues are generated from a fixed seed. Planetary surface streaming and interstellar travel are subsequent gameplay systems.</div>
+      <div class="cosmos-foot">Catalogues use a deterministic seed. Survey flight and regional surface exploration are playable; global planetary streaming remains in development.</div>
     </section>
-    <section class="spaceflight-panel" id="spaceflight-panel" aria-hidden="true" aria-label="Star system survey flight">\n      <canvas id="spaceflight-canvas"></canvas>\n      <header class="flight-header"><div><span class="eyebrow">DEEP SPACE SURVEY</span><strong id="flight-system-name">Star system</strong><small id="flight-target">Calibrating navigation…</small></div><button id="flight-exit" type="button">EXIT FLIGHT</button></header>\n      <div class="flight-controls" id="flight-controls"><button data-flight="forward">▲</button><div><button data-flight="left">◀</button><button data-flight="back">▼</button><button data-flight="right">▶</button></div><div><button data-flight="rise">ALT +</button><button data-flight="descend">ALT −</button><button data-flight="boost">BOOST</button></div></div>\n      <div class="flight-actions"><button class="flight-land" id="flight-land" type="button" disabled>APPROACH A SOLID WORLD</button><button class="flight-scan" id="flight-scan" type="button">SCAN NEAREST WORLD</button></div>\n      <p class="flight-help">WASD / arrows to steer · Space / E to rise · Q to descend · Shift to boost</p>\n    </section>\n    <section class="surface-panel" id="surface-panel" aria-hidden="true" aria-label="Planetary surface exploration">\n      <canvas id="surface-canvas"></canvas>\n      <header class="flight-header"><div><span class="eyebrow">PLANETARY FIELD SURVEY</span><strong id="surface-planet-name">Unknown world</strong><small id="surface-target">Searching for local signals…</small></div><button id="surface-return" type="button">RETURN TO ORBIT</button></header>\n      <div class="surface-controls" id="surface-controls"><button data-surface="forward">▲</button><div><button data-surface="left">◀</button><button data-surface="back">▼</button><button data-surface="right">▶</button></div><button data-surface="jump">JUMP</button></div>\n      <button class="surface-interact" id="surface-interact" type="button" disabled>NO SIGNAL IN RANGE</button>\n    </section>\n    <div class="toast" id="toast" role="status"></div>
+    <section class="spaceflight-panel" id="spaceflight-panel" aria-hidden="true" aria-label="Star system survey flight">
+      <canvas id="spaceflight-canvas"></canvas>
+      <header class="flight-header"><div><span class="eyebrow">DEEP SPACE SURVEY</span><strong id="flight-system-name">Star system</strong><small id="flight-target">Calibrating navigation…</small></div><button id="flight-exit" type="button">EXIT FLIGHT</button></header>
+      <div class="flight-controls" id="flight-controls"><button data-flight="forward">▲</button><div><button data-flight="left">◀</button><button data-flight="back">▼</button><button data-flight="right">▶</button></div><div><button data-flight="rise">ALT +</button><button data-flight="descend">ALT −</button><button data-flight="boost">BOOST</button></div></div>
+      <div class="flight-actions"><button class="flight-land" id="flight-land" type="button" disabled>APPROACH A SOLID WORLD</button><button class="flight-scan" id="flight-scan" type="button">SCAN NEAREST WORLD</button></div>
+      <p class="flight-help">WASD / arrows to steer · Space / E to rise · Q to descend · Shift to boost</p>
+    </section>
+    <section class="surface-panel" id="surface-panel" aria-hidden="true" aria-label="Planetary surface exploration">
+      <canvas id="surface-canvas"></canvas>
+      <header class="flight-header"><div><span class="eyebrow">PLANETARY FIELD SURVEY</span><strong id="surface-planet-name">Unknown world</strong><small id="surface-target">Searching for local signals…</small></div><button id="surface-return" type="button">RETURN TO ORBIT</button></header>
+      <div class="surface-controls" id="surface-controls"><button data-surface="forward">▲</button><div><button data-surface="left">◀</button><button data-surface="back">▼</button><button data-surface="right">▶</button></div><button data-surface="jump">JUMP</button></div>
+      <button class="surface-interact" id="surface-interact" type="button" disabled>NO SIGNAL IN RANGE</button>
+    </section>
+    <div class="toast" id="toast" role="status"></div>
     <div class="loading" id="loading"><div class="loader"></div><strong>GENERATING EARTH</strong><span>Building terrain, river, atmosphere and biome systems</span></div>
     <div class="orientation">Rotate your device to landscape for the intended view.</div>
   </main>
