@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { landmarkData, storyStages, getStoryStage } from './world-data.js';
+import { landmarkData, getStoryStage } from './world-data.js';
 
 const canvas=document.querySelector('#world');
 const loading=document.querySelector('#loading');
