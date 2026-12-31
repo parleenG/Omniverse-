@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { landmarkData, getStoryStage } from './world-data.js';
 import { SpatialCollisionGrid } from './world-collision.js';
+import { generateUniverseNeighborhood, civilizationLabel } from './world-cosmos.js';
 
 const canvas=document.querySelector('#world');
 const loading=document.querySelector('#loading');
@@ -127,6 +128,42 @@ const discovered=new Set(saved.found);for(const marker of discoveryMarkers)marke
 const journal=document.querySelector('#journal'),journalEntries=document.querySelector('#journal-entries'),discoveryPrompt=document.querySelector('#discovery-prompt'),toast=document.querySelector('#toast');let nearbyDiscovery=null,toastTimer=0;
 let worldEchoes=discovered.size;
 function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2800)}
+
+const cosmosPanel=document.querySelector('#cosmos-panel');
+const cosmosSectorList=document.querySelector('#cosmos-sector-list');
+const cosmosDetail=document.querySelector('#cosmos-detail');
+const cosmosSectors=generateUniverseNeighborhood({seed:1847,x:0,y:0,z:0},1);
+let activeCosmosSector=null;
+function appendText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;parent.appendChild(el);return el}
+function renderCosmosSector(sector,button){
+  cosmosSectorList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el===button));
+  activeCosmosSector=sector;
+  cosmosDetail.replaceChildren();
+  appendText(cosmosDetail,'span','eyebrow',sector.type.toUpperCase()+' GALAXY · SECTOR '+[sector.sector.x,sector.sector.y,sector.sector.z].join(', '));
+  appendText(cosmosDetail,'h3','',sector.name);
+  appendText(cosmosDetail,'p','',sector.systems.length+' star systems catalogued · '+sector.systems.reduce((n,sys)=>n+sys.planets.length,0)+' planetary bodies indexed');
+  for(const system of sector.systems){
+    const card=appendText(cosmosDetail,'article','cosmos-system','');
+    appendText(card,'strong','',system.name+' · '+system.starClass);
+    appendText(card,'p','',system.planets.length+' orbiting worlds · stellar luminosity '+system.luminosity+' L☉');
+    const tags=appendText(card,'div','cosmos-tags','');
+    for(const planet of system.planets){
+      const label=planet.name+' · '+planet.kind+(planet.civilizationTier===null?'':' · '+civilizationLabel(planet.civilizationTier));
+      appendText(tags,'span','',label);
+    }
+  }
+  if(sector.anomalies.length){
+    appendText(cosmosDetail,'h4','', 'SPACETIME ANOMALIES');
+    const tags=appendText(cosmosDetail,'div','cosmos-tags','');
+    for(const anomaly of sector.anomalies)appendText(tags,'span','',anomaly.type+(anomaly.stability===undefined?'':' · stability '+Math.round(anomaly.stability*100)+'%'));
+  }
+}
+function openCosmos(){cosmosPanel.classList.add('open');cosmosPanel.setAttribute('aria-hidden','false');if(!cosmosSectorList.childElementCount){for(const sector of cosmosSectors){const button=appendText(cosmosSectorList,'button','cosmos-sector','');button.type='button';appendText(button,'strong','',sector.name);appendText(button,'small','',sector.type+' · '+sector.systems.length+' systems');button.addEventListener('click',()=>renderCosmosSector(sector,button))}const first=cosmosSectorList.querySelector('button');if(first)first.click()}}
+function closeCosmos(){cosmosPanel.classList.remove('open');cosmosPanel.setAttribute('aria-hidden','true')}
+document.querySelector('#cosmos-toggle').addEventListener('click',openCosmos);
+document.querySelector('#cosmos-close').addEventListener('click',closeCosmos);
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&cosmosPanel.classList.contains('open'))closeCosmos()});
+
 function renderJournal(){const entries=landmarkData.filter(d=>discovered.has(d.id));document.querySelector('#discovery-count').textContent=entries.length;document.querySelector('#world-events').textContent=worldEchoes;journalEntries.innerHTML=entries.length?entries.map(d=>'<article class="journal-entry"><strong>'+d.title+'</strong><p>'+d.text+'</p><small>'+d.name.toUpperCase()+'</small></article>').join(''):'<p>Your field notes will appear here as you explore. Look for the floating green signals.</p>'}
 function investigate(){if(!nearbyDiscovery)return;const data=nearbyDiscovery.data;if(discovered.has(data.id))return;discovered.add(data.id);nearbyDiscovery.found=true;try{localStorage.setItem('omniverse-earth-save-v1',JSON.stringify({version:1,found:[...discovered]}))}catch{}worldEchoes++;showToast('DISCOVERY LOGGED · '+data.name);const stage=getStoryStage(discovered.size);document.querySelector('#quest-title').textContent=stage.title;document.querySelector('#quest-objective').textContent=discovered.size===landmarkData.length?'All local signals are mapped. A new lead is forming beyond the valley.':stage.objective;document.querySelector('#quest-progress').style.width=(discovered.size/landmarkData.length*100)+'%';discoveryPrompt.classList.remove('visible');nearbyDiscovery=null;renderJournal();setTimeout(()=>showToast(data.event),1300)}
 document.querySelector('#discover-button').addEventListener('click',investigate);
