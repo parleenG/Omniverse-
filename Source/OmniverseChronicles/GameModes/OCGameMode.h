@@ -11,4 +11,7 @@ class OMNIVERSECHRONICLES_API AOCGameMode : public AGameModeBase
 
 public:
     AOCGameMode();
+
+protected:
+    virtual void BeginPlay() override;
 };
