@@ -29,7 +29,7 @@ npm run test:web
 - Instanced trees, rocks and meadow ground cover.
 - Distant mountain silhouette, moon and night stars.
 - Dynamic sun, fog, cloud bank, rain and mist.
-- Five authored landmarks with distinct architecture and story fragments.
+- Nine authored landmarks with distinct architecture and story fragments.
 - Ambient wildlife groups, proximity-based discovery, story stage progression and local save persistence.
 - Optional local GLB slots at `public/assets/environment/tree_01.glb` and `rock_01.glb`.
 
