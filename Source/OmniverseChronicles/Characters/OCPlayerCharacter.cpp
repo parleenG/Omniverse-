@@ -2,16 +2,16 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
-#include "DrawDebugHelpers.h"
-#include "Engine/World.h"
+#include "Engine/GameInstance.h"
+#include "World/OCExplorationSaveSubsystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/SpringArmComponent.h"
-#include "Kismet/GameplayStatics.h"
 
 AOCPlayerCharacter::AOCPlayerCharacter()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.TickInterval = 5.0f;
 
     bUseControllerRotationPitch = false;
     bUseControllerRotationYaw = false;
@@ -41,6 +41,52 @@ AOCPlayerCharacter::AOCPlayerCharacter()
     FollowCamera->FieldOfView = 90.0f;
 }
 
+void AOCPlayerCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    if (UGameInstance* GameInstance = GetGameInstance())
+    {
+        if (UOCExplorationSaveSubsystem* Save = GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>())
+        {
+            FTransform SavedTransform;
+            if (Save->TryGetSavedPlayerTransform(SavedTransform))
+            {
+                SetActorTransform(SavedTransform, false, nullptr, ETeleportType::TeleportPhysics);
+            }
+        }
+    }
+}
+
+void AOCPlayerCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    SaveElapsed += DeltaSeconds;
+    if (SaveElapsed < 30.0f) return;
+
+    if (UGameInstance* GameInstance = GetGameInstance())
+    {
+        if (UOCExplorationSaveSubsystem* Save = GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>())
+        {
+            Save->SavePlayerTransform(GetActorTransform());
+            Save->SaveNow();
+        }
+    }
+    SaveElapsed = 0.0f;
+}
+
+void AOCPlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (UGameInstance* GameInstance = GetGameInstance())
+    {
+        if (UOCExplorationSaveSubsystem* Save = GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>())
+        {
+            Save->SavePlayerTransform(GetActorTransform());
+            Save->SaveNow();
+        }
+    }
+    Super::EndPlay(EndPlayReason);
+}
+
 void AOCPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
     Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -54,7 +100,6 @@ void AOCPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
     PlayerInputComponent->BindAction(TEXT("Aim"), IE_Pressed, this, &AOCPlayerCharacter::StartAim);
     PlayerInputComponent->BindAction(TEXT("Aim"), IE_Released, this, &AOCPlayerCharacter::StopAim);
-    PlayerInputComponent->BindAction(TEXT("Fire"), IE_Pressed, this, &AOCPlayerCharacter::Fire);
 }
 
 void AOCPlayerCharacter::MoveForward(float Value)
@@ -107,30 +152,4 @@ void AOCPlayerCharacter::StopAim()
     bUseControllerRotationYaw = false;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     GetCharacterMovement()->MaxWalkSpeed = 420.0f;
-}
-
-void AOCPlayerCharacter::Fire()
-{
-    if (!Controller || !GetWorld()) return;
-
-    FVector ViewLocation;
-    FRotator ViewRotation;
-    Controller->GetPlayerViewPoint(ViewLocation, ViewRotation);
-
-    const FVector TraceEnd = ViewLocation + ViewRotation.Vector() * HitscanRange;
-    FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(TPSWeaponTrace), true, this);
-    QueryParams.AddIgnoredActor(this);
-
-    FHitResult Hit;
-    if (GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, TraceEnd, ECC_Visibility, QueryParams))
-    {
-        UGameplayStatics::ApplyPointDamage(
-            Hit.GetActor(),
-            HitscanDamage,
-            ViewRotation.Vector(),
-            Hit,
-            Controller,
-            this,
-            UDamageType::StaticClass());
-    }
 }
