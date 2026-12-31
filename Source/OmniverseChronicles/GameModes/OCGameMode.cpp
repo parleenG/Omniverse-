@@ -7,6 +7,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "World/OCWorldEnvironment.h"
 #include "World/OCEarthExperience.h"
+#include "World/OCUniverseDirector.h"
+#include "World/OCExplorationSaveSubsystem.h"
+#include "Engine/GameInstance.h"
 
 AOCGameMode::AOCGameMode()
 {
@@ -19,6 +22,17 @@ void AOCGameMode::BeginPlay()
 
     if (UWorld* World = GetWorld())
     {
+        if (UGameInstance* GameInstance = GetGameInstance())
+        {
+            if (UOCExplorationSaveSubsystem* Save = GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>())
+            {
+                if (UOCUniverseDirector* Universe = World->GetSubsystem<UOCUniverseDirector>())
+                {
+                    Universe->SetUniverseSeed(Save->GetActiveUniverseSeed());
+                }
+            }
+        }
+
         FActorSpawnParameters SpawnParameters;
         SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
