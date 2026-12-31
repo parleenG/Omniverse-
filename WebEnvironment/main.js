@@ -163,6 +163,7 @@ function launchSpaceFlight(system){
   closeCosmos();
   flightPanel.classList.add('open');flightPanel.setAttribute('aria-hidden','false');
   document.querySelector('#flight-system-name').textContent=system.name+' · '+system.starClass;
+  const wormholeButton=document.querySelector('#flight-wormhole');const hasWormhole=Boolean(activeCosmosSector?.anomalies?.some(anomaly=>anomaly.type==='Wormhole'));wormholeButton.disabled=!hasWormhole;wormholeButton.textContent=hasWormhole?'TRANSIT WORMHOLE':'NO WORMHOLE IN SECTOR';
   const destination=document.querySelector('#flight-destination');destination.replaceChildren();
   const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Select destination system';destination.appendChild(placeholder);
   const flightGalaxies=activeUniverse.galaxies.slice(-60);if(activeCosmosSector&&!flightGalaxies.some(galaxy=>galaxy.id===activeCosmosSector.id))flightGalaxies.push(activeCosmosSector);const flightDestinations=flightGalaxies.flatMap(galaxy=>galaxy.systems.map(candidate=>({...candidate,galaxyId:galaxy.id,galaxyName:galaxy.name,sector:galaxy.sector})));for(const candidate of flightDestinations){if(candidate.id===system.id)continue;const option=document.createElement('option');option.value=candidate.id;option.textContent=candidate.name+' · '+candidate.galaxyName;destination.appendChild(option)}
@@ -170,7 +171,7 @@ function launchSpaceFlight(system){
   destination.onchange=()=>{document.querySelector('#flight-jump').disabled=!destination.value};
   const flightCanvas=document.querySelector('#spaceflight-canvas');
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
-  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message),onLand:launchPlanetSurface,onTravel:nextSystem=>{activeCosmosSector=activeUniverse.galaxies.find(galaxy=>galaxy.id===nextSystem.galaxyId)||activeCosmosSector;cosmosSectorList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el.dataset.galaxyId===activeCosmosSector?.id));closeSpaceFlight();launchSpaceFlight(nextSystem)},systems:flightDestinations});
+  disposeSpaceFlight=createSpaceFlight(flightCanvas,system,{onExit:closeSpaceFlight,onScan:message=>showToast(message),onLand:launchPlanetSurface,onTravel:nextSystem=>{activeCosmosSector=activeUniverse.galaxies.find(galaxy=>galaxy.id===nextSystem.galaxyId)||activeCosmosSector;cosmosSectorList.querySelectorAll('.cosmos-sector').forEach(el=>el.classList.toggle('active',el.dataset.galaxyId===activeCosmosSector?.id));closeSpaceFlight();launchSpaceFlight(nextSystem)},systems:flightDestinations,onUniverseTravel:()=>{const currentIndex=multiverseCatalog.findIndex(universe=>universe.id===activeUniverse.id);const targetUniverse=multiverseCatalog[(currentIndex+1)%multiverseCatalog.length];const universeButton=[...cosmosUniverseList.querySelectorAll('button')].find(button=>button.dataset.universeId===targetUniverse.id);closeSpaceFlight();selectUniverse(targetUniverse,universeButton);const targetGalaxy=targetUniverse.galaxies[0];const targetSystem=targetGalaxy.systems[0];showToast('WORMHOLE TRANSIT · '+targetUniverse.name);launchSpaceFlight(targetSystem)}});
 }
 function closeSpaceFlight(){
   if(disposeSpaceFlight){disposeSpaceFlight();disposeSpaceFlight=null}
@@ -259,7 +260,7 @@ function openCosmos(){
   if(!cosmosUniverseList.childElementCount){
     for(const universe of multiverseCatalog){
       const button=appendText(cosmosUniverseList,'button','cosmos-sector','');
-      button.type='button';
+      button.type='button';button.dataset.universeId=universe.id;
       appendText(button,'strong','',universe.name);
       appendText(button,'small','',universe.galaxies.length+' galaxies · seed '+universe.seed);
       button.addEventListener('click',()=>selectUniverse(universe,button));
