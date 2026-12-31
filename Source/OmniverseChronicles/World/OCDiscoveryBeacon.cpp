@@ -98,6 +98,7 @@ void AOCDiscoveryBeacon::TryRecordDiscovery()
             if (EarthExperience->MarkDiscovered(DiscoveryId))
             {
                 bRecorded = true;
+                SetActorTickEnabled(false);
                 BeaconLabel->SetText(FText::FromString(TEXT("RECORDED")));
                 BeaconLight->SetLightColor(FLinearColor(0.35f, 1.0f, 0.52f));
                 BeaconLight->SetIntensity(650.0f);
