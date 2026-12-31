@@ -110,6 +110,7 @@ void AOCDiscoveryBeacon::TryRecordDiscovery()
         {
             bRecorded = true;
             SetActorTickEnabled(false);
+            SetLifeSpan(8.0f);
             BeaconLabel->SetText(FText::FromString(TEXT("RECORDED")));
             BeaconLight->SetLightColor(FLinearColor(0.35f, 1.0f, 0.52f));
             BeaconLight->SetIntensity(650.0f);
