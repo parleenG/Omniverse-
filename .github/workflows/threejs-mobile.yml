@@ -1,0 +1,22 @@
+name: Three.js mobile prototype
+on:
+  push:
+    branches: [unreal-foundation]
+    paths:
+      - "WebEnvironment/**"
+      - "package.json"
+      - ".github/workflows/threejs-build.yml"
+  pull_request:
+    branches: [unreal-foundation]
+jobs:
+  build-web-environment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npm run build:web
+      - run: test -s dist-web/index.html
