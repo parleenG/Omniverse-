@@ -8,34 +8,47 @@ All current work is isolated on `unreal-foundation`. The `main` branch is not mo
 
 ## Engine strategy
 
-- **Primary production target:** Unreal Engine 5.8, selected for the full game pipeline, high-fidelity environment authoring, physics, world streaming and scalable platform builds.
-- **Mobile experiment:** Three.js + Vite browser prototype in `WebEnvironment/`. This tests a low-friction Android launch path and a lighter rendering budget; it is not yet a replacement for Unreal.
+- **Primary production target:** Unreal Engine 5.8 for the full game pipeline, high-fidelity environment authoring, Chaos physics, world streaming and scalable platform builds.
+- **Mobile/browser experiment:** Three.js + Vite in `WebEnvironment/`. This is a real source implementation of the first Earth exploration slice, not yet a proven replacement for Unreal.
 
-## Three.js environment prototype
+## Earth exploration slice
 
-The prototype includes procedural terrain, a meandering river, instanced vegetation/rocks, day-night lighting, fog, cloud layers, rain, a third-person explorer, keyboard controls and mobile touch controls.
+Current browser implementation includes:
+- Seeded procedural hills, ridges, biome colour variation and tiled procedural ground detail.
+- Animated river ribbon, riverbanks and a small cascade landmark.
+- Instanced tree canopy, rocks and meadow ground cover with lower mobile density.
+- Distant mountain horizon, day/night lighting, moon and night stars.
+- Procedural cloud banks, rain particles, overcast and mist weather.
+- Third-person explorer, follow camera, jump, keyboard movement, touch joystick and touch camera.
+- Five authored landmarks, wildlife ambience, proximity-based discovery and a persistent local field journal.
+- Discovery-driven story stages: The Living Archive, The Listening Forest, Beneath the Current, The Empty City, A Shared Sky and Beyond the Blue.
 
-Run locally:
+## Run and build
+
 ```bash
 npm install
 npm run dev:web
 ```
 
-Build:
 ```bash
 npm run build:web
+npm run test:web
 ```
 
-See:
-- `WebEnvironment/README.md`
-- `WebEnvironment/QUALITY_TIERS.md`
-- `docs/THREEJS_MOBILE_EVALUATION.md`
-- `docs/ENVIRONMENT_PIPELINE.md`
+The web prototype is designed for landscape orientation. Mobile rendering uses a conservative pixel-ratio and instance budget.
+
+## Story mode
+
+See `docs/NEVER_ENDING_STORY_MODE.md` for the persistent narrative director, recurring characters, exploration loops, procedural investigations and universe-scale expansion. There is no final campaign-ending state.
+
+## Production asset plan
+
+See `docs/ENVIRONMENT_ASSET_MANIFEST.md` for the CC0 asset shortlist and mobile texture/LOD policy. The repository does not yet contain the scanned production models or full PBR texture sets; the current scene still uses procedural fallback geometry and materials.
 
 ## Unreal environment foundation
 
-The Unreal project contains seeded procedural terrain, a river ribbon, biome-aware foliage placement hooks, a dynamic day/night and weather actor, a TPS player foundation and Editor-side material generation scripts.
+The Unreal project contains seeded procedural terrain, a river surface, biome-aware foliage placement hooks, a dynamic day/night and weather actor, a TPS player foundation and Editor-side material generation scripts.
 
-## Current verification boundary
+## Verification boundary
 
-The Three.js source and build workflow have been committed, but no successful CI run or physical Android test has been confirmed in this development session. The Unreal project has not been compiled or visually validated in Unreal Editor. Procedural fallback vegetation is not photoreal scanned foliage; production assets, PBR terrain textures, streaming/LOD and device profiling remain required.
+The source and a GitHub Actions build/test workflow are committed, but no successful CI run or physical Android test has been confirmed in this development session. The Unreal project has not been compiled or visually validated in Unreal Editor. The current Three.js environment is a substantial playable-source prototype, not a finished photorealistic production level.
