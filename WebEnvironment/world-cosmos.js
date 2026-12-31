@@ -50,7 +50,7 @@ export function generateUniverseSector({ seed = 1847, x = 0, y = 0, z = 0 } = {}
         id: id + '-world-' + p,
         name: systemName(rng),
         kind,
-        radius: Math.round((kind === 'Gas Giant' ? 4 : 0.55) + rng() * (kind === 'Gas Giant' ? 8 : 1.9), 2),
+        radius: Number(((kind === 'Gas Giant' ? 4 : 0.55) + rng() * (kind === 'Gas Giant' ? 8 : 1.9)).toFixed(2)),
         orbitAU: Number((0.25 + p * 0.42 + rng() * 0.3).toFixed(2)),
         civilizationTier: rng() > 0.84 ? Math.floor(rng() * 11) : null,
         hasSurface: kind !== 'Gas Giant'
