@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "World/OCProceduralWorld.h"
 #include "World/OCPlanetSurfaceStreamer.h"
+#include "World/OCDiscoveryBeacon.h"
 #include "Kismet/GameplayStatics.h"
 #include "World/OCWorldEnvironment.h"
 #include "World/OCEarthExperience.h"
@@ -22,6 +23,7 @@ void AOCGameMode::BeginPlay()
 
     if (UWorld* World = GetWorld())
     {
+        TArray<FOCEarthDiscovery> StartingDiscoveries;
         if (UGameInstance* GameInstance = GetGameInstance())
         {
             if (UOCExplorationSaveSubsystem* Save = GameInstance->GetSubsystem<UOCExplorationSaveSubsystem>())
@@ -44,7 +46,7 @@ void AOCGameMode::BeginPlay()
 
         if (UOCEarthExperience* EarthExperience = World->GetSubsystem<UOCEarthExperience>())
         {
-            EarthExperience->GenerateRegion(FIntPoint::ZeroValue);
+            StartingDiscoveries = EarthExperience->GenerateRegion(FIntPoint::ZeroValue);
             EarthExperience->GenerateWorldEvent(FIntPoint::ZeroValue, 0);
         }
 
@@ -70,6 +72,19 @@ void AOCGameMode::BeginPlay()
                 FVector::ZeroVector,
                 FRotator::ZeroRotator,
                 SpawnParameters);
+        }
+
+        for (const FOCEarthDiscovery& Discovery : StartingDiscoveries)
+        {
+            if (Discovery.bDiscovered) continue;
+            const FTransform BeaconTransform(
+                FRotator::ZeroRotator,
+                FVector(Discovery.LocalPosition.X, Discovery.LocalPosition.Y, 5000.0f));
+            if (AOCDiscoveryBeacon* Beacon = World->SpawnActor<AOCDiscoveryBeacon>(
+                AOCDiscoveryBeacon::StaticClass(), BeaconTransform, SpawnParameters))
+            {
+                Beacon->InitializeFromDiscovery(Discovery.Id, Discovery.Name);
+            }
         }
     }
 }
