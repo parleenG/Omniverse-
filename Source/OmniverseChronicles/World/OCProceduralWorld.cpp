@@ -26,6 +26,10 @@ AOCProceduralWorld::AOCProceduralWorld()
     PrimaryActorTick.bCanEverTick = false;
     TerrainMesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("TerrainMesh"));
     SetRootComponent(TerrainMesh);
+
+    RiverMesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("RiverMesh"));
+    RiverMesh->SetupAttachment(TerrainMesh);
+    RiverMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     TerrainMesh->bUseAsyncCooking = true;
     TerrainMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 
@@ -40,6 +44,12 @@ AOCProceduralWorld::AOCProceduralWorld()
     TerrainPhysicalMaterial->StaticFriction = 0.96f;
     TerrainPhysicalMaterial->Restitution = 0.02f;
     TerrainMesh->SetPhysMaterialOverride(TerrainPhysicalMaterial);
+
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> RiverMaterial(TEXT("/Game/Materials/M_RiverWater.M_RiverWater"));
+    if (RiverMaterial.Succeeded())
+    {
+        RiverMesh->SetMaterial(0, RiverMaterial.Object);
+    }
 }
 
 void AOCProceduralWorld::BeginPlay()
@@ -190,4 +200,55 @@ void AOCProceduralWorld::GenerateWorld()
     TerrainMesh->CreateMeshSection(0, Vertices, Triangles, Normals, UVs, Colors, Tangents, true);
     TerrainMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
     TerrainMesh->SetPhysMaterialOverride(TerrainPhysicalMaterial);
+
+    // Build a deterministic, non-colliding river ribbon inside the carved drainage channel.
+    TArray<FVector> RiverVertices;
+    TArray<int32> RiverTriangles;
+    TArray<FVector2D> RiverUVs;
+    TArray<FColor> RiverColors;
+    TArray<FVector> RiverNormals;
+    TArray<FProcMeshTangent> RiverTangents;
+
+    const int32 RiverSegments = FMath::Max(24, Side / 2);
+    const float RiverHalfWidth = SafeRiverWidth * 0.62f;
+    RiverVertices.Reserve((RiverSegments + 1) * 2);
+    RiverUVs.Reserve((RiverSegments + 1) * 2);
+    RiverColors.Reserve((RiverSegments + 1) * 2);
+    RiverTriangles.Reserve(RiverSegments * 6);
+
+    for (int32 Segment = 0; Segment <= RiverSegments; ++Segment)
+    {
+        const float Alpha = static_cast<float>(Segment) / RiverSegments;
+        const float WorldX = FMath::Lerp(-HalfExtent, HalfExtent, Alpha);
+        const float RiverCenter = FMath::Sin(WorldX * 0.00034f + RiverPhase) * 1450.0f
+            + FMath::Sin(WorldX * 0.00091f + RiverPhase * 1.7f) * 420.0f;
+        const int32 GridX = FMath::Clamp(FMath::RoundToInt((WorldX + HalfExtent) / SafeSpacing), 0, Side);
+        const int32 GridY = FMath::Clamp(FMath::RoundToInt((RiverCenter + HalfExtent) / SafeSpacing), 0, Side);
+        const float ChannelFloor = Heights[GridY * VerticesPerSide + GridX];
+        const float WaterLevel = ChannelFloor + FMath::Max(RiverDepth, 0.0f) * 0.76f;
+
+        RiverVertices.Add(FVector(WorldX, RiverCenter - RiverHalfWidth, WaterLevel));
+        RiverVertices.Add(FVector(WorldX, RiverCenter + RiverHalfWidth, WaterLevel));
+        RiverUVs.Add(FVector2D(Alpha * 18.0f, 0.0f));
+        RiverUVs.Add(FVector2D(Alpha * 18.0f, 1.0f));
+        RiverColors.Add(FColor(108, 166, 171, 180));
+        RiverColors.Add(FColor(108, 166, 171, 180));
+
+        if (Segment < RiverSegments)
+        {
+            const int32 A = Segment * 2;
+            const int32 B = A + 1;
+            const int32 C = A + 2;
+            const int32 D = A + 3;
+            RiverTriangles.Append({A, C, B, B, C, D});
+        }
+    }
+
+    UKismetProceduralMeshLibrary::CalculateTangentsForMesh(
+        RiverVertices, RiverTriangles, RiverUVs, RiverNormals, RiverTangents);
+    RiverMesh->ClearAllMeshSections();
+    RiverMesh->CreateMeshSection(
+        0, RiverVertices, RiverTriangles, RiverNormals, RiverUVs,
+        RiverColors, RiverTangents, false);
+    RiverMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
