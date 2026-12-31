@@ -24,6 +24,7 @@ npm run test:web
 - Open Field Journal to review Earth discoveries saved on this device.
 - Open Cosmos Atlas, choose a universe and galaxy, select a star system, then launch the survey craft.
 - Spaceflight: WASD/arrow keys steer, Space/E rise, Q descends, Shift boosts; touch controls are on-screen.
+- Use the in-flight destination selector to jump between star systems in the current galaxy sector.
 - Approach a solid planet and use LAND when the proximity indicator enables it. Gas giants are catalogued but cannot be landed on.
 - Planet surface: WASD/arrows move, mouse or touch drag looks, Space jumps; approach signal markers and investigate. Use Return to Orbit to resume flight.
 
