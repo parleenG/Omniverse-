@@ -22,6 +22,7 @@ public:
 
 protected:
     virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
 
 private:
     UPROPERTY(VisibleAnywhere, Category="Discovery")
@@ -42,12 +43,6 @@ private:
     UPROPERTY()
     FText DiscoveryName;
 
-    UFUNCTION()
-    void HandleOverlap(
-        UPrimitiveComponent* OverlappedComponent,
-        AActor* OtherActor,
-        UPrimitiveComponent* OtherComp,
-        int32 OtherBodyIndex,
-        bool bFromSweep,
-        const FHitResult& SweepResult);
+    bool bRecorded = false;
+    void TryRecordDiscovery();
 };
