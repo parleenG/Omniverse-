@@ -10,7 +10,7 @@ export function planetChunkCoordinates(x,z,chunkSize=260){
 export function createPlanetChunkStreamer(scene,seed,kind,collisionGrid,{isTouch=false,chunkSize=260,radius=isTouch?1:2}={}){
   const loaded=new Map(),segments=isTouch?18:24,treeCount=isTouch?5:12,rockCount=isTouch?5:10;
   const base=new THREE.Color(palettes[kind]||0x647a70),rockColor=new THREE.Color(0x77786f),snowColor=new THREE.Color(0xe1e9e7);
-  let centerKey='';
+  let centerKey='',playerX=0,playerZ=0;
   const key=(cx,cz)=>cx+','+cz;
   const disposeGroup=group=>{scene.remove(group);group.traverse(object=>{object.geometry?.dispose();if(Array.isArray(object.material))object.material.forEach(material=>material.dispose());else object.material?.dispose()})};
   const build=(cx,cz)=>{
@@ -26,7 +26,7 @@ export function createPlanetChunkStreamer(scene,seed,kind,collisionGrid,{isTouch
     const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeCount),crowns=new THREE.InstancedMesh(crownGeo,crownMat,treeCount),dummy=new THREE.Object3D();let trees=0;
     for(let i=0;i<treeCount*4&&trees<treeCount&&!['Desert','Ice','Volcanic','Ocean'].includes(kind);i++){
       const lx=(hash(i,cx*31+cz,seed+3)-.5)*chunkSize,lz=(hash(cx*31+cz,i,seed+9)-.5)*chunkSize,wx=cx*chunkSize+lx,wz=cz*chunkSize+lz,h=planetTerrainHeight(wx,wz,seed);
-      if(h>32||Math.hypot(wx,wz)<32||hash(i,seed,seed+13)<.22)continue;
+      if(h>32||Math.hypot(wx,wz)<32||Math.hypot(wx-playerX,wz-playerZ)<36||hash(i,seed,seed+13)<.22)continue;
       const scale=.65+hash(i,4,seed+cx*7+cz)*.75;
       dummy.position.set(lx,h+4*scale,lz);dummy.rotation.y=hash(i,8,seed+cz)*Math.PI*2;dummy.scale.setScalar(scale);dummy.updateMatrix();trunks.setMatrixAt(trees,dummy.matrix);
       dummy.position.y=h+10*scale;dummy.scale.set(1.15*scale,1.1*scale,1.15*scale);dummy.updateMatrix();crowns.setMatrixAt(trees,dummy.matrix);obstacles.push({x:wx,z:wz,radius:3.2*scale});trees++;
@@ -35,11 +35,13 @@ export function createPlanetChunkStreamer(scene,seed,kind,collisionGrid,{isTouch
     const rockGeometry=new THREE.DodecahedronGeometry(1,1),rockMaterial=new THREE.MeshStandardMaterial({color:0x77766d,roughness:1}),rocks=new THREE.InstancedMesh(rockGeometry,rockMaterial,rockCount);let rocksPlaced=0;
     for(let i=0;i<rockCount*3&&rocksPlaced<rockCount;i++){
       const lx=(hash(i,cz*17+cx,seed+22)-.5)*chunkSize,lz=(hash(cz*17+cx,i,seed+31)-.5)*chunkSize,wx=cx*chunkSize+lx,wz=cz*chunkSize+lz,h=planetTerrainHeight(wx,wz,seed),scale=.8+hash(i,7,seed+cx+cz)*2.2;
+      if(Math.hypot(wx-playerX,wz-playerZ)<28)continue;
       dummy.position.set(lx,h+scale*.35,lz);dummy.scale.set(scale,scale*.65,scale*.8);dummy.rotation.set(hash(i,3,seed),hash(i,5,seed)*6,0);dummy.updateMatrix();rocks.setMatrixAt(rocksPlaced,dummy.matrix);obstacles.push({x:wx,z:wz,radius:Math.max(2,scale*.75)});rocksPlaced++;
     }
     rocks.count=rocksPlaced;group.add(rocks);scene.add(group);loaded.set(key(cx,cz),{group,obstacles});
   };
   const update=(x,z)=>{
+    playerX=x;playerZ=z;
     const center=planetChunkCoordinates(x,z,chunkSize),nextKey=key(center.x,center.z);if(nextKey===centerKey)return false;centerKey=nextKey;
     const desired=new Set();
     for(let ox=-radius;ox<=radius;ox++)for(let oz=-radius;oz<=radius;oz++){const cx=center.x+ox,cz=center.z+oz,k=key(cx,cz);desired.add(k);if(!loaded.has(k))build(cx,cz)}
