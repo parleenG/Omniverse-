@@ -47,7 +47,7 @@ This remains a data-first universe catalogue. A separate `AOCPlanetSurfaceStream
 
 ### Native planetary terrain streaming
 
-`AOCPlanetSurfaceStreamer` is an optional Unreal runtime actor that generates a 5×5 local chunk window by default, recenters it around the player, and destroys stale chunks. Each chunk uses deterministic Perlin-based terrain, vertex-colour biome bands, generated tangents, and optional collision. Chunk size, resolution, radius, seed, height amplitude, material, and collision generation are editor-configurable.
+`AOCPlanetSurfaceStreamer` is an optional Unreal runtime actor that generates a 5×5 local chunk window by default, recenters it around the player, and destroys stale chunks. Each chunk uses deterministic Perlin-based terrain, vertex-colour biome bands, generated tangents, and optional collision. Per-chunk Hierarchical Instanced Static Mesh slots support tree, rock, and ground-cover assets with deterministic scatter and stale-chunk cleanup. Chunk size, resolution, radius, seed, height amplitude, material, foliage assets, and collision generation are editor-configurable.
 
 `AOCGameMode::bUseStreamedPlanetTerrain` selects this surface streamer at startup when enabled; it is disabled by default so the existing finite Earth valley remains the initial experience. This is an integration switch for testing off-world terrain, not yet a seamless Earth-to-orbit-to-planet travel flow. The streamer has not been compiled or profiled in Unreal Editor.
 
