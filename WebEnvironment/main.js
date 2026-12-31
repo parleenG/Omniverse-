@@ -199,7 +199,7 @@ function renderCosmosSector(sector,button){
     if(disposeSystemPreview){disposeSystemPreview();disposeSystemPreview=null}
     const canvas=document.createElement('canvas');canvas.className='system-preview';canvas.setAttribute('aria-label','Animated 3D preview of '+system.name);
     previewSlot.replaceChildren(canvas);
-    disposeSystemPreview=createSystemPreview(canvas,system);
+    disposeSystemPreview=createSystemPreview(canvas,system,sector.anomalies||[]);
   };
   for(const system of sector.systems){
     const card=appendText(cosmosDetail,'article','cosmos-system','');
