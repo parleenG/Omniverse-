@@ -977,6 +977,7 @@ function animate() {
         shipVelocity.addScaledVector(inward, atmosphereBlend * 2.8 * dt);
         entryHeat = THREE.MathUtils.clamp(shipVelocity.length() / 65 * atmosphereBlend, 0, 1);
       }
+      if (atmosphereBlend > 0.015 && hasAtmosphere) {
         flightAtmosphereFog.color.setHex(atmosphericWorlds[selectedDestination] || 0x8a9eb8);
         flightAtmosphereFog.density = 0.00035 + atmosphereBlend * 0.0065;
         scene.fog = flightAtmosphereFog;
