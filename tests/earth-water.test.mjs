@@ -31,7 +31,7 @@ test('Earth lake has a shallow-to-deep vertex tint and animated shoreline foam s
   const water = createWater(new THREE.Group());
   assert.equal(water.material.vertexColors, true);
   assert.equal(water.geometry.getAttribute('color').count, water.geometry.getAttribute('position').count);
-  const shader = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common>\\n#include <color_fragment>' };
+  const shader = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common>\\n#include <color_fragment>\\n#include <output_fragment>' };
   water.material.onBeforeCompile(shader);
   assert.ok(shader.fragmentShader.includes('uWaterTime'));
   assert.ok(shader.fragmentShader.includes('shoreFoam'));
