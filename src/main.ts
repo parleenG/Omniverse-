@@ -967,16 +967,31 @@ function animate() {
       };
       const atmosphereRange = destinationRadius * 4.5;
       const atmosphereBlend = 1 - THREE.MathUtils.clamp((remaining - destinationRadius * 1.15) / Math.max(1, atmosphereRange - destinationRadius * 1.15), 0, 1);
-      if (atmosphereBlend > 0.015 && !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:')) {
+      const hasAtmosphere = !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:');
+      let entryHeat = 0;
+      if (atmosphereBlend > 0.015 && hasAtmosphere) {
+        // Atmospheric drag provides a controllable braking window during manual planetary approach.
+        const drag = 0.18 + atmosphereBlend * 1.65;
+        shipVelocity.multiplyScalar(Math.exp(-drag * dt));
+        const inward = destinationTarget.clone().sub(ship.position).normalize();
+        shipVelocity.addScaledVector(inward, atmosphereBlend * 2.8 * dt);
+        entryHeat = THREE.MathUtils.clamp(shipVelocity.length() / 65 * atmosphereBlend, 0, 1);
+      }
         flightAtmosphereFog.color.setHex(atmosphericWorlds[selectedDestination] || 0x8a9eb8);
         flightAtmosphereFog.density = 0.00035 + atmosphereBlend * 0.0065;
         scene.fog = flightAtmosphereFog;
       } else scene.fog = null;
       const nonLandable = selectedDestination.startsWith('SYSTEM:') || selectedDestination.startsWith('GALAXY:') || ['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination);
-      const canLand = remaining < destinationRadius + 9 && !nonLandable;
-      surfaceAction.classList.toggle('visible', canLand);
-      if (canLand) surfaceAction.textContent = 'LAND ON WORLD';
-      shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · ' + (canLand ? 'LANDING WINDOW AVAILABLE' : 'KEEP PILOTING');
+      const landingRange = remaining < destinationRadius + 9;
+      const landingSpeedSafe = shipVelocity.length() < 12;
+      const canLand = landingRange && landingSpeedSafe && !nonLandable;
+      surfaceAction.classList.toggle('visible', landingRange && !nonLandable);
+      surfaceAction.disabled = !canLand;
+      surfaceAction.textContent = canLand ? 'LAND ON WORLD' : landingRange && !nonLandable ? 'BRAKE TO LAND · ' + shipVelocity.length().toFixed(1) + ' U/S' : 'LAND ON WORLD';
+      const atmosphereStatus = atmosphereBlend > 0.015 && hasAtmosphere ? ' · ATMOSPHERE ' + Math.round(atmosphereBlend * 100) + '% · ENTRY HEAT ' + Math.round(entryHeat * 100) + '%' : '';
+      const approachStatus = landingRange ? (landingSpeedSafe ? 'LANDING WINDOW READY' : 'BRAKE TO ORBITAL SPEED') : 'KEEP PILOTING';
+      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S · FUEL ' + Math.round(shipFuel) + '% · CARGO ' + rareCargoUsed() + '/' + cargoCapacityForClass() + atmosphereStatus;
+      shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · ' + approachStatus;
       }
     }
     if (view === 'earth') sun.position.set(-90 + Math.sin(elapsed * 0.018) * 90, 80 + Math.cos(elapsed * 0.018) * 45, 70);
