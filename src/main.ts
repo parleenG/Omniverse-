@@ -6,7 +6,7 @@ import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRa
 import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSearchIntel } from './game/ship-blueprints';
 import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
 import { createBlueprintPreview } from './game/ship-preview';
-import { createOrbitalStation, STATION_MODULES, canDockAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
+import { createOrbitalStation, STATION_MODULES, canDockAtStation, canRepairAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -380,7 +380,7 @@ stationRefuelButton.addEventListener('click', () => {
 });
 stationRepairButton.addEventListener('click', () => {
   const cost = { alloy: 4, polymer: 3 };
-  if (!stationDocked || stationModules.REPAIR_BAY < 1 || (hullIntegrity >= 100 && suitIntegrity >= 100) || !canAfford(cost)) return;
+  if (!canRepairAtStation(stationDocked, stationModules.REPAIR_BAY > 0, hullIntegrity, suitIntegrity, inventory.alloy, inventory.polymer)) return;
   payCost(cost); hullIntegrity = 100; suitIntegrity = 100;
   refreshStationPanel(); refreshShipyard(); saveGame();
 });
