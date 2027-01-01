@@ -645,7 +645,7 @@ function animate() {
           const nodeIndex = resourceNodes.indexOf(node);
           if (nodeIndex >= 0) { collectedSurface[selectedDestination] ||= []; collectedSurface[selectedDestination].push(nodeIndex); }
           saveGame();
-          document.querySelector('#landing-readout')!.textContent = (missionCompletedNow ? 'SURVEY CONTRACT COMPLETE · +10 RESEARCH · ISOTOPE +2 · ' : 'RESOURCE SECURED: ') + node.userData.resource.toUpperCase() + ' · +2 RESEARCH · ' + rareResource.toUpperCase() + ' +1' + (rareResource === 'isotope' ? ' · FUEL +12' : '');
+          document.querySelector('#landing-readout')!.textContent = (missionCompletedNow ? 'SURVEY CONTRACT COMPLETE · +10 RESEARCH · ISOTOPE +2 · ' : 'RESOURCE SECURED: ') + node.userData.resource.toUpperCase() + ' · +2 RESEARCH · ' + rareResource.toUpperCase() + ' +1' + (rareResource === 'isotope' ? ' · FUEL +12' : '') + ' · SURVEY ' + (completedExpeditions.includes(selectedDestination) ? 'COMPLETE' : (expeditionSamples[selectedDestination] || 0) + '/3');
         }
       }
     } else if (view === 'earth') {
