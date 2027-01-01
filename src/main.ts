@@ -369,7 +369,7 @@ stationDockButton.addEventListener('click', () => {
   ship.position.copy(orbitalStation.position).add(new THREE.Vector3(0, 0, 9));
   stationPanel.classList.remove('hidden');
   document.querySelectorAll('.panel').forEach(panel => { if (panel !== stationPanel) panel.classList.add('hidden'); });
-  refreshStationPanel();
+  refreshStationPanel(); saveGame();
 });
 stationRefuelButton.addEventListener('click', () => {
   if (!stationDocked || stationModules.FUEL_DEPOT < 1 || inventory.energyCell < 2 || shipFuel >= maxShipFuel) return;
@@ -403,7 +403,7 @@ stationResearchButton.addEventListener('click', () => {
 });
 document.querySelector<HTMLButtonElement>('#station-undock')!.addEventListener('click', () => {
   stationDocked = false; stationNavButton.disabled = true; stationPanel.classList.add('hidden'); shipVelocity.set(0, 0, 0);
-  refreshStationPanel();
+  refreshStationPanel(); saveGame();
 });
 const bindHold = (button: HTMLButtonElement, setter: (held: boolean) => void) => {
   button.addEventListener('pointerdown', event => {
@@ -824,7 +824,7 @@ function refreshOrbitalStation() {
   if (!stationBuilt) return;
   orbitalStation = createOrbitalStation(stationModules);
   const earth = atlas.destinations.get('EARTH');
-  orbitalStation.position.copy(earth?.position || new THREE.Vector3(28, 0, 0)).add(new THREE.Vector3(0, 12, 0));
+  orbitalStation.position.copy(earth?.position || new THREE.Vector3(28, 0, 0)).add(new THREE.Vector3(0, 38, 0));
   scene.add(orbitalStation);
   orbitalStation.visible = view === 'flight' || view === 'cosmos';
 }
@@ -1141,6 +1141,7 @@ function setView(next: typeof view) {
   const isSurface = next === 'surface';
   if (next !== 'flight' && stationDocked) { stationDocked = false; document.querySelector('#orbital-station')?.classList.add('hidden'); }
   if (orbitalStation) orbitalStation.visible = stationBuilt && (isFlight || next === 'cosmos');
+  if (next !== 'flight') stationNavButton.disabled = true;
   stationDockButton.hidden = true;
   flightControls.classList.toggle('visible', isFlight);
   expeditionReadout.classList.toggle('visible', isSurface);
@@ -1552,8 +1553,9 @@ function animate() {
     orbitalStation.rotation.y += dt * 0.012;
     if (view === 'flight' && ship) {
       const stationDistance = ship.position.distanceTo(orbitalStation.position);
-      stationDockButton.hidden = stationDocked || stationDistance > 16;
-      stationDockButton.textContent = stationDocked ? 'DOCKED · ORBITAL STATION' : 'DOCK · ' + stationDistance.toFixed(1) + ' UNITS';
+      stationDockButton.hidden = stationDocked || stationDistance > 36;
+      stationDockButton.disabled = stationDistance > 16;
+      stationDockButton.textContent = stationDistance > 16 ? 'APPROACH ORBITAL STATION · ' + stationDistance.toFixed(0) + ' U' : 'DOCK AT ORBITAL STATION';
     } else stationDockButton.hidden = true;
   } else stationDockButton.hidden = true;
   renderer.render(scene, camera);
