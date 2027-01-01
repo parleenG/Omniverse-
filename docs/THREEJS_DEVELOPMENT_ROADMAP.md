@@ -83,3 +83,15 @@ Additional work now in the active branch:
 - Timeline branching persists the chosen branch and anomaly state, but full quest graphs and independently explorable alternate histories remain future work.
 
 Automated validation runs dependency installation, TypeScript typechecking and the Vite production build. Android runtime and performance validation must still be performed on a physical device.
+
+
+## January 1, 2027 — advanced expedition loop and timeline variants
+
+- Surface deposits now enter the persistent inventory as **Xenocrystal, Isotope and Biofibre**. Isotope collection also restores ship fuel.
+- The three ship upgrade paths have three tiers each. Their final tiers require rare materials from moon and exoplanet expeditions, so players must leave Earth to fully upgrade the ship.
+- Ship construction consumes its starter blueprint materials. Upgrades consume their listed inventory costs.
+- Past and future eras now have distinct environmental palettes and physical landmarks. The selected era is restored from local save data.
+- Paradox choices update the stable/echo branch, alter the world appearance, manifest a timeline landmark and award research. The selected branch is persisted.
+- The takeoff climb-out now places the ship outside the immediate landing threshold and gives it an initial upward velocity.
+
+The timeline branches remain a foundation rather than a complete branching campaign: quest chains, NPC state, alternate historical events and branch-specific planetary layouts are still future implementation work.
