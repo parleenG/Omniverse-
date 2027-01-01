@@ -157,10 +157,49 @@ function makePlanet(spec: typeof planetSpecs[number]) {
     group.add(ring);
   }
   if (spec.name === 'EARTH') {
-    const cloud = new THREE.Mesh(
-      new THREE.SphereGeometry(spec.radius * 1.018, 40, 28),
-      new THREE.MeshStandardMaterial({ color: 0xe9f4f4, transparent: true, opacity: 0.12, roughness: 1, wireframe: false })
-    );
+    const cloudMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        cloudTime: { value: 0 },
+        cloudTint: { value: new THREE.Color(0xf2f8ff) }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormalView;
+        void main() {
+          vUv = uv;
+          vNormalView = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float cloudTime;
+        uniform vec3 cloudTint;
+        varying vec2 vUv;
+        varying vec3 vNormalView;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                     mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        void main() {
+          vec2 p = vec2(vUv.x * 13.0 + cloudTime * 0.004, vUv.y * 7.0);
+          float broad = noise(p * 1.7);
+          float detail = noise(p * 4.2 + vec2(-cloudTime * 0.002, cloudTime * 0.001));
+          float wisps = noise(p * 9.0);
+          float coverage = broad * 0.5 + detail * 0.34 + wisps * 0.16;
+          float cloud = smoothstep(0.53, 0.69, coverage);
+          float lighting = 0.58 + max(0.0, vNormalView.z) * 0.42;
+          gl_FragColor = vec4(cloudTint * lighting, cloud * 0.46);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.FrontSide
+    });
+    const cloud = new THREE.Mesh(new THREE.SphereGeometry(spec.radius * 1.018, 48, 32), cloudMaterial);
+    cloud.name = 'EARTH · ANIMATED CLOUD DECK';
     group.add(cloud);
     const atmosphere = new THREE.Mesh(
       new THREE.SphereGeometry(spec.radius * 1.07, 40, 28),
@@ -487,6 +526,14 @@ export function createMultiverseAtlas(): MultiverseAtlas {
     update: (time: number) => {
       planets.forEach((planet, index) => {
         planet.rotation.y += 0.0008 + index * 0.00015;
+        if (planetSpecs[index].name === 'EARTH') {
+          planet.traverse(object => {
+            if (object instanceof THREE.Mesh && object.name === 'EARTH · ANIMATED CLOUD DECK' && object.material instanceof THREE.ShaderMaterial) {
+              object.material.uniforms.cloudTime.value = time;
+              object.rotation.y = time * 0.0011;
+            }
+          });
+        }
         planet.position.z = Math.sin(time * (0.08 / (index + 1)) + index) * (planetSpecs[index].distance * 0.025);
       });
       deepSpaceObjects.forEach((object, index) => { object.rotation.y = time * (0.006 + index * 0.001); });
