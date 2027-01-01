@@ -133,7 +133,7 @@ surfaceAction.addEventListener('click', () => {
     view = 'flight'; scene.fog = null; surfaceAction.classList.remove('visible');
     worldLabel.textContent = 'STARSHIP · ' + selectedDestination + ' ORBIT';
     controlHint.textContent = 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER';
-  } else if (view === 'flight' && ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9 && !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:')) showPlanetSurface();
+  } else if (view === 'flight' && ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9 && !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:') && !['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination)) showPlanetSurface();
 });
 const fpsLabel = document.querySelector('#fps')!;
 const worldLabel = document.querySelector('#world-label')!;
