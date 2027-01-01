@@ -38,7 +38,7 @@ The active `threejs-mobile` branch now contains a first playable planetary-explo
 ### Prototype boundaries still open
 
 - The spherical biome surfaces are procedural geometry and color fields, not photorealistic, streamed planetary terrain. Surface movement is a simple spherical traversal controller; it is not yet a full character animation/physics system.
-- Surface resource collection currently updates research only; world-specific crafting recipes, persistent inventory/save data and return-to-world resource persistence remain to be implemented.
+- Surface resource collection currently updates research only; world-specific crafting recipes and return-to-world resource respawning remain to be implemented. Inventory, research, tier unlocks, timeline branch and collected-node state now persist locally in browser storage.
 - Star-system and galaxy destinations are navigable atlas targets, but they are not yet physically scaled multi-star simulations. Star-system planets are represented by separate selectable worlds.
 - Civilization tiers currently provide research progression and a propulsion bonus, not autonomous cities, production chains, diplomacy or megastructure construction.
 - Timeline choices currently create a small branch-state outcome and research reward; persistent quest consequences and fully distinct alternate-world scenes remain future work.
