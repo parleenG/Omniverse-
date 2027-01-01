@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 const fract=(n:number)=>n-Math.floor(n);function hash(x:number,z:number){return fract(Math.sin(x*127.1+z*311.7)*43758.5453)}function noise(x:number,z:number){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),u),THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),u),v)*2-1}
 export function heightAt(x:number,z:number){const broad=noise(x*.012,z*.012)*13,ridge=Math.pow(1-Math.abs(noise(x*.035+20,z*.035-8)),2)*10,detail=noise(x*.11,z*.11)*1.8,valley=Math.max(0,1-Math.abs(x+z*.22)/34);return broad+ridge+detail-valley*5}
+
+/** Returns a deterministic grass/dryland/rock/alpine vertex tint from local elevation and slope. */
+export function earthTerrainColorAt(height:number,slope:number):THREE.Color{
+  const grass=new THREE.Color(0x456b42),dryGrass=new THREE.Color(0x8a8056),rock=new THREE.Color(0x77776c),alpine=new THREE.Color(0xb9c6c4);
+  const dry=THREE.MathUtils.smoothstep(height,5,20)*.55;
+  const high=THREE.MathUtils.smoothstep(height,20,34);
+  return grass.lerp(dryGrass,dry).lerp(rock,THREE.MathUtils.clamp(slope*.9,0,.88)).lerp(alpine,high*.82);
+}
 function groundTexture(){
   const size=512,c=document.createElement('canvas');c.width=c.height=size;
   const ctx=c.getContext('2d')!,img=ctx.createImageData(size,size);
@@ -41,13 +49,10 @@ export function createTerrain(scene:THREE.Group){
     const centerX=-worldSize/2+tileSize*(column+.5),centerZ=-worldSize/2+tileSize*(row+.5);
     const geo=new THREE.PlaneGeometry(tileSize,tileSize,segments,segments);geo.rotateX(-Math.PI/2);
     const p=geo.attributes.position as THREE.BufferAttribute,colors:number[]=[];
-    const grass=new THREE.Color(0x456b42),dryGrass=new THREE.Color(0x8a8056),rock=new THREE.Color(0x77776c),alpine=new THREE.Color(0xb9c6c4),c=new THREE.Color();
     for(let i=0;i<p.count;i++){
       const x=p.getX(i)+centerX,z=p.getZ(i)+centerZ,h=heightAt(x,z);
       const slope=Math.min(1,Math.hypot(heightAt(x+1,z)-heightAt(x-1,z),heightAt(x,z+1)-heightAt(x,z-1))*.16);
-      const dry=THREE.MathUtils.smoothstep(h,5,20)*.55;
-      const high=THREE.MathUtils.smoothstep(h,20,34);
-      c.copy(grass).lerp(dryGrass,dry).lerp(rock,THREE.MathUtils.clamp(slope*.9,0,.88)).lerp(alpine,high*.82);
+      const c=earthTerrainColorAt(h,slope);
       p.setY(i,h);colors.push(c.r,c.g,c.b);
     }
     geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();geo.computeBoundingSphere();
