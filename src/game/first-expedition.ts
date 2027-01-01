@@ -120,3 +120,16 @@ export function getFirstExpeditionObjective(state: FirstExpeditionState): string
     case 'COMPLETE': return 'FIRST EXPEDITION COMPLETE · YOUR JOURNEY HAS BEGUN';
   }
 }
+
+export function getFirstExpeditionEngineerDialogue(state: FirstExpeditionState): string {
+  const dialogue: Record<ExpeditionStage, string> = {
+    GATHER_MATERIALS: 'Bring me 12 alloy, 6 crystal, 8 polymer and 4 energy cells. The expedition tracker shows exactly what remains.',
+    BUILD_SHIP: 'Materials are accounted for. Choose your blueprint and configuration; my engineers will handle construction.',
+    LAUNCH: 'Your ship is ready. Launch from the shipyard, then pilot manually toward your first destination.',
+    LAND_ON_WORLD: 'Keep your speed controlled on approach. Wait for the landing window, then set down safely.',
+    COLLECT_SAMPLE: 'Explore the surface and secure one rare sample. The regional intel points to a broad search sector, not an exact spot.',
+    RETURN_TO_EARTH: 'Sample secured. Set Earth as your destination and bring your ship home safely.',
+    COMPLETE: 'Excellent expedition. Your first journey is complete. The workshop is ready for your next design.'
+  };
+  return dialogue[state.stage];
+}
