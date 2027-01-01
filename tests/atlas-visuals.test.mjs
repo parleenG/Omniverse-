@@ -50,6 +50,20 @@ test('black hole accretion disk uses an animated procedural shader', () => {
 });
 
 
+test('starfield contains separately animated near, middle and distant depth layers', () => {
+  const atlas = createMultiverseAtlas();
+  const layers = [];
+  atlas.group.traverse(object => {
+    if (object instanceof THREE.Points && object.name.startsWith('STARFIELD')) layers.push(object);
+  });
+  assert.equal(layers.length, 3);
+  assert.ok(layers.some(layer => layer.name.includes('NEAR')));
+  assert.ok(layers.some(layer => layer.name.includes('MID DISTANCE')));
+  assert.ok(layers.some(layer => layer.name.includes('DISTANT')));
+  atlas.update(8);
+  assert.notEqual(layers.find(layer => layer.name.includes('DISTANT')).rotation.y, 0);
+});
+
 test('nebula uses layered animated procedural cloud shaders', () => {
   const atlas = createMultiverseAtlas();
   const nebulaMaterials = [];
