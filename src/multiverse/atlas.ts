@@ -25,7 +25,13 @@ const planetSpecs = [
   { name: 'KEPLER-186F', radius: 1.36, distance: 211, color: 0x8d6f54, roughness: 0.9 },
   { name: 'PYROXIS', radius: 1.48, distance: 229, color: 0xb54d2e, roughness: 0.92 },
   { name: 'CRYON', radius: 1.31, distance: 248, color: 0x9ac9db, roughness: 0.84 },
-  { name: 'VESPER', radius: 1.62, distance: 269, color: 0x8e6cb0, roughness: 0.9 }
+  { name: 'VESPER', radius: 1.62, distance: 269, color: 0x8e6cb0, roughness: 0.9 },
+  { name: 'RIGEL-4', radius: 1.55, distance: 352, color: 0x9e8b63, roughness: 0.88 },
+  { name: 'NOVA PRIME', radius: 1.8, distance: 369, color: 0x6c9e8c, roughness: 0.82 },
+  { name: 'AURELIA', radius: 1.7, distance: 463, color: 0xb18a6c, roughness: 0.9 },
+  { name: 'THALASSA', radius: 1.9, distance: 481, color: 0x3f8ba9, roughness: 0.76 },
+  { name: 'CINDER', radius: 1.35, distance: 557, color: 0xa94f32, roughness: 0.94 },
+  { name: 'MIRAGE', radius: 1.65, distance: 575, color: 0x8d76b4, roughness: 0.86 }
 ];
 
 function makePlanet(spec: typeof planetSpecs[number]) {
@@ -103,6 +109,40 @@ export function createMultiverseAtlas(): MultiverseAtlas {
     group.add(planet);
   }
 
+  const deepSpaceDestinations: { name: string; x: number; color: number; radius: number; kind: 'SYSTEM' | 'GALAXY' }[] = [
+    { name: 'SYSTEM: ALPHA CENTAURI', x: 340, color: 0xffd49a, radius: 6, kind: 'SYSTEM' },
+    { name: 'SYSTEM: TRAPPIST', x: 450, color: 0xffa56e, radius: 5, kind: 'SYSTEM' },
+    { name: 'SYSTEM: KEPLER', x: 545, color: 0xffdf9b, radius: 5.5, kind: 'SYSTEM' },
+    { name: 'GALAXY: ANDROMEDA', x: 760, color: 0x8e79dc, radius: 13, kind: 'GALAXY' },
+    { name: 'GALAXY: TRIANGULUM', x: 1010, color: 0x58a9c7, radius: 10, kind: 'GALAXY' },
+    { name: 'GALAXY: SOMBRERO', x: 1280, color: 0xd58b65, radius: 12, kind: 'GALAXY' }
+  ];
+  const deepSpaceObjects: THREE.Group[] = [];
+  for (const item of deepSpaceDestinations) {
+    const node = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.SphereGeometry(item.radius, 32, 24), new THREE.MeshBasicMaterial({ color: item.color }));
+    node.add(core);
+    if (item.kind === 'SYSTEM') {
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(item.radius * 1.55, 24, 18), new THREE.MeshBasicMaterial({ color: item.color, transparent: true, opacity: 0.12, side: THREE.BackSide }));
+      node.add(glow);
+      for (let p = 0; p < 3; p++) {
+        const orbit = new THREE.Mesh(new THREE.RingGeometry(12 + p * 8, 12.035 + p * 8, 48), new THREE.MeshBasicMaterial({ color: 0x9cb7cf, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+        orbit.rotation.x = -Math.PI / 2; node.add(orbit);
+      }
+    } else {
+      const arms = new THREE.Group();
+      for (let s = 0; s < 420; s++) {
+        const arm = s % 3, t = s / 420, angle = t * Math.PI * 8 + arm * Math.PI * 2 / 3;
+        const star = new THREE.Mesh(new THREE.SphereGeometry(0.16 + Math.random() * 0.14, 5, 4), new THREE.MeshBasicMaterial({ color: item.color }));
+        star.position.set(Math.cos(angle) * (2 + t * item.radius * 2.2), (Math.random() - 0.5) * 3, Math.sin(angle) * (2 + t * item.radius * 2.2));
+        arms.add(star);
+      }
+      node.add(arms);
+    }
+    node.position.set(item.x, 0, item.kind === 'GALAXY' ? -110 : 0);
+    group.add(node); destinations.set(item.name, node); deepSpaceObjects.push(node);
+  }
+
   const blackHole = new THREE.Group();
   blackHole.position.set(-48, 5, -32);
   const voidSphere = new THREE.Mesh(new THREE.SphereGeometry(6.8, 48, 32), new THREE.MeshBasicMaterial({ color: 0x010207 }));
@@ -152,6 +192,7 @@ export function createMultiverseAtlas(): MultiverseAtlas {
         planet.rotation.y += 0.0008 + index * 0.00015;
         planet.position.z = Math.sin(time * (0.08 / (index + 1)) + index) * (planetSpecs[index].distance * 0.025);
       });
+      deepSpaceObjects.forEach((object, index) => { object.rotation.y = time * (0.006 + index * 0.001); });
       blackHole.rotation.y = time * 0.045;
       disk.rotation.z = time * 0.12;
       portal.rotation.z = Math.sin(time * 0.7) * 0.08;
