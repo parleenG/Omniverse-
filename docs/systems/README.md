@@ -20,28 +20,28 @@ This directory is the system-level engineering handbook. Each subsystem gets its
 
 ## System document register
 
-The files below are created in dependency order. A document is added when that system is taken up for its focused implementation pass; it must be based on the actual source, not assumptions.
+All 18 dedicated files now exist. System 01 is fully documented from the current source. Systems 02–18 are structured scaffolds: their source paths, interfaces, implementation state and acceptance criteria must be audited and filled in when each becomes the active system. A scaffold is not an implementation claim.
 
 | Order | System | Dedicated document | Status |
 |---:|---|---|---|
 | 01 | Earth environment: terrain, water, foliage, sky and lighting | [01-earth-environment.md](01-earth-environment.md) | Documented; lake animation and instanced foliage wind added, CI passed |
-| 02 | Planetary surfaces, biomes, resources and local atmosphere | [02-planetary-surfaces.md](02-planetary-surfaces.md) | Next |
-| 03 | Celestial atlas: stars, planets, moons, nebulae, black holes and wormholes | [03-celestial-atlas.md](03-celestial-atlas.md) | Queued |
-| 04 | Renderer: materials, lighting, shadows, post-processing and quality tiers | [04-renderer-and-quality.md](04-renderer-and-quality.md) | Queued |
-| 05 | Spacecraft models, materials, cockpit and visual effects | [05-spacecraft-visuals.md](05-spacecraft-visuals.md) | Queued |
-| 06 | Orbital station visuals, modules and docking presentation | [06-orbital-station.md](06-orbital-station.md) | Queued |
-| 07 | Player flight, landing, takeoff and navigation | [07-flight-and-navigation.md](07-flight-and-navigation.md) | Queued |
-| 08 | Touch controls, input mapping and camera | [08-input-and-camera.md](08-input-and-camera.md) | Queued |
-| 09 | Resource placement, scanning and collection | [09-resources-and-scanning.md](09-resources-and-scanning.md) | Queued |
-| 10 | Ship blueprints, workshop, deposits and construction | [10-shipyard-and-fleet.md](10-shipyard-and-fleet.md) | Queued |
-| 11 | Civilization research, facilities and production | [11-civilization-progression.md](11-civilization-progression.md) | Queued |
-| 12 | Local saves, schema migration and recovery | [12-save-and-persistence.md](12-save-and-persistence.md) | Queued |
-| 13 | First expedition, quests, story and timeline | [13-campaign-and-story.md](13-campaign-and-story.md) | Queued |
-| 14 | Weather, seasons and environmental events | [14-weather-and-environment.md](14-weather-and-environment.md) | Queued |
-| 15 | Physics, collision, character movement and interaction | [15-physics-and-collision.md](15-physics-and-collision.md) | Queued |
-| 16 | HUD, menus, panels and accessibility | [16-ui-and-accessibility.md](16-ui-and-accessibility.md) | Queued |
-| 17 | Audio, feedback and presentation | [17-audio-and-feedback.md](17-audio-and-feedback.md) | Queued |
-| 18 | Build, CI, browser testing and Android release | [18-build-and-release.md](18-build-and-release.md) | Queued |
+| 02 | Planetary surfaces, biomes, resources and local atmosphere | [02-planetary-surfaces.md](02-planetary-surfaces.md) | Scaffold; audit after System 01 |
+| 03 | Celestial atlas: stars, planets, moons, nebulae, black holes and wormholes | [03-celestial-atlas.md](03-celestial-atlas.md) | Scaffold; audit when active |
+| 04 | Renderer: materials, lighting, shadows, post-processing and quality tiers | [04-renderer-and-quality.md](04-renderer-and-quality.md) | Scaffold; audit when active |
+| 05 | Spacecraft models, materials, cockpit and visual effects | [05-spacecraft-visuals.md](05-spacecraft-visuals.md) | Scaffold; audit when active |
+| 06 | Orbital station visuals, modules and docking presentation | [06-orbital-station.md](06-orbital-station.md) | Scaffold; audit when active |
+| 07 | Player flight, landing, takeoff and navigation | [07-flight-and-navigation.md](07-flight-and-navigation.md) | Scaffold; audit when active |
+| 08 | Touch controls, input mapping and camera | [08-input-and-camera.md](08-input-and-camera.md) | Scaffold; audit when active |
+| 09 | Resource placement, scanning and collection | [09-resources-and-scanning.md](09-resources-and-scanning.md) | Scaffold; audit when active |
+| 10 | Ship blueprints, workshop, deposits and construction | [10-shipyard-and-fleet.md](10-shipyard-and-fleet.md) | Scaffold; audit when active |
+| 11 | Civilization research, facilities and production | [11-civilization-progression.md](11-civilization-progression.md) | Scaffold; audit when active |
+| 12 | Local saves, schema migration and recovery | [12-save-and-persistence.md](12-save-and-persistence.md) | Scaffold; audit when active |
+| 13 | First expedition, quests, story and timeline | [13-campaign-and-story.md](13-campaign-and-story.md) | Scaffold; audit when active |
+| 14 | Weather, seasons and environmental events | [14-weather-and-environment.md](14-weather-and-environment.md) | Scaffold; audit when active |
+| 15 | Physics, collision, character movement and interaction | [15-physics-and-collision.md](15-physics-and-collision.md) | Scaffold; audit when active |
+| 16 | HUD, menus, panels and accessibility | [16-ui-and-accessibility.md](16-ui-and-accessibility.md) | Scaffold; audit when active |
+| 17 | Audio, feedback and presentation | [17-audio-and-feedback.md](17-audio-and-feedback.md) | Scaffold; audit when active |
+| 18 | Build, CI, browser testing and Android release | [18-build-and-release.md](18-build-and-release.md) | Scaffold; audit when active |
 
 ## Project-level references
 
@@ -53,4 +53,4 @@ The files below are created in dependency order. A document is added when that s
 
 ## Current execution focus
 
-The visual-world milestone remains Phase 0 and is the active priority. System 01 (Earth environment) is the first focused documentation and implementation unit. Do not move to another system until its current change set has tests and a successful CI result. Android visual inspection remains a separate required validation gate.
+The visual-world milestone remains Phase 0 and is the active priority. System 01 (Earth environment) is the only active system. Systems 02–18 have dedicated documentation scaffolds but must not be implemented in parallel. Finish System 01's visual tasks, tests, documentation and CI verification before moving to System 02. Android visual inspection remains a separate required validation gate.
