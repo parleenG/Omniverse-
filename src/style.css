@@ -13,3 +13,13 @@
 #landing-readout,#paradox-events{margin-top:9px;padding:10px;background:#56c5a415;color:#a8e8d4;font:8px 'DM Mono',monospace;line-height:1.6;letter-spacing:.05em}
 .surface-action{position:absolute;right:22px;bottom:54px;pointer-events:auto;padding:13px 18px;border:1px solid #9de4c9;background:#0c302dcc;color:#d9fff0;font:10px 'DM Mono',monospace;letter-spacing:.1em;display:none}
 .surface-action.visible{display:block}
+
+
+.flight-controls{position:absolute;right:18px;bottom:92px;display:none;align-items:center;gap:8px;pointer-events:auto}
+.flight-controls.visible{display:flex}
+.flight-readout{min-width:128px;padding:10px 12px;background:#071522d9;border:1px solid #8bb7b355;color:#bcebd9;font:8px 'DM Mono',monospace;letter-spacing:.06em;backdrop-filter:blur(10px)}
+.flight-control{min-width:64px;padding:13px 12px;border:1px solid #8bb7b388;background:#0b2530e8;color:#e2f8ef;font:9px 'DM Mono',monospace;letter-spacing:.08em;touch-action:none}
+.flight-control.boost{border-color:#e8a65c;color:#ffe0ae;background:#392514d9}
+.flight-control.brake{border-color:#7dc7dc;color:#c8f1ff;background:#102b3bd9}
+.flight-control:active{transform:scale(.96);filter:brightness(1.25)}
+@media(max-width:700px){.flight-controls{right:12px;bottom:116px;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 125px)}.flight-readout{width:100%;text-align:right}.flight-control{min-width:58px;padding:12px 9px}}
