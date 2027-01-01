@@ -429,6 +429,34 @@ function createStarship() {
       pod.position.set(-0.3, -0.1, side * 2.05); pod.castShadow = true; ship.add(pod);
     }
   }
+  if (shipClass === 'EXPLORER' || shipClass === 'HAULER') {
+    const panelMaterial = new THREE.MeshStandardMaterial({ color: 0x1e4f70, metalness: 0.72, roughness: 0.3, emissive: 0x0a263c, emissiveIntensity: 0.25 });
+    for (const side of [-1, 1]) {
+      const boom = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.12), new THREE.MeshStandardMaterial({ color: 0x8299a5, metalness: 0.82, roughness: 0.28 }));
+      boom.position.set(-0.15, 0.45, side * (shipClass === 'HAULER' ? 3.1 : 2.15));
+      ship.add(boom);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.08, 1.35), panelMaterial);
+      panel.position.set(-0.15, 0.48, side * (shipClass === 'HAULER' ? 4.0 : 3.0));
+      ship.add(panel);
+      for (let stripe = -1; stripe <= 1; stripe++) {
+        const cell = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.025, 0.025), new THREE.MeshBasicMaterial({ color: 0x69c8e5 }));
+        cell.position.set(-0.15, 0.535, side * (shipClass === 'HAULER' ? 4.0 : 3.0) + stripe * 0.38);
+        ship.add(cell);
+      }
+    }
+  }
+  if (scannerTier > 0) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 1.05 + scannerTier * 0.22, 8), new THREE.MeshStandardMaterial({ color: 0x9eabb4, metalness: 0.85, roughness: 0.25 }));
+    mast.position.set(0.1, 1.05, 0);
+    ship.add(mast);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.62 + scannerTier * 0.12, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.MeshStandardMaterial({ color: 0x82bdc7, metalness: 0.7, roughness: 0.24, side: THREE.DoubleSide }));
+    dish.position.set(0.1, 1.65 + scannerTier * 0.22, 0);
+    dish.rotation.x = Math.PI;
+    ship.add(dish);
+    const scannerGlow = new THREE.Mesh(new THREE.SphereGeometry(0.12 + scannerTier * 0.035, 10, 8), new THREE.MeshBasicMaterial({ color: 0x73f5df }));
+    scannerGlow.position.set(0.1, 1.58 + scannerTier * 0.22, 0);
+    ship.add(scannerGlow);
+  }
   const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0x48b9d4, metalness: 0.2, roughness: 0.12, transmission: 0.22, transparent: true, opacity: 0.88 }));
   cockpit.position.set(2.3, 0.55, 0);
   ship.add(cockpit);
