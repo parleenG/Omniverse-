@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readJsonSave, writeJsonSave } from '../src/game/local-save.ts';
+import { readJsonSave, readStorageString, writeJsonSave } from '../src/game/local-save.ts';
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -21,6 +21,14 @@ test('save reader returns parsed object and tolerates missing or malformed value
 
 test('save reader handles storage access being blocked', () => {
   assert.deepEqual(readJsonSave('save', () => { throw new Error('SecurityError'); }), {});
+});
+
+
+test('ship preference reads safely when browser storage is unavailable', () => {
+  const storage = memoryStorage({ ship: 'SCOUT' });
+  assert.equal(readStorageString('ship', () => storage), 'SCOUT');
+  assert.equal(readStorageString('missing', () => storage), null);
+  assert.equal(readStorageString('ship', () => { throw new Error('SecurityError'); }), null);
 });
 
 test('save writer serializes snapshots and reports unavailable storage', () => {
