@@ -216,9 +216,9 @@ void AOCPlanetSurfaceStreamer::BuildChunk(const FIntPoint& Coordinate)
         }
     };
 
-    ScatterMeshes(TreeMeshes, 12, 0.85f, 1.55f, 28.0f, true);
-    ScatterMeshes(RockMeshes, 18, 0.55f, 1.65f, 48.0f, true);
-    ScatterMeshes(GroundCoverMeshes, 56, 0.45f, 0.95f, 18.0f, false);
+    ScatterMeshes(TreeMeshes, TreesPerMeshPerChunk, 0.85f, 1.55f, 28.0f, bFoliageCollision);
+    ScatterMeshes(RockMeshes, RocksPerMeshPerChunk, 0.55f, 1.65f, 48.0f, bFoliageCollision);
+    ScatterMeshes(GroundCoverMeshes, GroundCoverPerMeshPerChunk, 0.45f, 0.95f, 18.0f, false);
     ActiveFoliageComponents.Add(Coordinate, MoveTemp(ChunkFoliage));
 }
 
@@ -235,56 +235,69 @@ void AOCPlanetSurfaceStreamer::UpdateChunks()
         FMath::FloorToInt(PlayerLocal.X / SafeChunkSize),
         FMath::FloorToInt(PlayerLocal.Y / SafeChunkSize));
 
-    if (Center == LastCenter && ActiveChunks.Num() > 0)
+    // Rebuild the desired set only when the player crosses a chunk boundary.
+    // Chunk creation itself is budgeted below to avoid a large first-frame hitch.
+    if (Center != LastCenter || (ActiveChunks.Num() == 0 && PendingChunks.Num() == 0))
     {
-        return;
-    }
-    LastCenter = Center;
+        LastCenter = Center;
+        PendingChunks.Reset();
 
-    const int32 Radius = FMath::Clamp(ChunkRadius, 1, 4);
-    TSet<FIntPoint> Desired;
-    for (int32 X = -Radius; X <= Radius; ++X)
-    {
-        for (int32 Y = -Radius; Y <= Radius; ++Y)
+        const int32 Radius = FMath::Clamp(ChunkRadius, 1, 4);
+        TSet<FIntPoint> Desired;
+        for (int32 X = -Radius; X <= Radius; ++X)
         {
-            const FIntPoint Coordinate(Center.X + X, Center.Y + Y);
-            Desired.Add(Coordinate);
-            if (!ActiveChunks.Contains(Coordinate))
+            for (int32 Y = -Radius; Y <= Radius; ++Y)
             {
-                BuildChunk(Coordinate);
-            }
-        }
-    }
-
-    TArray<FIntPoint> StaleChunks;
-    for (const TPair<FIntPoint, TObjectPtr<UProceduralMeshComponent>>& Pair : ActiveChunks)
-    {
-        if (!Desired.Contains(Pair.Key))
-        {
-            StaleChunks.Add(Pair.Key);
-        }
-    }
-
-    for (const FIntPoint& Coordinate : StaleChunks)
-    {
-        if (TObjectPtr<UProceduralMeshComponent>* Found = ActiveChunks.Find(Coordinate))
-        {
-            if (IsValid(Found->Get()))
-            {
-                Found->Get()->DestroyComponent();
-            }
-        }
-        if (TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>* Foliage = ActiveFoliageComponents.Find(Coordinate))
-        {
-            for (TObjectPtr<UHierarchicalInstancedStaticMeshComponent>& Component : *Foliage)
-            {
-                if (IsValid(Component.Get()))
+                const FIntPoint Coordinate(Center.X + X, Center.Y + Y);
+                Desired.Add(Coordinate);
+                if (!ActiveChunks.Contains(Coordinate))
                 {
-                    Component->DestroyComponent();
+                    PendingChunks.Add(Coordinate);
                 }
             }
         }
-        ActiveFoliageComponents.Remove(Coordinate);
-        ActiveChunks.Remove(Coordinate);
+
+        TArray<FIntPoint> StaleChunks;
+        for (const TPair<FIntPoint, TObjectPtr<UProceduralMeshComponent>>& Pair : ActiveChunks)
+        {
+            if (!Desired.Contains(Pair.Key))
+            {
+                StaleChunks.Add(Pair.Key);
+            }
+        }
+
+        for (const FIntPoint& Coordinate : StaleChunks)
+        {
+            if (TObjectPtr<UProceduralMeshComponent>* Found = ActiveChunks.Find(Coordinate))
+            {
+                if (IsValid(Found->Get()))
+                {
+                    Found->Get()->DestroyComponent();
+                }
+            }
+            if (TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>>* Foliage = ActiveFoliageComponents.Find(Coordinate))
+            {
+                for (TObjectPtr<UHierarchicalInstancedStaticMeshComponent>& Component : *Foliage)
+                {
+                    if (IsValid(Component.Get()))
+                    {
+                        Component->DestroyComponent();
+                    }
+                }
+            }
+            ActiveFoliageComponents.Remove(Coordinate);
+            ActiveChunks.Remove(Coordinate);
+        }
+    }
+
+    // One chunk per streaming tick keeps procedural mesh creation bounded.
+    if (PendingChunks.Num() > 0)
+    {
+        const FIntPoint NextChunk = PendingChunks[0];
+        PendingChunks.RemoveAt(0, 1, EAllowShrinking::No);
+        if (!ActiveChunks.Contains(NextChunk))
+        {
+            BuildChunk(NextChunk);
+        }
     }
 }
