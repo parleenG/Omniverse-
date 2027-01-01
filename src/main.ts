@@ -314,7 +314,7 @@ const shipClassSelector = document.createElement('div');
 shipClassSelector.className = 'ship-class-select';
 shipClassSelector.setAttribute('aria-label', 'Starship class');
 const shipClassButtons = {} as Record<ShipClass, HTMLButtonElement>;
-const shipClassDescriptions: Record<ShipClass, string> = { EXPLORER: 'BALANCED · LONG-RANGE', SCOUT: 'FAST · AGILE', HAULER: 'HEAVY · STABLE' };
+const shipClassDescriptions: Record<ShipClass, string> = { EXPLORER: 'BALANCED · LONG-RANGE · 40 CARGO', SCOUT: 'FAST · AGILE · 24 CARGO', HAULER: 'HEAVY · STABLE · 72 CARGO' };
 const refitCosts: Record<ShipClass, Partial<typeof inventory>> = {
   EXPLORER: { alloy: 8, crystal: 4, polymer: 4 },
   SCOUT: { alloy: 10, crystal: 6, energyCell: 5 },
