@@ -66,6 +66,8 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
   for (let i = 0; i < positions.count; i++) {
     const direction = new THREE.Vector3(positions.getX(i), positions.getY(i), positions.getZ(i)).normalize();
     const elevation = sampleElevation(direction);
+    const detail = hash(Math.round(direction.x * 57), Math.round(direction.y * 57), Math.round(direction.z * 57), seed + 13);
+    const ridgeWave = Math.sin(direction.x * 19 + direction.z * 13) * Math.cos(direction.y * 21 - direction.z * 9);
     const surfaceRadius = radius + elevation;
     direction.multiplyScalar(surfaceRadius);
     positions.setXYZ(i, direction.x, direction.y, direction.z);
