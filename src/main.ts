@@ -1114,6 +1114,8 @@ function animate() {
       const thrust = flightForward.multiplyScalar(input.y).add(flightRight.multiplyScalar(input.x)).clampLength(0, 1);
       const boosting = boostHeld || controls.boosting;
       const braking = brakeHeld || controls.braking;
+      const designStats = configuredStats(activeBlueprintId, shipConfiguration);
+      const configurationBurn = 1 + shipConfiguration.speed * 0.18;
       if (braking) {
         shipVelocity.multiplyScalar(Math.exp(-4.8 * dt));
       } else if (thrust.lengthSq() > 0.001 && shipFuel > 0) {
@@ -1121,15 +1123,13 @@ function animate() {
         const classAcceleration = shipClass === 'SCOUT' ? 1.35 : shipClass === 'HAULER' ? 0.78 : 1;
         const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
         const cargoAccelerationFactor = 1 - cargoLoad * 0.22;
-        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * cargoAccelerationFactor * boostFactor * dt);
+        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * (1 + shipConfiguration.speed * 0.1) * cargoAccelerationFactor * boostFactor * dt);
         shipFuel = Math.max(0, shipFuel - dt * (boosting ? 1.55 : 0.16) * configurationBurn);
       }
       shipVelocity.multiplyScalar(Math.exp(-0.035 * dt));
       const classSpeed = shipClass === 'SCOUT' ? 1.25 : shipClass === 'HAULER' ? 0.82 : 1;
       const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
       const cargoSpeedFactor = 1 - cargoLoad * 0.12;
-      const designStats = configuredStats(activeBlueprintId, shipConfiguration);
-      const configurationBurn = 1 + shipConfiguration.speed * 0.18;
       const maxSpeed = (designStats.speed + civilizationTier * 4 + shipEngineTier * 12) * (boosting ? 1.45 : 1) * classSpeed * cargoSpeedFactor;
       shipVelocity.clampLength(0, maxSpeed);
       ship.position.addScaledVector(shipVelocity, dt);
