@@ -24,7 +24,7 @@ The files below are created in dependency order. A document is added when that s
 
 | Order | System | Dedicated document | Status |
 |---:|---|---|---|
-| 01 | Earth environment: terrain, water, foliage, sky and lighting | [01-earth-environment.md](01-earth-environment.md) | Documented; lake normal-flow animation added, CI passed |
+| 01 | Earth environment: terrain, water, foliage, sky and lighting | [01-earth-environment.md](01-earth-environment.md) | Documented; lake animation and instanced foliage wind added, CI passed |
 | 02 | Planetary surfaces, biomes, resources and local atmosphere | [02-planetary-surfaces.md](02-planetary-surfaces.md) | Next |
 | 03 | Celestial atlas: stars, planets, moons, nebulae, black holes and wormholes | [03-celestial-atlas.md](03-celestial-atlas.md) | Queued |
 | 04 | Renderer: materials, lighting, shadows, post-processing and quality tiers | [04-renderer-and-quality.md](04-renderer-and-quality.md) | Queued |
