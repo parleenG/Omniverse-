@@ -85,6 +85,9 @@ const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0 };
 const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
 const pickups: THREE.Group[] = [];
 let temporalEra = 'PRESENT';
+let researchPoints = 0;
+let civilizationTier = 0;
+const civilizationCosts = [0,5,12,22,35,52,75,105,145,195,260];
 let selectedDestination = 'EARTH';
 let closeApproach = false;
 let destinationTarget = new THREE.Vector3(28, 0, 0);
@@ -259,7 +262,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(button => {
     }
   });
 });
-document.querySelector('[data-era="PRESENT"]')?.classList.add('selected');
+document.querySelector('[data-era="PRESENT"]')?.classList.add('selected');\nconst paradoxEvents = document.querySelector('#paradox-events')!;\nfunction triggerParadoxEvent() {\n  paradoxEvents.innerHTML = '';\n  const title = document.createElement('strong'); title.textContent = 'CHRONO-STORM: THE ECHO OF TOMORROW'; paradoxEvents.append(title);\n  const copy = document.createElement('p'); copy.textContent = 'A future signal has appeared in the present. Choose whether to preserve the known timeline or follow the anomaly.'; paradoxEvents.append(copy);\n  for (const [label, outcome] of [['ANCHOR THE TIMELINE','ANCHOR'],['FOLLOW THE ECHO','ECHO']]) { const choice = document.createElement('button'); choice.className = 'ship-action'; choice.textContent = label; choice.addEventListener('click', () => { temporalEra = outcome === 'ANCHOR' ? 'PRESENT' : 'PARADOX'; researchPoints += outcome === 'ECHO' ? 8 : 3; refreshCivilization(); scene.background = new THREE.Color(outcome === 'ECHO' ? 0x281746 : 0x142b39); fog.color.set(outcome === 'ECHO' ? 0x40336f : 0x9ab9c3); document.querySelector('#timeline-readout')!.textContent = outcome === 'ECHO' ? 'BRANCH CREATED: ECHO FUTURE · +8 RESEARCH · CONSEQUENCES RECORDED' : 'TIMELINE ANCHORED · +3 RESEARCH · PARADOX CONTAINED'; paradoxEvents.innerHTML = ''; }); paradoxEvents.append(choice); }\n}
 
 function resize() {
   camera.aspect = innerWidth / innerHeight;
