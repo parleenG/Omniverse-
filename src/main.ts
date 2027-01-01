@@ -267,7 +267,16 @@ for (const kind of Object.keys(infrastructure) as InfrastructureKind[]) {
 pickups.forEach((pickup, index) => { if (collectedEarth.includes(index)) pickup.visible = false; });
 enableFrustumCulling(earthWorld);
 markInstancedRenderables(earthWorld);
+function syncActiveFleetState() {
+  if (!shipBuilt) return;
+  if (!ownedBlueprintIds.includes(activeBlueprintId)) ownedBlueprintIds.push(activeBlueprintId);
+  fleetShipStates[activeBlueprintId] = {
+    shipClass, configuration: { ...shipConfiguration }, fuel: shipFuel, hullIntegrity,
+    engineTier: shipEngineTier, fuelTankTier, scannerTier, suitTier, suitIntegrity
+  };
+}
 function saveGame() {
+  syncActiveFleetState();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
