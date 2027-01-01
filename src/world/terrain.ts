@@ -127,6 +127,9 @@ export function createWater(scene:THREE.Group){
       float shoreNoise=sin(vUv.x*190.0+uWaterTime*.7)*sin(vUv.y*145.0-uWaterTime*.5);
       float shoreFoam=(1.0-smoothstep(.006,.032,shoreEdge))*smoothstep(-.2,.5,shoreNoise);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.86,.82),shoreFoam*.42);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <output_fragment>',`float waterFresnel=pow(1.0-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.0,1.0),5.0);
+      outgoingLight=mix(outgoingLight,vec3(.48,.68,.73),waterFresnel*.2);
+      #include <output_fragment>`);
     material.userData.waterTimeUniform=shader.uniforms.uWaterTime;
   };
   const water=new THREE.Mesh(geo,material);water.position.set(8,1.25,-30);water.name='Frontier lake';water.receiveShadow=true;scene.add(water);return water;
