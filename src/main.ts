@@ -14,7 +14,7 @@ import { readJsonSave, readStorageString, writeJsonSave, sanitizeNumericRecord, 
 import { advanceFirstExpedition, getFirstExpeditionObjective, getFirstExpeditionEngineerDialogue, normalizeFirstExpeditionState, type FirstExpeditionEvent, type FirstExpeditionState } from './game/first-expedition';
 import { advanceWorkshopConstruction, canDepositWorkshopMaterials, depositWorkshopMaterials, workshopMaterialsReady } from './game/workshop';
 import './style.css';
-import { applyPolyHavenForestLighting } from './world/photoreal-ground';
+import { applyPolyHavenForestLighting } from './world/photoreal-ground.ts';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const scene = new THREE.Scene();
