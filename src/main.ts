@@ -1061,7 +1061,7 @@ function animate() {
         saveGame();
       }
       const suitFactor = suitIntegrity <= 0 ? 0.45 : 1;
-      expeditionReadout.textContent = 'SUIT INTEGRITY ' + Math.round(suitIntegrity) + '% · ' + (hazardousBiome ? (suitIntegrity <= 0 ? 'CRITICAL · MOVEMENT LIMITED' : 'ENVIRONMENTAL EXPOSURE') : 'SAFE ZONE');
+      expeditionReadout.textContent = 'SUIT INTEGRITY ' + Math.round(suitIntegrity) + '% · ' + (hazardousBiome ? (suitIntegrity <= 0 ? 'CRITICAL · MOVEMENT LIMITED' : 'ENVIRONMENTAL EXPOSURE') : 'SAFE ZONE') + ' · RESOURCE SECTORS: XENO NORTH HIGHLANDS · ISOTOPE SOUTH POLAR CRATERS · BIOFIBRE EQUATORIAL BELT';
       surfaceLongitude += input.x * dt * 0.75 * suitFactor;
       surfaceLatitude = THREE.MathUtils.clamp(surfaceLatitude + input.y * dt * 0.55 * suitFactor, -1.35, 1.35);
       const normal = new THREE.Vector3(Math.cos(surfaceLatitude) * Math.cos(surfaceLongitude), Math.sin(surfaceLatitude), Math.cos(surfaceLatitude) * Math.sin(surfaceLongitude));
