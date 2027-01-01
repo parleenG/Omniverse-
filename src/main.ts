@@ -467,7 +467,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(button => {
     }
   });
 });
-document.querySelector('[data-era="PRESENT"]')?.classList.add('selected');
+document.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(button => button.classList.toggle('selected', button.dataset.era === temporalEra));
+const restoredEraButton = document.querySelector<HTMLButtonElement>('[data-era="' + temporalEra + '"]');
+if (restoredEraButton) document.querySelector('#timeline-readout')!.textContent = 'TEMPORAL COORDINATE: ' + temporalEra + ' · ' + restoredEraButton.dataset.year;
 const paradoxEvents = document.querySelector('#paradox-events')!;
 function createTemporalLandmark(era: string) {
   if (temporalAnomaly?.parent) temporalAnomaly.parent.remove(temporalAnomaly);
@@ -517,6 +519,8 @@ function triggerParadoxEvent() {
       if (activeSurface) { const normal = player.position.clone().normalize(); temporalAnomaly.position.copy(normal).multiplyScalar(activeSurface.radius + 0.5); temporalAnomaly.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), normal); activeSurface.group.add(temporalAnomaly); } else { temporalAnomaly.position.set(player.position.x + 5, player.position.y + 1, player.position.z + 5); earthWorld.add(temporalAnomaly); }
       scene.background = new THREE.Color(outcome === 'ECHO' ? 0x281746 : 0x142b39); fog.color.set(outcome === 'ECHO' ? 0x40336f : 0x9ab9c3); document.querySelector('#timeline-readout')!.textContent = outcome === 'ECHO' ? 'BRANCH CREATED: ECHO FUTURE · +8 RESEARCH · ANOMALY MANIFESTED' : 'TIMELINE ANCHORED · +3 RESEARCH · STABILITY RELAY MANIFESTED'; paradoxEvents.innerHTML = ''; }); paradoxEvents.append(choice); }
 }
+
+if (temporalEra === 'PAST' || temporalEra === 'FUTURE') createTemporalLandmark(temporalEra);
 
 function resize() {
   camera.aspect = innerWidth / innerHeight;
