@@ -90,3 +90,4 @@ See [`VISUAL_PHYSICS_STORY_DESIGN.md`](VISUAL_PHYSICS_STORY_DESIGN.md) for the r
 
 - Exposed `MoonlightIntensity`, `DayAmbientIntensity`, and `NightAmbientIntensity` as editor-tunable properties. The skylight fill now follows the same day/night blend without enabling real-time scene capture, preserving a lower-cost mobile baseline.
 - These are lighting controls, not proof of final exposure or material response; the default map still needs authored assets and in-engine validation.
+- Clear, overcast, foggy, and rain presets now adjust atmospheric fog and scale direct/ambient light. This is an atmospheric lighting response only: it does not yet create volumetric clouds, rain particles, wet-surface materials, wind-driven foliage, or weather audio.
