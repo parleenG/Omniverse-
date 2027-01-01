@@ -20,6 +20,7 @@
       <button class="nav-btn" data-view="blackhole">BLACK HOLE</button>
       <button class="nav-btn" data-panel="destinations">DESTINATIONS</button>
       <button class="nav-btn" data-panel="shipyard">SHIPYARD</button>
+      <button class="nav-btn" id="station-nav" data-panel="orbital-station" hidden disabled>ORBITAL STATION</button>
       <button class="nav-btn" data-panel="civilizations">CIVILIZATIONS</button>
       <button class="nav-btn" data-panel="timeline">TIME TRAVEL</button>
     </nav>
@@ -31,6 +32,20 @@
       <div id="ship-status" class="ship-status"></div>
       <button id="build-ship" class="ship-action" disabled>GATHER REQUIRED MATERIALS</button>
       <button id="launch-ship" class="ship-action secondary" disabled>LAUNCH STARSHIP</button>
+    </section>
+    <section id="orbital-station" class="panel hidden">
+      <div class="panel-head"><div><small>EARTH ORBIT · PLAYER OWNED</small><h2>ORBITAL STATION</h2></div><button class="close-panel" aria-label="Close">×</button></div>
+      <p class="panel-copy">Dock to service your ship, store rare discoveries and prepare the next expedition. Services require the matching station module.</p>
+      <div id="station-status" class="ship-readout">STATION STATUS · AWAITING DOCKING</div>
+      <div id="station-module-readout" class="station-module-readout"></div>
+      <div id="station-services" class="station-services">
+        <button id="station-refuel" class="ship-action">FUEL DEPOT · REFUEL</button>
+        <button id="station-repair" class="ship-action secondary">REPAIR BAY · REPAIR</button>
+        <button id="station-deposit" class="ship-action secondary">CARGO VAULT · STORE CARGO</button>
+        <button id="station-withdraw" class="ship-action secondary">CARGO VAULT · RETRIEVE CARGO</button>
+        <button id="station-research" class="ship-action secondary">SCIENCE LAB · ANALYSE SAMPLES</button>
+      </div>
+      <button id="station-undock" class="ship-action">UNDOCK AND RESUME FLIGHT</button>
     </section>
     <section id="destinations" class="panel hidden">
       <div class="panel-head"><div><small>INTERSTELLAR FLIGHT NETWORK</small><h2>CELESTIAL DESTINATIONS</h2></div><button class="close-panel" aria-label="Close">×</button></div>
