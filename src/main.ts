@@ -419,6 +419,7 @@ function setView(next: typeof view) {
     earthWorld.add(player);
     player.position.set(0, heightAt(0, 0), 0);
     player.rotation.set(0, 0, 0);
+    if (temporalEra === 'PAST' || temporalEra === 'FUTURE') createTemporalLandmark(temporalEra);
   }
   const isEarth = next === 'earth';
   const isFlight = next === 'flight';
