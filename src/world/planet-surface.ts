@@ -18,6 +18,59 @@ function hash(x: number, y: number, z: number, seed: number) {
   return n - Math.floor(n);
 }
 
+const biomeDetailMaps = new Map<PlanetBiome, { normalMap: THREE.DataTexture; roughnessMap: THREE.DataTexture }>();
+
+function createBiomeDetailMaps(biome: PlanetBiome, seed: number) {
+  const cached = biomeDetailMaps.get(biome);
+  if (cached) return cached;
+  const size = 256;
+  const normalPixels = new Uint8Array(size * size * 4);
+  const roughnessPixels = new Uint8Array(size * size * 4);
+  const heightAt = (u: number, v: number) => {
+    const broad = hash(Math.floor(u * 18), Math.floor(v * 18), 0, seed + 301);
+    const medium = hash(Math.floor(u * 47), Math.floor(v * 47), 0, seed + 509);
+    const fine = hash(Math.floor(u * 113), Math.floor(v * 113), 0, seed + 701);
+    const ridge = biome === 'VOLCANIC BADLANDS' ? Math.abs(Math.sin(u * 41 + Math.sin(v * 17) * 2)) : 0;
+    const fissure = biome === 'ICE SHELF' || biome === 'FROZEN OCEAN' ? Math.pow(Math.max(0, Math.sin(u * 23 + v * 31)), 9) : 0;
+    return broad * 0.48 + medium * 0.32 + fine * 0.2 + ridge * 0.18 + fissure * 0.14;
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size, v = y / size;
+      const left = heightAt(u - 1 / size, v), right = heightAt(u + 1 / size, v);
+      const down = heightAt(u, v - 1 / size), up = heightAt(u, v + 1 / size);
+      const nx = (left - right) * 2.4;
+      const ny = (down - up) * 2.4;
+      const length = Math.sqrt(nx * nx + ny * ny + 1);
+      const index = (y * size + x) * 4;
+      normalPixels[index] = Math.round((nx / length * 0.5 + 0.5) * 255);
+      normalPixels[index + 1] = Math.round((ny / length * 0.5 + 0.5) * 255);
+      normalPixels[index + 2] = Math.round((1 / length * 0.5 + 0.5) * 255);
+      normalPixels[index + 3] = 255;
+      const roughness = biome === 'FROZEN OCEAN' || biome === 'ICE SHELF'
+        ? 0.2 + heightAt(u, v) * 0.28
+        : biome === 'VOLCANIC BADLANDS' ? 0.72 + heightAt(u, v) * 0.25 : 0.76 + heightAt(u, v) * 0.2;
+      roughnessPixels[index] = roughnessPixels[index + 1] = roughnessPixels[index + 2] = Math.round(THREE.MathUtils.clamp(roughness, 0, 1) * 255);
+      roughnessPixels[index + 3] = 255;
+    }
+  }
+  const normalMap = new THREE.DataTexture(normalPixels, size, size, THREE.RGBAFormat);
+  normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+  normalMap.generateMipmaps = true;
+  normalMap.minFilter = THREE.LinearMipmapLinearFilter;
+  normalMap.magFilter = THREE.LinearFilter;
+  normalMap.needsUpdate = true;
+  const roughnessMap = new THREE.DataTexture(roughnessPixels, size, size, THREE.RGBAFormat);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.generateMipmaps = true;
+  roughnessMap.minFilter = THREE.LinearMipmapLinearFilter;
+  roughnessMap.magFilter = THREE.LinearFilter;
+  roughnessMap.needsUpdate = true;
+  const maps = { normalMap, roughnessMap };
+  biomeDetailMaps.set(biome, maps);
+  return maps;
+}
+
 type ElevationSampler = (direction: THREE.Vector3) => number;
 const elevationSamplers = new Map<string, ElevationSampler>();
 
@@ -60,7 +113,18 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
   const color = new THREE.Color();
   const seed = name.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const sampleElevation = createElevationSampler(biome, seed);
-  const terrainMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: biome === 'FROZEN OCEAN' || biome === 'ICE SHELF' ? 0.62 : 0.94, metalness: 0.02 });
+  const detailMaps = createBiomeDetailMaps(biome, seed);
+  const icy = biome === 'FROZEN OCEAN' || biome === 'ICE SHELF';
+  const terrainMaterial = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: icy ? 0.42 : biome === 'VOLCANIC BADLANDS' ? 0.9 : 0.82,
+    metalness: icy ? 0.06 : 0.02,
+    normalMap: detailMaps.normalMap,
+    normalScale: new THREE.Vector2(icy ? 0.34 : 0.52, icy ? 0.34 : 0.52),
+    roughnessMap: detailMaps.roughnessMap,
+    clearcoat: icy ? 0.48 : biome === 'VOLCANIC BADLANDS' ? 0.04 : 0.12,
+    clearcoatRoughness: icy ? 0.2 : 0.78
+  });
   // Eight spherical terrain cells receive independent bounds. Three.js can skip cells
   // outside the camera frustum while the complete planet and its gameplay state remain active.
   const longitudeChunks = 4;
@@ -68,7 +132,7 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
   for (let row = 0; row < latitudeChunks; row++) {
     for (let column = 0; column < longitudeChunks; column++) {
       const geometry = new THREE.SphereGeometry(
-        radius, 36, 52,
+        radius, 48, 68,
         column * Math.PI * 2 / longitudeChunks, Math.PI * 2 / longitudeChunks,
         row * Math.PI / latitudeChunks, Math.PI / latitudeChunks
       );
