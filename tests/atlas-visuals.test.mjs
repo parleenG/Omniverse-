@@ -32,3 +32,19 @@ test('gas giant atlas albedo maps are mipmapped and color-space tagged', () => {
   assert.equal(texture.image.width, 256);
   assert.equal(texture.image.height, 128);
 });
+
+
+test('black hole accretion disk uses an animated procedural shader', () => {
+  const atlas = createMultiverseAtlas();
+  let diskMaterial;
+  atlas.group.traverse(object => {
+    if (object instanceof THREE.Mesh && object.geometry instanceof THREE.TorusGeometry && object.geometry.parameters.tube === 1.35) {
+      diskMaterial = object.material;
+    }
+  });
+  assert.ok(diskMaterial instanceof THREE.ShaderMaterial);
+  assert.ok(diskMaterial.uniforms.diskTime);
+  const before = diskMaterial.uniforms.diskTime.value;
+  atlas.update(3);
+  assert.ok(diskMaterial.uniforms.diskTime.value > before);
+});
