@@ -33,3 +33,5 @@
 .ship-class-select{display:grid;gap:6px;margin:12px 0}.ship-class-select button{width:100%;padding:10px 12px;text-align:left;color:#b8cbd0;background:#091723;border:1px solid #7898a344;font:8px 'DM Mono',monospace;letter-spacing:.06em}.ship-class-select button.selected{border-color:#85dfc2;background:#12332f;color:#d9ffed}.ship-class-select button:disabled{opacity:.65}
 
 .infrastructure-panel{margin-top:12px;padding:12px;background:#b8e8e908;border:1px solid #9bd6c32b}.infrastructure-panel>strong{display:block;color:#a5e8d4;font:10px 'DM Mono',monospace;letter-spacing:.1em}.infrastructure-panel p{margin:7px 0;color:#a9c0c1;font-size:10px;line-height:1.45}.infrastructure-panel .ship-action{margin-top:6px;text-align:left;font-size:8px;line-height:1.5}
+
+.flight-control.reserve-fuel{border-color:#e4c36d;color:#fff0b6;background:#3a3219e8}.flight-control:disabled{opacity:.42;filter:saturate(.45)}
