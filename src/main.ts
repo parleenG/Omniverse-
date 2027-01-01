@@ -107,6 +107,7 @@ let fuelTankTier = 0;
 let scannerTier = 0;
 let suitTier = 0;
 let suitIntegrity = 100;
+let hullIntegrity = 100;
 let hazardTick = 0;
 const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0, xenocrystal: 0, isotope: 0, biofibre: 0, fuelCanister: 0 };
 function cargoCapacityForClass(_kind: ShipClass = shipClass) { return configuredStats(shipBuilt ? activeBlueprintId : selectedBlueprintId, shipConfiguration).cargo; }
@@ -163,6 +164,7 @@ type OmniverseSave = {
   constructionRemaining?: number;
   suitTier?: number;
   suitIntegrity?: number;
+  hullIntegrity?: number;
   expeditionSamples?: Record<string, number>;
   completedExpeditions?: string[];
   shipClass?: ShipClass;
@@ -206,6 +208,7 @@ fuelTankTier = THREE.MathUtils.clamp(Number(saveSnapshot.fuelTankTier) || 0, 0, 
 scannerTier = THREE.MathUtils.clamp(Number(saveSnapshot.scannerTier) || 0, 0, 3);
 suitTier = THREE.MathUtils.clamp(Number(saveSnapshot.suitTier) || 0, 0, 3);
 suitIntegrity = THREE.MathUtils.clamp(Number(saveSnapshot.suitIntegrity ?? 100), 0, 100);
+hullIntegrity = THREE.MathUtils.clamp(Number(saveSnapshot.hullIntegrity ?? 100), 0, 100);
 maxShipFuel = configuredStats(shipBuilt ? activeBlueprintId : selectedBlueprintId, shipConfiguration).fuel + fuelTankTier * 25;
 shipFuel = THREE.MathUtils.clamp(Number(saveSnapshot.shipFuel ?? maxShipFuel), 0, maxShipFuel);
 for (let tier = 1; tier <= civilizationTier; tier++) {
@@ -235,7 +238,7 @@ function saveGame() {
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
       collectedEarth,
       collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
-      shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity,
+      shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity, hullIntegrity,
       selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, constructionRemaining
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
@@ -519,6 +522,14 @@ fuelCanisterButton.addEventListener('click', () => {
   saveGame();
 });
 document.querySelector('#shipyard')!.append(fuelCanisterButton);
+const repairHullButton = document.createElement('button');
+repairHullButton.className = 'ship-action secondary';
+repairHullButton.addEventListener('click', () => {
+  const cost = { alloy: 6, polymer: 4 };
+  if (!shipBuilt || view !== 'earth' || hullIntegrity >= 100 || !canAfford(cost)) return;
+  payCost(cost); hullIntegrity = 100; refreshShipyard(); saveGame();
+});
+document.querySelector('#shipyard')!.append(repairHullButton);
 const repairSuitButton = document.createElement('button');
 repairSuitButton.className = 'ship-action secondary';
 repairSuitButton.textContent = 'REPAIR SUIT · 3 BIOFIBRE + 2 ISOTOPE';
@@ -620,6 +631,8 @@ function refreshShipyard() {
   refuelButton.textContent = !shipBuilt ? 'REFUELING LOCKED · CONSTRUCT STARSHIP' : view !== 'earth' ? 'REFUEL AT EARTH SHIPYARD' : shipFuel >= maxShipFuel ? 'FUEL TANK FULL' : 'REFUEL +20 · 1 ENERGY CELL · CURRENT ' + Math.round(shipFuel) + '/' + maxShipFuel;
   fuelCanisterButton.disabled = !shipBuilt || view !== 'earth' || !canAfford({ alloy: 3, polymer: 4, energyCell: 1 }) || !hasRareCargoSpace(8);
   fuelCanisterButton.textContent = !shipBuilt ? 'RESERVE FUEL LOCKED · CONSTRUCT SHIP' : view !== 'earth' ? 'CRAFT RESERVE CANISTERS AT EARTH' : !hasRareCargoSpace(8) ? 'CARGO HOLD FULL · NO CANISTER SPACE' : 'CRAFT FUEL CANISTER · +25 FUEL · 8 CARGO';
+  repairHullButton.disabled = !shipBuilt || view !== 'earth' || hullIntegrity >= 100 || !canAfford({ alloy: 6, polymer: 4 });
+  repairHullButton.textContent = !shipBuilt ? 'HULL REPAIR LOCKED' : view !== 'earth' ? 'HULL REPAIR AT EARTH SHIPYARD' : hullIntegrity >= 100 ? 'HULL INTEGRITY 100%' : 'REPAIR HULL ' + Math.round(hullIntegrity) + '% · 6 ALLOY + 4 POLYMER';
   shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + getShipBlueprint(activeBlueprintId).name + ' · ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' · RESERVE ' + inventory.fuelCanister + ' CANISTERS' : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refitButton.hidden = true;
   refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || selectedRefitClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[selectedRefitClass]);
@@ -640,6 +653,7 @@ function createStarship() {
   ship.userData.blueprintId = activeBlueprintId;
   ship.userData.blueprintName = getShipBlueprint(activeBlueprintId).name;
   ship.userData.blueprintStats = configuredStats(activeBlueprintId, shipConfiguration);
+  ship.userData.hullIntegrity = hullIntegrity;
   const hullGeometry = shipClass === 'SCOUT' ? new THREE.ConeGeometry(0.92, 5.6, 10) : shipClass === 'HAULER' ? new THREE.BoxGeometry(5.6, 1.55, 2.65) : new THREE.CapsuleGeometry(1.05, 4.8, 6, 12);
   const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: blueprint.accent, metalness: 0.78, roughness: 0.28 }));
   hull.rotation.z = shipClass === 'SCOUT' ? -Math.PI / 2 : shipClass === 'HAULER' ? 0 : Math.PI / 2;
@@ -757,6 +771,7 @@ buildShipButton.addEventListener('click', () => {
   shipClass = getSelectedBlueprint().hull;
   maxShipFuel = configuredStats(activeBlueprintId, shipConfiguration).fuel + fuelTankTier * 25;
   shipFuel = maxShipFuel;
+  hullIntegrity = 100;
   constructionRemaining = 14;
   refreshShipyard();
   saveGame();
@@ -1194,14 +1209,16 @@ function animate() {
         const classAcceleration = shipClass === 'SCOUT' ? 1.35 : shipClass === 'HAULER' ? 0.78 : 1;
         const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
         const cargoAccelerationFactor = 1 - cargoLoad * 0.22;
-        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * (1 + shipConfiguration.speed * 0.1) * cargoAccelerationFactor * boostFactor * dt);
+        const hullPerformance = hullIntegrity <= 0 ? 0.62 : 1;
+        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * (1 + shipConfiguration.speed * 0.1) * cargoAccelerationFactor * hullPerformance * boostFactor * dt);
         shipFuel = Math.max(0, shipFuel - dt * (boosting ? 1.55 : 0.16) * configurationBurn);
       }
       shipVelocity.multiplyScalar(Math.exp(-0.035 * dt));
       const classSpeed = shipClass === 'SCOUT' ? 1.25 : shipClass === 'HAULER' ? 0.82 : 1;
       const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
       const cargoSpeedFactor = 1 - cargoLoad * 0.12;
-      const maxSpeed = (designStats.speed + civilizationTier * 4 + shipEngineTier * 12) * (boosting ? 1.45 : 1) * classSpeed * cargoSpeedFactor;
+      const hullPerformance = hullIntegrity <= 0 ? 0.72 : 1;
+      const maxSpeed = (designStats.speed + civilizationTier * 4 + shipEngineTier * 12) * (boosting ? 1.45 : 1) * classSpeed * cargoSpeedFactor * hullPerformance;
       shipVelocity.clampLength(0, maxSpeed);
       ship.position.addScaledVector(shipVelocity, dt);
       ship.rotation.y = controls.yaw - Math.PI / 2;
@@ -1228,6 +1245,10 @@ function animate() {
         const inward = destinationTarget.clone().sub(ship.position).normalize();
         shipVelocity.addScaledVector(inward, atmosphereBlend * 2.8 * dt);
         entryHeat = THREE.MathUtils.clamp(shipVelocity.length() / 65 * atmosphereBlend, 0, 1);
+        if (entryHeat > 0.72) {
+          const durability = Math.max(20, configuredStats(activeBlueprintId, shipConfiguration).durability);
+          hullIntegrity = Math.max(0, hullIntegrity - dt * (entryHeat - 0.72) * 2.8 * (75 / durability));
+        }
       }
       if (atmosphereBlend > 0.015 && hasAtmosphere) {
         flightAtmosphereFog.color.setHex(atmosphericWorlds[selectedDestination] || 0x8a9eb8);
@@ -1248,7 +1269,7 @@ function animate() {
       const cargoLoadPercent = Math.round(cargoUsed() / cargoCapacityForClass() * 100);
       transferFuelButton.disabled = inventory.fuelCanister < 1 || shipFuel >= maxShipFuel;
       transferFuelButton.textContent = inventory.fuelCanister > 0 ? 'TRANSFER CANISTER · +' + Math.min(25, maxShipFuel - shipFuel) + ' FUEL (' + inventory.fuelCanister + ')' : 'NO RESERVE CANISTERS';
-      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S · FUEL ' + Math.round(shipFuel) + '/' + maxShipFuel + ' · RESERVE ' + inventory.fuelCanister + ' · ROUND-TRIP EST. ' + Math.ceil(estimatedRoundTripFuel) + ' · ' + (fuelMargin >= 0 ? 'RETURN FUEL OK' : 'RETURN FUEL SHORT') + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' (' + cargoLoadPercent + '% LOAD)' + atmosphereStatus;
+      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S · FUEL ' + Math.round(shipFuel) + '/' + maxShipFuel + ' · RESERVE ' + inventory.fuelCanister + ' · ROUND-TRIP EST. ' + Math.ceil(estimatedRoundTripFuel) + ' · ' + (fuelMargin >= 0 ? 'RETURN FUEL OK' : 'RETURN FUEL SHORT') + ' · HULL ' + Math.round(hullIntegrity) + '% · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' (' + cargoLoadPercent + '% LOAD)' + atmosphereStatus;
       shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · ' + approachStatus;
       }
     }
