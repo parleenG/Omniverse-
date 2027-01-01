@@ -689,9 +689,10 @@ refuelButton.addEventListener('click', () => {
 document.querySelector('#shipyard')!.append(refuelButton);
 
 function getSelectedBlueprint() { return getShipBlueprint(selectedBlueprintId); }
+function isBlueprintOwned(id: string) { return ownedBlueprintIds.includes(id); }
 function refreshBlueprintPreview() {
   const panel = document.querySelector('#shipyard');
-  if (shipBuilt) { if (blueprintPreview) blueprintPreview.visible = false; return; }
+  if (isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0) { if (blueprintPreview) blueprintPreview.visible = false; return; }
   if (!blueprintPreview || blueprintPreview.userData.blueprintId !== selectedBlueprintId) {
     if (blueprintPreview) earthWorld.remove(blueprintPreview);
     blueprintPreview = createBlueprintPreview(getSelectedBlueprint());
@@ -703,7 +704,7 @@ function refreshBlueprintPreview() {
 }
 let lastBlueprintCatalogKey = '';
 function refreshBlueprintCatalog() {
-  const catalogKey = civilizationTier + ':' + shipBuilt + ':' + blueprintSearch.value.trim().toLowerCase() + ':' + selectedBlueprintId;
+  const catalogKey = civilizationTier + ':' + view + ':' + constructionRemaining + ':' + ownedBlueprintIds.join(',') + ':' + activeBlueprintId + ':' + blueprintSearch.value.trim().toLowerCase() + ':' + selectedBlueprintId;
   if (catalogKey === lastBlueprintCatalogKey) return;
   lastBlueprintCatalogKey = catalogKey;
   blueprintSelector.innerHTML = '';
@@ -714,18 +715,20 @@ function refreshBlueprintCatalog() {
     const unlocked = blueprint.tier <= civilizationTier + 1;
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'blueprint-option' + (blueprint.id === selectedBlueprintId ? ' selected' : '') + (!unlocked ? ' locked' : '');
-    button.disabled = shipBuilt || !unlocked;
-    button.innerHTML = '<strong>' + blueprint.name + '</strong><small>' + (unlocked ? blueprint.family + ' · TIER ' + blueprint.tier : 'LOCKED · UNLOCK TYPE ' + Math.max(0, blueprint.tier - 1)) + '</small>';
+    const owned = isBlueprintOwned(blueprint.id);
+    const active = blueprint.id === activeBlueprintId;
+    button.className = 'blueprint-option' + (blueprint.id === selectedBlueprintId ? ' selected' : '') + (!unlocked ? ' locked' : '') + (owned ? ' owned' : '');
+    button.disabled = !unlocked || constructionRemaining > 0 || (owned && (active || view !== 'earth'));
+    button.innerHTML = '<strong>' + blueprint.name + '</strong><small>' + (!unlocked ? 'LOCKED · UNLOCK TYPE ' + Math.max(0, blueprint.tier - 1) : owned ? (active ? 'ACTIVE SHIP' : 'OWNED · TAP TO SWITCH AT EARTH') : blueprint.family + ' · TIER ' + blueprint.tier) + '</small>';
     button.addEventListener('click', () => {
-      if (shipBuilt || !unlocked) return;
+      if (!unlocked || constructionRemaining > 0) return;
+      if (owned) { if (view === 'earth') activateFleetShip(blueprint.id); return; }
       selectedBlueprintId = blueprint.id;
       shipConfiguration = { ...(blueprintConfigurations[blueprint.id] || { speed: 0, fuel: 0, cargo: 0, durability: 0 }) };
       blueprintConfigurations[blueprint.id] = { ...shipConfiguration };
       for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].value = String(shipConfiguration[key]);
       required = configuredRequirements(blueprint.id, shipConfiguration);
-      shipClass = blueprint.hull;
-      selectedRefitClass = shipClass;
+      pendingShipClass = blueprint.hull;
       saveGame();
       refreshShipyard();
     });
@@ -749,18 +752,19 @@ function refreshBlueprintDetails() {
   });
   const stats = configuredStats(blueprint.id, shipConfiguration);
   blueprintDetails.textContent = blueprint.name + ' · ' + blueprint.description + '\nSPEED ' + stats.speed + ' · FUEL ' + stats.fuel + ' · CARGO ' + stats.cargo + ' · DURABILITY ' + stats.durability + ' · RANGE ' + stats.range + 'x\n' + rows.join('\n') + '\nRegional guidance only: explore the indicated broad area; no exact deposit coordinates are provided.';
-  for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].disabled = shipBuilt || Object.values(deposited).some(value => (value || 0) > 0);
+  for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].disabled = isBlueprintOwned(blueprint.id) || constructionRemaining > 0 || Object.values(deposited).some(value => (value || 0) > 0);
   const allSubmitted = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= amount);
   const canSubmit = Object.entries(required).some(([key, amount]) => (inventory[key as keyof typeof inventory] || 0) > 0 && (deposited[key as keyof typeof inventory] || 0) < amount);
-  submitMaterialsButton.disabled = shipBuilt || constructionRemaining > 0 || !canSubmit;
-  submitMaterialsButton.textContent = allSubmitted ? 'ALL MATERIALS SUBMITTED · ENGINEERS READY' : 'SUBMIT AVAILABLE MATERIALS TO ENGINEERS';
-  buildShipButton.disabled = shipBuilt || constructionRemaining > 0 || !allSubmitted;
-  buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : constructionRemaining > 0 ? 'ENGINEERS BUILDING · ' + Math.ceil(constructionRemaining) + ' SEC' : allSubmitted ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
-  constructionProgressReadout.textContent = constructionRemaining > 0 ? 'WORKSHOP ASSEMBLY · ' + Math.round((1 - constructionRemaining / 14) * 100) + '% COMPLETE' : shipBuilt ? 'CONSTRUCTION COMPLETE · STARSHIP READY' : 'ENGINEERS STANDING BY';
+  const owned = isBlueprintOwned(blueprint.id);
+  submitMaterialsButton.disabled = owned || constructionRemaining > 0 || !canSubmit;
+  submitMaterialsButton.textContent = owned ? 'SHIP ALREADY IN FLEET' : allSubmitted ? 'ALL MATERIALS SUBMITTED · ENGINEERS READY' : 'SUBMIT AVAILABLE MATERIALS TO ENGINEERS';
+  buildShipButton.disabled = owned || constructionRemaining > 0 || !allSubmitted;
+  buildShipButton.textContent = owned ? (blueprint.id === activeBlueprintId ? 'THIS IS YOUR ACTIVE SHIP' : 'OWNED · SELECT DESIGN TO SWITCH SHIP') : constructionRemaining > 0 ? 'ENGINEERS BUILDING · ' + Math.ceil(constructionRemaining) + ' SEC' : allSubmitted ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
+  constructionProgressReadout.textContent = constructionRemaining > 0 ? 'WORKSHOP ASSEMBLY · ' + Math.round((1 - constructionRemaining / 14) * 100) + '% COMPLETE' : owned ? 'BLUEPRINT ALREADY IN YOUR FLEET' : 'ENGINEERS STANDING BY';
   constructionProgressReadout.classList.toggle('active', constructionRemaining > 0 || shipBuilt);
 }
 submitMaterialsButton.addEventListener('click', () => {
-  if (shipBuilt) return;
+  if (isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0) return;
   const blueprint = getSelectedBlueprint();
   const deposited = workshopDeposits[blueprint.id] ||= {};
   for (const [key, amount] of Object.entries(required)) {
@@ -785,8 +789,8 @@ function refreshShipyard() {
     shipClassButtons[kind].classList.toggle('selected', (shipBuilt ? selectedRefitClass : shipClass) === kind);
     shipClassButtons[kind].disabled = false;
   }
-  buildShipButton.disabled = !ready || shipBuilt || constructionRemaining > 0;
-  buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : constructionRemaining > 0 ? 'ENGINEERS BUILDING · ' + Math.ceil(constructionRemaining) + ' SEC' : ready ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
+  buildShipButton.disabled = !ready || isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0;
+  buildShipButton.textContent = isBlueprintOwned(selectedBlueprintId) ? 'BLUEPRINT ALREADY OWNED' : constructionRemaining > 0 ? 'ENGINEERS BUILDING · ' + Math.ceil(constructionRemaining) + ' SEC' : ready ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
   launchShipButton.disabled = !shipBuilt;
   refuelButton.disabled = !shipBuilt || view !== 'earth' || inventory.energyCell < 1 || shipFuel >= maxShipFuel;
   refuelButton.textContent = !shipBuilt ? 'REFUELING LOCKED · CONSTRUCT STARSHIP' : view !== 'earth' ? 'REFUEL AT EARTH SHIPYARD' : shipFuel >= maxShipFuel ? 'FUEL TANK FULL' : 'REFUEL +20 · 1 ENERGY CELL · CURRENT ' + Math.round(shipFuel) + '/' + maxShipFuel;
