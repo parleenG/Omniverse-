@@ -15,6 +15,13 @@ export const EARTH_TREE_ASSET_SOURCE =
   'https://3dassets.dev/assets/dense-temperate-forest-flora-ash-old-0214e9a7';
 export const EARTH_TREE_NEAR_LOD_DISTANCE = 72;
 
+export const EARTH_TREE_SPECIES = [
+  { name: 'Ash · old', url: EARTH_TREE_MODEL_URL, source: EARTH_TREE_ASSET_SOURCE, count: 58, seed: 1, min: 0.48, max: 0.68 },
+  { name: 'Rowan · old', url: 'https://cdn.3dassets.dev/assets/28328/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-rowan-old-3d2af553', count: 42, seed: 2, min: 0.72, max: 0.98 },
+  { name: 'Norway spruce · mature', url: 'https://cdn.3dassets.dev/assets/28348/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-spruce-mature-7726aba9', count: 42, seed: 3, min: 0.48, max: 0.7 },
+  { name: 'Hazel · mature', url: 'https://cdn.3dassets.dev/assets/28330/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-hazel-mature-5dfa8343', count: 38, seed: 4, min: 0.72, max: 1.02 }
+] as const;
+
 const fract = (n: number) => n - Math.floor(n);
 function hash(x: number, z: number): number {
   return fract(Math.sin(x * 127.1 + z * 311.7) * 43758.5453);
@@ -107,12 +114,7 @@ export async function addAuthoredEarthTreeLod(
   quality?: EarthQualityProfile
 ): Promise<number> {
   const budget = Math.min(quality?.foliageInstances ?? 420, 180);
-  const species = [
-    { name: 'Ash · old', url: EARTH_TREE_MODEL_URL, source: EARTH_TREE_ASSET_SOURCE, count: 58, seed: 1, min: 0.48, max: 0.68 },
-    { name: 'Rowan · old', url: 'https://cdn.3dassets.dev/assets/28328/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-rowan-old-3d2af553', count: 42, seed: 2, min: 0.72, max: 0.98 },
-    { name: 'Norway spruce · mature', url: 'https://cdn.3dassets.dev/assets/28348/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-spruce-mature-7726aba9', count: 42, seed: 3, min: 0.48, max: 0.7 },
-    { name: 'Hazel · mature', url: 'https://cdn.3dassets.dev/assets/28330/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-hazel-mature-5dfa8343', count: 38, seed: 4, min: 0.72, max: 1.02 }
-  ] as const;
+  const species = EARTH_TREE_SPECIES;
   const totalRequested = species.reduce((sum, item) => sum + item.count, 0);
   const scale = budget / totalRequested;
   let totalPlaced = 0;
