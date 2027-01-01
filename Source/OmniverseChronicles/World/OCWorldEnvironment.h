@@ -47,6 +47,15 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Environment|Lighting", meta=(ClampMin="0.0", ClampMax="20.0"))
     float SunIntensity = 10.0f;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Environment|Lighting", meta=(ClampMin="0.0", ClampMax="2.0"))
+    float MoonlightIntensity = 0.22f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Environment|Lighting", meta=(ClampMin="0.0", ClampMax="5.0"))
+    float DayAmbientIntensity = 0.8f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Environment|Lighting", meta=(ClampMin="0.0", ClampMax="5.0"))
+    float NightAmbientIntensity = 0.12f;
+
     UFUNCTION(BlueprintCallable, Category="Environment|Time")
     void SetTimeOfDay(float Hours);
 
