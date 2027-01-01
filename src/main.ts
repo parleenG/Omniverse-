@@ -950,15 +950,47 @@ function createStarship() {
   player.visible = false;
   refreshShipyard();
 }
+function activateFleetShip(blueprintId: string) {
+  if (view !== 'earth' || constructionRemaining > 0 || !isBlueprintOwned(blueprintId) || blueprintId === activeBlueprintId) return;
+  syncActiveFleetState();
+  const state = fleetShipStates[blueprintId];
+  if (!state) return;
+  activeBlueprintId = blueprintId; selectedBlueprintId = blueprintId;
+  activeShipConfiguration = { ...state.configuration }; shipConfiguration = { ...state.configuration };
+  blueprintConfigurations[blueprintId] = { ...state.configuration };
+  shipClass = state.shipClass; selectedRefitClass = shipClass;
+  shipEngineTier = state.engineTier; fuelTankTier = state.fuelTankTier; scannerTier = state.scannerTier; suitTier = state.suitTier;
+  suitIntegrity = state.suitIntegrity; hullIntegrity = state.hullIntegrity;
+  maxShipFuel = configuredStats(activeBlueprintId, activeShipConfiguration).fuel + fuelTankTier * 25;
+  shipFuel = THREE.MathUtils.clamp(state.fuel, 0, maxShipFuel);
+  required = configuredRequirements(selectedBlueprintId, shipConfiguration);
+  shipVelocity.set(0, 0, 0); localStorage.setItem('omniverse-ship-class', shipClass);
+  createStarship(); refreshShipyard(); saveGame();
+}
+function completeShipConstruction() {
+  syncActiveFleetState();
+  activeBlueprintId = pendingBlueprintId;
+  selectedBlueprintId = pendingBlueprintId;
+  shipConfiguration = { ...pendingShipConfiguration };
+  activeShipConfiguration = { ...pendingShipConfiguration };
+  blueprintConfigurations[activeBlueprintId] = { ...activeShipConfiguration };
+  shipClass = pendingShipClass; selectedRefitClass = shipClass;
+  shipEngineTier = 0; fuelTankTier = 0; scannerTier = 0; suitTier = 0;
+  suitIntegrity = 100; hullIntegrity = 100;
+  maxShipFuel = configuredStats(activeBlueprintId, activeShipConfiguration).fuel;
+  shipFuel = maxShipFuel; shipBuilt = true;
+  if (!ownedBlueprintIds.includes(activeBlueprintId)) ownedBlueprintIds.push(activeBlueprintId);
+  fleetShipStates[activeBlueprintId] = { shipClass, configuration: { ...activeShipConfiguration }, fuel: shipFuel, hullIntegrity, engineTier: 0, fuelTankTier: 0, scannerTier: 0, suitTier: 0, suitIntegrity: 100 };
+  shipVelocity.set(0, 0, 0); localStorage.setItem('omniverse-ship-class', shipClass);
+  createStarship(); refreshShipyard(); saveGame();
+}
 buildShipButton.addEventListener('click', () => {
   const deposited = workshopDeposits[selectedBlueprintId] || {};
   const ready = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= (amount || 0));
-  if (shipBuilt || !ready) return;
-  activeBlueprintId = selectedBlueprintId;
-  shipClass = getSelectedBlueprint().hull;
-  maxShipFuel = configuredStats(activeBlueprintId, shipConfiguration).fuel + fuelTankTier * 25;
-  shipFuel = maxShipFuel;
-  hullIntegrity = 100;
+  if (isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0 || !ready) return;
+  pendingBlueprintId = selectedBlueprintId;
+  pendingShipClass = getSelectedBlueprint().hull;
+  pendingShipConfiguration = { ...shipConfiguration };
   constructionRemaining = 14;
   refreshShipyard();
   saveGame();
@@ -1226,11 +1258,7 @@ function animate() {
   if (constructionRemaining > 0) {
     constructionRemaining = Math.max(0, constructionRemaining - dt);
     refreshBlueprintDetails();
-    if (constructionRemaining <= 0 && !shipBuilt) {
-      createStarship();
-      refreshShipyard();
-      saveGame();
-    }
+    if (constructionRemaining <= 0) completeShipConstruction();
   }
   if (productionClock >= 30) {
     productionClock -= 30;
