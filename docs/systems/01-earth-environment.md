@@ -19,7 +19,7 @@ This document covers the **Earth surface environment**. It does not own the sepa
 | `src/world/earth-quality.ts` | Low/medium/high budgets for terrain segments, shadow maps, anisotropy, foliage instances and pixel ratio. |
 | `src/world/terrain.ts` | Deterministic height field, generated ground albedo/normal maps, tiled biome terrain, animated cloud-shadow cue, depth-tinted lake/shader shoreline and instanced far-LOD foliage. |
 | `src/world/earth-vegetation.ts` | Loads four authored CC0 tree species (ash, rowan, Norway spruce and hazel), creates near-range InstancedMesh batches, and applies camera-distance LOD shader gates. |\n| `src/world/forest-floor.ts` | Adds deterministic instanced grass, ferns, stones and fallen timber, plus grass wind animation. |
-| `src/world/earth-sky.ts` | Atmospheric sky dome, sun/horizon/zenith colors and animated procedural cloud uniforms. |
+| `src/world/earth-sky.ts` | Atmospheric sky dome, sun/horizon/zenith colors and animated procedural cloud uniforms. |\n| `src/world/earth-atmosphere-effects.ts` | Deterministic, bounded floating-pollen point simulation and subtle art-directed sun shafts. |
 | `src/style.css` | Full-screen canvas layout and responsive HUD overlays; not responsible for 3D environment geometry. |
 | `tests/earth-sky.test.mjs` | Node test for the sky dome mesh, shader material and render-state configuration. |
 
@@ -37,7 +37,7 @@ Related but separately owned:
 - The shared ground material retains generated CanvasTexture maps as an immediate/offline fallback, then asynchronously loads the 1K photoscanned Poly Haven **Forest Ground 01** albedo, OpenGL normal and roughness maps (CC0). A second CC0 **Rock Ground** albedo/roughness set is blended into steep slopes by a world-normal mask in the terrain shader. The two PBR sets use bounded 1K textures and mobile anisotropy limits; the rock set does not add another terrain mesh or draw call. The rock overlay loads independently, so a missing rock asset does not discard the forest-ground maps. Vertex tint continues to grade grass, dry ground and alpine elevation bands.
 - `src/main.ts` also requests Poly Haven's 1K **Autumn Forest 01** HDRI and converts it through `PMREMGenerator` into `scene.environment`, so physical materials receive image-based lighting/reflections. The existing analytic sky dome remains the visible sky. If the HDRI cannot load, analytic lighting remains active.
 - Source manifest: `src/world/photoreal-ground.ts`; focused contract test: `tests/photoreal-ground.test.mjs`.
-- Terrain cells have computed normals/bounds, receive shadows and are frustum-cullable.
+- Terrain cells have computed normals/bounds, receive shadows and are frustum-cullable.\n- `createEarthAtmosphereEffects` adds a deterministic pollen field sized to the active quality profile (73 points on low, 118 on medium, 174 on high) and three subtle art-directed sun shafts. `updateEarthAtmosphereEffects` integrates the particles through one dynamic position buffer; the particle field is a single draw call.
 
 **Important:** This is a procedural prototype landscape. It is not a scanned or authored photorealistic terrain dataset. Texture generation uses the browser Canvas API and must be tested in a browser runtime.
 
@@ -47,13 +47,13 @@ Related but separately owned:
 - A generated 128 × 128 DataTexture supplies wave-normal detail.
 - The physical material uses a water-like IOR (1.333), clearcoat, low roughness, transparency and a blue-green base color. A throttled 64px CubeCamera probe captures the local forest/terrain around the lake every 90 rendered frames and supplies a local reflection map after its first capture. Until that first capture, the water uses the scene HDRI; the HDRI continues to light other materials. The probe hides the lake during capture to avoid self-reflection and adds six low-resolution scene renders only at the capture interval.
 - The lake is a scene feature named `Frontier lake`.
-- The lake geometry carries a shallow-to-deep vertex-color gradient, transitioning from lighter coastal water to darker central water without another mesh or texture.
+- The lake geometry carries a shallow-to-deep vertex-color gradient, transitioning from lighter coastal water to darker central water without another mesh or texture. Existing terrain, forest-floor and authored-tree layers already use procedural geometry and GPU `InstancedMesh` batches; the scene renderer already uses PBR-compatible materials, ACES Filmic tone mapping and exposure 1.08.
 - A lightweight fragment-shader shoreline treatment adds irregular, time-varying foam cues along the lake perimeter. It uses one time uniform and the existing draw call; it is an artistic edge approximation, not a physical shoreline simulation.
 - `updateWater(water, elapsedSeconds, renderer, scene)` scrolls the existing repeating normal map, advances the shoreline shader uniform using absolute elapsed time and refreshes the local reflection probe at its bounded frame interval. It does not rebuild geometry or add water meshes.
 - `src/main.ts` retains the returned lake mesh and calls the update from the existing animation loop.
 - CI run `53133681409` completed successfully for the terrain PBR blend and local water reflection commit: dependency install, TypeScript typecheck, all 68 Node tests and production build passed.
 
-**Known gap:** The geometry itself remains static. The normal-map flow gives a moving surface-detail cue; shoreline foam remains an artistic approximation. The local reflection probe is deliberately low resolution and infrequently refreshed for mobile performance. There is no refraction or physically simulated wave field, and reflection quality/performance still needs inspection on the target Android device.
+**Known gap:** The geometry itself remains static. The normal-map flow gives a moving surface-detail cue; shoreline foam remains an artistic approximation. The local reflection probe is a cubemap, not a planar reflection, and is deliberately low resolution and infrequently refreshed for mobile performance. There is no refraction or physically simulated wave field, and reflection quality/performance still needs inspection on the target Android device.
 
 ### 3.3 Foliage
 
@@ -134,7 +134,7 @@ npm run build
 
 ## 8. Known gaps and implementation queue
 
-The Earth environment is still not photorealistic end-to-end. It now combines photoscanned forest and rock PBR maps, a 1K HDRI, four authored CC0 tree species, procedural forest-floor scatter and a low-resolution local lake reflection probe. The visual acceptance gate remains open until the complete scene is inspected on the target Android device.
+The Earth environment is still not photorealistic end-to-end. It now combines photoscanned forest and rock PBR maps, a 1K HDRI, four authored CC0 tree species, procedural forest-floor scatter and a low-resolution local lake reflection probe. The visual acceptance gate remains open until the complete scene is inspected on the target Android device. The current render path uses ACES Filmic tone mapping, PBR materials, procedural terrain/foliage geometry and GPU instancing. These are already active foundations, not newly added placeholders.
 
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
 2. [x] Replace the ground placeholder texture at runtime with Poly Haven Forest Ground 01 1K albedo/normal/roughness maps, retaining procedural fallback.
@@ -146,6 +146,13 @@ The Earth environment is still not photorealistic end-to-end. It now combines ph
 8. [x] Establish low/medium/high quality profiles for terrain density, shadow maps, anisotropy, foliage instance count and pixel-ratio caps.
 9. [x] Add four authored CC0 tree species for near-range instancing with a clustered far-range LOD fallback.
 10. [ ] Capture and inspect the actual Earth scene on Android at the target landscape viewport.
+
+11. [x] Add a quality-scaled pollen particle simulation and subtle art-directed atmospheric sun shafts.
+12. [ ] Consider a planar water reflection only after measuring the current cubemap probe on-device; planar capture adds a full scene render and may be too expensive on mobile.
+13. [ ] Evaluate foliage subsurface scattering with a measured shader cost; current foliage remains standard PBR with wind.
+14. [ ] Add character inverse kinematics when articulated character rigs and animation are implemented.
+15. [ ] Add per-object motion blur only with a motion-vector/depth pipeline and device performance budget.
+16. [ ] Replace the art-directed sun shafts with true volumetric scattering only if a low-cost implementation passes mobile profiling.
 
 Do not mark visual acceptance complete solely because the code compiles. Record automated-test evidence and device evidence separately.
 
