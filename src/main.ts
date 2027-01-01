@@ -93,6 +93,7 @@ atlas.destinations.forEach((planet, name) => {
     destinationRadius = (mesh.geometry as THREE.SphereGeometry).parameters.radius;
     destinationList.querySelectorAll('button').forEach(item => item.classList.toggle('selected', item === button));
     destinationReadout.textContent = 'NAV LOCK: ' + name + ' · CLOSE APPROACH INITIATED';
+    document.querySelector('#destinations')?.classList.add('hidden');
     setView('cosmos');
   });
   destinationList.append(button);
