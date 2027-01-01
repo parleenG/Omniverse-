@@ -40,10 +40,15 @@ export function createTerrain(scene:THREE.Group){
   for(let row=0;row<tilesPerAxis;row++)for(let column=0;column<tilesPerAxis;column++){
     const centerX=-worldSize/2+tileSize*(column+.5),centerZ=-worldSize/2+tileSize*(row+.5);
     const geo=new THREE.PlaneGeometry(tileSize,tileSize,segments,segments);geo.rotateX(-Math.PI/2);
-    const p=geo.attributes.position as THREE.BufferAttribute,colors:number[]=[];const c=new THREE.Color();
+    const p=geo.attributes.position as THREE.BufferAttribute,colors:number[]=[];
+    const grass=new THREE.Color(0x456b42),dryGrass=new THREE.Color(0x8a8056),rock=new THREE.Color(0x77776c),alpine=new THREE.Color(0xb9c6c4),c=new THREE.Color();
     for(let i=0;i<p.count;i++){
-      const x=p.getX(i)+centerX,z=p.getZ(i)+centerZ,h=heightAt(x,z),a=THREE.MathUtils.clamp((h+3)/27,0,1);
-      p.setY(i,h);c.setRGB(.19+a*.25,.29+a*.22,.17+a*.17);colors.push(c.r,c.g,c.b);
+      const x=p.getX(i)+centerX,z=p.getZ(i)+centerZ,h=heightAt(x,z);
+      const slope=Math.min(1,Math.hypot(heightAt(x+1,z)-heightAt(x-1,z),heightAt(x,z+1)-heightAt(x,z-1))*.16);
+      const dry=THREE.MathUtils.smoothstep(h,5,20)*.55;
+      const high=THREE.MathUtils.smoothstep(h,20,34);
+      c.copy(grass).lerp(dryGrass,dry).lerp(rock,THREE.MathUtils.clamp(slope*.9,0,.88)).lerp(alpine,high*.82);
+      p.setY(i,h);colors.push(c.r,c.g,c.b);
     }
     geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();geo.computeBoundingSphere();
     const mesh=new THREE.Mesh(geo,material);mesh.position.set(centerX,0,centerZ);mesh.receiveShadow=true;mesh.frustumCulled=true;mesh.name='Frontier terrain cell '+row+'-'+column;terrain.add(mesh);
