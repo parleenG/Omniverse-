@@ -57,7 +57,8 @@ This document is the execution source of truth for the active Three.js branch. T
 - [x] Replace flat-only atlas planet colors with generated, mipmapped albedo textures; add banded procedural variation for gas giants and differentiated Earth/rocky-world palettes.
 - [x] Add layered Earth terrain albedo, procedural normal detail and per-instance foliage/bark color variation.
 - [x] Add a lightweight atmospheric sky dome with horizon/zenith gradient and solar scattering.
-- [ ] Finish Earth into a high-detail environment: realistic ocean response, animated cloud/weather presentation and cinematic lighting.
+- [x] Add a detailed lake surface with generated wave-normal detail, geometric ripples and physical water response.
+- [ ] Finish Earth into a high-detail environment: animated cloud/weather presentation and cinematic lighting.
 - [x] Add animated procedural turbulent accretion-disk shading to the black-hole visual.
 - [ ] Upgrade the celestial atlas with higher-detail planet surface maps, gas-giant cloud bands, rings, moons, starfield depth, nebula volume and improved wormhole effects.
 - [x] Add biome-cached PBR normal/roughness maps, higher-density spherical terrain chunks and clearcoat variation for icy/volcanic planetary surfaces.
