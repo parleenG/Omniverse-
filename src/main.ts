@@ -762,7 +762,7 @@ function refreshBlueprintDetails() {
   buildShipButton.disabled = view !== 'earth' || owned || constructionRemaining > 0 || !allSubmitted;
   buildShipButton.textContent = owned ? (blueprint.id === activeBlueprintId ? 'THIS IS YOUR ACTIVE SHIP' : 'OWNED · SELECT DESIGN TO SWITCH SHIP') : constructionRemaining > 0 ? 'ENGINEERS BUILDING · ' + Math.ceil(constructionRemaining) + ' SEC' : allSubmitted ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
   constructionProgressReadout.textContent = constructionRemaining > 0 ? 'WORKSHOP ASSEMBLY · ' + Math.round((1 - constructionRemaining / 14) * 100) + '% COMPLETE' : owned ? 'BLUEPRINT ALREADY IN YOUR FLEET' : 'ENGINEERS STANDING BY';
-  constructionProgressReadout.classList.toggle('active', constructionRemaining > 0 || shipBuilt);
+  constructionProgressReadout.classList.toggle('active', constructionRemaining > 0 || owned);
 }
 submitMaterialsButton.addEventListener('click', () => {
   if (view !== 'earth' || isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0) return;
@@ -792,7 +792,8 @@ function refreshShipyard() {
   }
   buildShipButton.disabled = view !== 'earth' || !ready || isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0;
   buildShipButton.textContent = isBlueprintOwned(selectedBlueprintId) ? 'BLUEPRINT ALREADY OWNED' : constructionRemaining > 0 ? 'ENGINEERS BUILDING · ' + Math.ceil(constructionRemaining) + ' SEC' : ready ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
-  launchShipButton.disabled = !shipBuilt;
+  launchShipButton.disabled = !shipBuilt || constructionRemaining > 0;
+  launchShipButton.textContent = constructionRemaining > 0 ? 'ENGINEERS BUILDING · LAUNCH LOCKED' : 'LAUNCH ACTIVE SHIP';
   refuelButton.disabled = !shipBuilt || view !== 'earth' || inventory.energyCell < 1 || shipFuel >= maxShipFuel;
   refuelButton.textContent = !shipBuilt ? 'REFUELING LOCKED · CONSTRUCT STARSHIP' : view !== 'earth' ? 'REFUEL AT EARTH SHIPYARD' : shipFuel >= maxShipFuel ? 'FUEL TANK FULL' : 'REFUEL +20 · 1 ENERGY CELL · CURRENT ' + Math.round(shipFuel) + '/' + maxShipFuel;
   fuelCanisterButton.disabled = !shipBuilt || view !== 'earth' || !canAfford({ alloy: 3, polymer: 4, energyCell: 1 }) || !hasRareCargoSpace(8);
@@ -1125,6 +1126,7 @@ civilizationData.forEach(([level, name, description]) => {
 });
 
 function setView(next: typeof view) {
+  if (next === 'flight' && constructionRemaining > 0) { destinationReadout.textContent = 'ENGINEERS ARE BUILDING YOUR NEW SHIP · LAUNCH WILL UNLOCK WHEN COMPLETE'; return; }
   view = next;
   if (next !== 'surface' && activeSurface) activeSurface.group.visible = false;
   if (next === 'earth') {
