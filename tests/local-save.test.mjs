@@ -37,3 +37,53 @@ test('save writer serializes snapshots and reports unavailable storage', () => {
   assert.equal(storage.getItem('slot'), '{"credits":7}');
   assert.equal(writeJsonSave('slot', { credits: 8 }, () => { throw new Error('SecurityError'); }), false);
 });
+
+
+test('numeric save records whitelist keys and clamp invalid or extreme values', async () => {
+  const { sanitizeNumericRecord } = await import('../src/game/local-save.ts');
+  assert.deepEqual(
+    sanitizeNumericRecord({ alloy: 12.8, crystal: -5, polymer: 1e12, unknown: 99, energyCell: NaN }, ['alloy', 'crystal', 'polymer', 'energyCell'], 500),
+    { alloy: 12, crystal: 0, polymer: 500 }
+  );
+});
+
+test('nested workshop deposits reject unknown blueprints and malformed material values', async () => {
+  const { sanitizeNestedNumberMap } = await import('../src/game/local-save.ts');
+  assert.deepEqual(
+    sanitizeNestedNumberMap({
+      'wayfarer-01': { alloy: 4.9, crystal: -2, exploit: 100 },
+      'unknown-ship': { alloy: 999 },
+      'comet-01': 'invalid'
+    }, ['wayfarer-01', 'comet-01'], ['alloy', 'crystal']),
+    { 'wayfarer-01': { alloy: 4, crystal: 0 } }
+  );
+});
+
+test('index and string collections are deduplicated and bounded', async () => {
+  const { sanitizeIndexArray, sanitizeIndexMap, sanitizeStringArray } = await import('../src/game/local-save.ts');
+  assert.deepEqual(sanitizeIndexArray([0, 2, 2, -1, 4, 1.5, '3'], 4), [0, 2]);
+  assert.deepEqual(sanitizeIndexMap({ moon: [1, 1, 99, -1], bad: 'oops' }, 5), { moon: [1] });
+  assert.deepEqual(sanitizeStringArray(['Europa', 'Europa', '', 2, 'Mars'], 10, 20), ['Europa', 'Mars']);
+});
+
+test('ship configurations and fleet states are normalized to supported ranges', async () => {
+  const { sanitizeConfiguration, sanitizeFleetShipStates } = await import('../src/game/local-save.ts');
+  assert.deepEqual(sanitizeConfiguration({ speed: 99, fuel: -1, cargo: 1.9, durability: 'bad' }), {
+    speed: 2, fuel: 0, cargo: 1, durability: 0
+  });
+  assert.deepEqual(sanitizeFleetShipStates({
+    'wayfarer-01': {
+      shipClass: 'SCOUT', configuration: { speed: 1, fuel: 1, cargo: 1, durability: 1 },
+      fuel: 99999999, hullIntegrity: 180, engineTier: 9, fuelTankTier: -1,
+      scannerTier: 2, suitTier: 1, suitIntegrity: 40
+    },
+    'comet-01': { shipClass: 'HACKED' },
+    'not-a-blueprint': { shipClass: 'EXPLORER' }
+  }, ['wayfarer-01', 'comet-01']), {
+    'wayfarer-01': {
+      shipClass: 'SCOUT', configuration: { speed: 1, fuel: 1, cargo: 1, durability: 1 },
+      fuel: 1000000, hullIntegrity: 100, engineTier: 3, fuelTankTier: 0,
+      scannerTier: 2, suitTier: 1, suitIntegrity: 40
+    }
+  });
+});
