@@ -623,12 +623,15 @@ function createStarship() {
   if (ship) { earthWorld.remove(ship); ship = null; }
   shipBuilt = true;
   ship = new THREE.Group();
+  const blueprint = getShipBlueprint(activeBlueprintId);
+  const blueprintFamily = blueprint.family;
+  const blueprintVariant = Number(activeBlueprintId.split('-').pop()) || 1;
   ship.userData.shipClass = shipClass;
   ship.userData.blueprintId = activeBlueprintId;
   ship.userData.blueprintName = getShipBlueprint(activeBlueprintId).name;
   ship.userData.blueprintStats = configuredStats(activeBlueprintId, shipConfiguration);
   const hullGeometry = shipClass === 'SCOUT' ? new THREE.ConeGeometry(0.92, 5.6, 10) : shipClass === 'HAULER' ? new THREE.BoxGeometry(5.6, 1.55, 2.65) : new THREE.CapsuleGeometry(1.05, 4.8, 6, 12);
-  const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: shipClass === 'SCOUT' ? 0x7ca6c5 : shipClass === 'HAULER' ? 0x9b866a : 0x9aaeb9, metalness: 0.78, roughness: 0.28 }));
+  const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: blueprint.accent, metalness: 0.78, roughness: 0.28 }));
   hull.rotation.z = shipClass === 'SCOUT' ? -Math.PI / 2 : shipClass === 'HAULER' ? 0 : Math.PI / 2;
   hull.castShadow = true;
   ship.add(hull);
@@ -640,6 +643,54 @@ function createStarship() {
       const pod = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 1.25), new THREE.MeshStandardMaterial({ color: 0x6d6255, metalness: 0.62, roughness: 0.48 }));
       pod.position.set(-0.3, -0.1, side * 2.05); pod.castShadow = true; ship.add(pod);
     }
+  }
+  const blueprintTrim = new THREE.MeshStandardMaterial({ color: blueprint.accent, metalness: 0.72, roughness: 0.3, emissive: blueprint.accent, emissiveIntensity: 0.08 });
+  const blueprintDark = new THREE.MeshStandardMaterial({ color: 0x263c4b, metalness: 0.82, roughness: 0.38 });
+  if (blueprintFamily === 'RESEARCH') {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 2.4 + blueprintVariant * 0.12, 8), blueprintDark);
+    mast.position.set(-0.2, 1.25, 0); ship.add(mast);
+    const dish = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.09, 8, 32), blueprintTrim);
+    dish.position.set(-0.2, 2.45 + blueprintVariant * 0.12, 0); dish.rotation.x = Math.PI / 2; ship.add(dish);
+    for (const side of [-1, 1]) { const sensor = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.12, 0.7), blueprintTrim); sensor.position.set(0, 0.5, side * 2.6); ship.add(sensor); }
+  } else if (blueprintFamily === 'INDUSTRIAL') {
+    for (const side of [-1, 1]) {
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(3.1 + blueprintVariant * 0.12, 1.45, 1.45), blueprintDark);
+      pod.position.set(-0.2, -0.25, side * 2.55); pod.castShadow = true; ship.add(pod);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 1.5), blueprintTrim);
+      stripe.position.set(-0.2, 0.51, side * 2.55); ship.add(stripe);
+    }
+  } else if (blueprintFamily === 'INTERCEPTOR') {
+    for (const side of [-1, 1]) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 2.2), blueprintTrim);
+      fin.position.set(0.25, -0.08, side * 2.1); fin.rotation.y = side * -0.18; ship.add(fin);
+    }
+  } else if (blueprintFamily === 'DEEP SPACE') {
+    for (const side of [-1, 1]) {
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 3.4 + blueprintVariant * 0.16, 12), blueprintDark);
+      tank.rotation.z = Math.PI / 2; tank.position.set(-0.8, -0.75, side * 1.9); ship.add(tank);
+      const solar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 1.7), blueprintTrim);
+      solar.position.set(-0.2, 0.7, side * 3.8); ship.add(solar);
+    }
+  } else if (blueprintFamily === 'DEFENCE') {
+    for (const side of [-1, 1]) {
+      const armour = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.55, 0.45), blueprintDark);
+      armour.position.set(-0.1, 0.18, side * 1.55); ship.add(armour);
+      const shield = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 8), blueprintTrim);
+      shield.position.set(0.8, 0.65, side * 2.0); ship.add(shield);
+    }
+  } else if (blueprintFamily === 'ADVANCED EXPLORATION' || blueprintFamily === 'INTERSTELLAR') {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.8 + blueprintVariant * 0.12, blueprintFamily === 'INTERSTELLAR' ? 0.16 : 0.1, 10, 64), blueprintTrim);
+    ring.rotation.y = Math.PI / 2; ring.position.x = -0.2; ship.add(ring);
+    if (blueprintFamily === 'INTERSTELLAR') {
+      for (const side of [-1, 1]) {
+        const habitat = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 2.8, 12), blueprintDark);
+        habitat.rotation.z = Math.PI / 2; habitat.position.set(-0.5, 1.0, side * 2.7); ship.add(habitat);
+      }
+    }
+  }
+  if (blueprintVariant >= 5) {
+    const dorsal = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 0.42), blueprintTrim);
+    dorsal.position.set(-0.1, 0.9, 0); ship.add(dorsal);
   }
   if (shipClass === 'EXPLORER' || shipClass === 'HAULER') {
     const panelMaterial = new THREE.MeshStandardMaterial({ color: 0x1e4f70, metalness: 0.72, roughness: 0.3, emissive: 0x0a263c, emissiveIntensity: 0.25 });
