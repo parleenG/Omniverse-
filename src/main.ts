@@ -432,6 +432,16 @@ repairSuitButton.addEventListener('click', () => {
   refreshShipyard(); saveGame();
 });
 document.querySelector('#shipyard')!.append(repairSuitButton);
+const refuelButton = document.createElement('button');
+refuelButton.className = 'ship-action secondary';
+refuelButton.addEventListener('click', () => {
+  if (!shipBuilt || view !== 'earth' || inventory.energyCell < 1 || shipFuel >= maxShipFuel) return;
+  inventory.energyCell -= 1;
+  shipFuel = Math.min(maxShipFuel, shipFuel + 20);
+  refreshShipyard();
+  saveGame();
+});
+document.querySelector('#shipyard')!.append(refuelButton);
 
 function refreshShipyard() {
   inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre} · CARGO ${rareCargoUsed()}/${cargoCapacityForClass()}`;
@@ -443,6 +453,8 @@ function refreshShipyard() {
   buildShipButton.disabled = !ready || shipBuilt;
   buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'CONSTRUCT STARSHIP' : 'GATHER REQUIRED MATERIALS';
   launchShipButton.disabled = !shipBuilt;
+  refuelButton.disabled = !shipBuilt || view !== 'earth' || inventory.energyCell < 1 || shipFuel >= maxShipFuel;
+  refuelButton.textContent = !shipBuilt ? 'REFUELING LOCKED · CONSTRUCT STARSHIP' : view !== 'earth' ? 'REFUEL AT EARTH SHIPYARD' : shipFuel >= maxShipFuel ? 'FUEL TANK FULL' : 'REFUEL +20 · 1 ENERGY CELL · CURRENT ' + Math.round(shipFuel) + '/' + maxShipFuel;
   shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + rareCargoUsed() + '/' + cargoCapacityForClass() : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refitButton.hidden = !shipBuilt;
   refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || selectedRefitClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[selectedRefitClass]);
@@ -659,6 +671,7 @@ function setView(next: typeof view) {
   controlHint.textContent = isEarth ? 'COLLECT GLOWING RESOURCES · LEFT STICK TO MOVE' : isSurface ? 'SURFACE EXPEDITION · LEFT STICK TO WALK' : isFlight ? 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER' : closeApproach && next === 'cosmos' ? 'CELESTIAL CLOSE APPROACH · DRAG TO ORBIT' : 'EXPLORE THE CELESTIAL ATLAS';
   lookHint.textContent = isEarth ? 'TOUCH TO LOOK' : 'DRAG TO ORBIT';
   worldLabel.textContent = isEarth ? 'EARTH · FRONTIER BIOME' : isSurface ? selectedDestination + ' · ' + surfaceBiome : isFlight ? 'STARSHIP · DEEP SPACE FLIGHT' : next === 'portal' ? 'WORMHOLE · CHRONO GATE' : next === 'blackhole' ? 'SINGULARITY · EVENT HORIZON' : closeApproach ? selectedDestination + ' · CELESTIAL APPROACH' : 'LOCAL GROUP · CELESTIAL ATLAS';
+  refreshShipyard();
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button => {
