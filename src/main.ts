@@ -175,6 +175,9 @@ function saveGame() {
 }
 let selectedDestination = 'EARTH';
 let closeApproach = false;
+let landingProgress = 0;
+const landingStartPosition = new THREE.Vector3();
+const landingTargetPosition = new THREE.Vector3();
 let destinationTarget = new THREE.Vector3(28, 0, 0);
 let destinationRadius = 18;
 let activeSurface: ReturnType<typeof createPlanetSurface> | null = null;
@@ -271,7 +274,13 @@ surfaceAction.addEventListener('click', () => {
     view = 'flight'; scene.fog = null; surfaceAction.classList.remove('visible'); expeditionReadout.classList.remove('visible'); flightControls.classList.add('visible');
     worldLabel.textContent = 'STARSHIP · ' + selectedDestination + ' ORBIT';
     controlHint.textContent = 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER';
-  } else if (view === 'flight' && ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9 && !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:') && !['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination)) showPlanetSurface();
+  } else if (view === 'flight' && ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9 && !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:') && !['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination)) {
+    landingStartPosition.copy(ship.position);
+    landingTargetPosition.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 1.8, 0));
+    landingProgress = 0.001;
+    surfaceAction.textContent = 'DESCENDING…';
+    flightReadout.textContent = 'AUTOPILOT · CONTROLLED DESCENT';
+  }
 });
 const fpsLabel = document.querySelector('#fps')!;
 const worldLabel = document.querySelector('#world-label')!;
@@ -780,6 +789,16 @@ function animate() {
       desiredTarget.set(player.position.x, player.position.y + 1.5, player.position.z);
       desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 8.5, desiredTarget.y + 3.2 + controls.pitch * 4, desiredTarget.z + Math.cos(controls.yaw) * 8.5);
     } else if (ship) {
+      if (landingProgress > 0) {
+        landingProgress = Math.min(1, landingProgress + dt * 0.72);
+        const eased = landingProgress * landingProgress * (3 - 2 * landingProgress);
+        ship.position.lerpVectors(landingStartPosition, landingTargetPosition, eased);
+        shipVelocity.set(0, 0, 0);
+        desiredTarget.copy(ship.position);
+        desiredPosition.set(ship.position.x + 10, ship.position.y + 5, ship.position.z + 12);
+        flightReadout.textContent = 'AUTOPILOT · DESCENT ' + Math.round(landingProgress * 100) + '%';
+        if (landingProgress >= 1) { landingProgress = 0; showPlanetSurface(); }
+      } else {
       atlas.update(elapsed);
       const flightForward = new THREE.Vector3(
         -Math.sin(controls.yaw) * Math.cos(controls.pitch),
@@ -828,6 +847,7 @@ function animate() {
       surfaceAction.classList.toggle('visible', canLand);
       if (canLand) surfaceAction.textContent = 'LAND ON WORLD';
       shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · ' + (canLand ? 'LANDING WINDOW AVAILABLE' : 'KEEP PILOTING');
+      }
     }
     if (view === 'earth') sun.position.set(-90 + Math.sin(elapsed * 0.018) * 90, 80 + Math.cos(elapsed * 0.018) * 45, 70);
     sun.intensity = 1.25 + (Math.sin(elapsed * 0.018) + 1) * 0.9;
