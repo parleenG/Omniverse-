@@ -85,6 +85,8 @@ const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0 };
 const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
 const pickups: THREE.Group[] = [];
 let temporalEra = 'PRESENT';
+let timelineBranch = 'PRIME';
+let temporalAnomaly: THREE.Group | null = null;
 let researchPoints = 0;
 let civilizationTier = 0;
 const civilizationCosts = [0,5,12,22,35,52,75,105,145,195,260];
@@ -294,9 +296,15 @@ document.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(button => {
     temporalEra = button.dataset.era!;
     document.querySelectorAll('[data-era]').forEach(other => other.classList.toggle('selected', other === button));
     document.querySelector('#timeline-readout')!.textContent = `TEMPORAL COORDINATE: ${temporalEra} · ${button.dataset.year}`;
+    const tint = temporalEra === 'PAST' ? 0xb78a56 : temporalEra === 'FUTURE' ? 0x7ab8cf : temporalEra === 'PARADOX' ? 0x9a72d5 : 0xffffff;
+    if (view === 'surface' && activeSurface) {
+      const terrain = activeSurface.group.children.find(child => child.name === 'PROCEDURAL BIOME TERRAIN') as THREE.Mesh | undefined;
+      if (terrain && terrain.material instanceof THREE.MeshStandardMaterial) terrain.material.color.setHex(tint);
+    }
     if (temporalEra === 'PARADOX') {
       fog.color.set(0x40336f);
       scene.background = new THREE.Color(0x17112f);
+      triggerParadoxEvent();
     } else if (view === 'earth') {
       fog.color.set(temporalEra === 'PAST' ? 0x9e8d71 : temporalEra === 'FUTURE' ? 0x9aa9bb : 0x9ab9c3);
       scene.background = fog.color;
@@ -309,7 +317,7 @@ function triggerParadoxEvent() {
   paradoxEvents.innerHTML = '';
   const title = document.createElement('strong'); title.textContent = 'CHRONO-STORM: THE ECHO OF TOMORROW'; paradoxEvents.append(title);
   const copy = document.createElement('p'); copy.textContent = 'A future signal has appeared in the present. Choose whether to preserve the known timeline or follow the anomaly.'; paradoxEvents.append(copy);
-  for (const [label, outcome] of [['ANCHOR THE TIMELINE','ANCHOR'],['FOLLOW THE ECHO','ECHO']]) { const choice = document.createElement('button'); choice.className = 'ship-action'; choice.textContent = label; choice.addEventListener('click', () => { temporalEra = outcome === 'ANCHOR' ? 'PRESENT' : 'PARADOX'; researchPoints += outcome === 'ECHO' ? 8 : 3; refreshCivilization(); scene.background = new THREE.Color(outcome === 'ECHO' ? 0x281746 : 0x142b39); fog.color.set(outcome === 'ECHO' ? 0x40336f : 0x9ab9c3); document.querySelector('#timeline-readout')!.textContent = outcome === 'ECHO' ? 'BRANCH CREATED: ECHO FUTURE · +8 RESEARCH · CONSEQUENCES RECORDED' : 'TIMELINE ANCHORED · +3 RESEARCH · PARADOX CONTAINED'; paradoxEvents.innerHTML = ''; }); paradoxEvents.append(choice); }
+  for (const [label, outcome] of [['ANCHOR THE TIMELINE','ANCHOR'],['FOLLOW THE ECHO','ECHO']]) { const choice = document.createElement('button'); choice.className = 'ship-action'; choice.textContent = label; choice.addEventListener('click', () => { temporalEra = outcome === 'ANCHOR' ? 'PRESENT' : 'PARADOX'; timelineBranch = outcome === 'ANCHOR' ? 'STABLE' : 'ECHO'; researchPoints += outcome === 'ECHO' ? 8 : 3; refreshCivilization();\n      if (temporalAnomaly?.parent) temporalAnomaly.parent.remove(temporalAnomaly);\n      temporalAnomaly = new THREE.Group();\n      const anomalyRing = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.16, 10, 48), new THREE.MeshBasicMaterial({ color: outcome === 'ECHO' ? 0xb47aff : 0x70dfc4, transparent: true, opacity: 0.9 }));\n      anomalyRing.rotation.x = Math.PI / 2.5; temporalAnomaly.add(anomalyRing);\n      const anomalyCore = new THREE.Mesh(new THREE.SphereGeometry(1.2, 20, 16), new THREE.MeshBasicMaterial({ color: outcome === 'ECHO' ? 0x4c267f : 0x1d796d, transparent: true, opacity: 0.32 })); temporalAnomaly.add(anomalyCore);\n      if (activeSurface) { const normal = player.position.clone().normalize(); temporalAnomaly.position.copy(normal).multiplyScalar(activeSurface.radius + 0.5); temporalAnomaly.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), normal); activeSurface.group.add(temporalAnomaly); } else { temporalAnomaly.position.set(player.position.x + 5, player.position.y + 1, player.position.z + 5); earthWorld.add(temporalAnomaly); }\n      scene.background = new THREE.Color(outcome === 'ECHO' ? 0x281746 : 0x142b39); fog.color.set(outcome === 'ECHO' ? 0x40336f : 0x9ab9c3); document.querySelector('#timeline-readout')!.textContent = outcome === 'ECHO' ? 'BRANCH CREATED: ECHO FUTURE · +8 RESEARCH · ANOMALY MANIFESTED' : 'TIMELINE ANCHORED · +3 RESEARCH · STABILITY RELAY MANIFESTED'; paradoxEvents.innerHTML = ''; }); paradoxEvents.append(choice); }
 }
 
 function resize() {
