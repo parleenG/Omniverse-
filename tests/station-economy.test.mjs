@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   canDockAtStation,
+  canRepairAtStation,
   calculateStationRefuel,
   depositStationCargo,
   withdrawStationCargo,
@@ -14,6 +15,16 @@ test('docking requires both a safe range and a safe speed', () => {
   assert.equal(canDockAtStation(10, 4.01), false);
   assert.equal(canDockAtStation(-1, 0), false);
   assert.equal(canDockAtStation(Number.NaN, 0), false);
+});
+
+
+test('station repair requires docking, an installed bay, damage and exact materials', () => {
+  assert.equal(canRepairAtStation(true, true, 99, 100, 4, 3), true);
+  assert.equal(canRepairAtStation(false, true, 50, 50, 10, 10), false);
+  assert.equal(canRepairAtStation(true, false, 50, 50, 10, 10), false);
+  assert.equal(canRepairAtStation(true, true, 100, 100, 10, 10), false);
+  assert.equal(canRepairAtStation(true, true, 50, 50, 3, 3), false);
+  assert.equal(canRepairAtStation(true, true, 50, 50, 4, 2), false);
 });
 
 test('station refuelling spends two cells and caps fuel at tank capacity', () => {
