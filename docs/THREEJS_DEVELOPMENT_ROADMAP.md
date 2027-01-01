@@ -95,3 +95,8 @@ Automated validation runs dependency installation, TypeScript typechecking and t
 - The takeoff climb-out now places the ship outside the immediate landing threshold and gives it an initial upward velocity.
 
 The timeline branches remain a foundation rather than a complete branching campaign: quest chains, NPC state, alternate historical events and branch-specific planetary layouts are still future implementation work.
+
+
+### Save-state integrity update
+
+The built starship is now persisted as part of the local save. On reload, the ship model is reconstructed and the player returns to the Earth shipyard with inventory, fuel, engine/fuel/scanner tiers, civilization structures, collected deposits and timeline branch intact. Ship position and active flight trajectory are not yet persisted; sessions resume at the home-world staging area.
