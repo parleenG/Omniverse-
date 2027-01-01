@@ -227,6 +227,8 @@ for (const kind of Object.keys(infrastructure) as InfrastructureKind[]) {
   }
 }
 pickups.forEach((pickup, index) => { if (collectedEarth.includes(index)) pickup.visible = false; });
+enableFrustumCulling(earthWorld);
+markInstancedRenderables(earthWorld);
 function saveGame() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
