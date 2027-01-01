@@ -516,6 +516,14 @@ function triggerParadoxEvent() {
   const title = document.createElement('strong'); title.textContent = 'CHRONO-STORM: THE ECHO OF TOMORROW'; paradoxEvents.append(title);
   const copy = document.createElement('p'); copy.textContent = 'A future signal has appeared in the present. Choose whether to preserve the known timeline or follow the anomaly.'; paradoxEvents.append(copy);
   for (const [label, outcome] of [['ANCHOR THE TIMELINE','ANCHOR'],['FOLLOW THE ECHO','ECHO']]) { const choice = document.createElement('button'); choice.className = 'ship-action'; choice.textContent = label; choice.addEventListener('click', () => { temporalEra = outcome === 'ANCHOR' ? 'PRESENT' : 'PARADOX'; timelineBranch = outcome === 'ANCHOR' ? 'STABLE' : 'ECHO'; researchPoints += outcome === 'ECHO' ? 8 : 3; refreshCivilization(); saveGame();
+      if (outcome === 'ANCHOR') {
+        const terrain = activeSurface?.group.children.find(child => child.name === 'PROCEDURAL BIOME TERRAIN') as THREE.Mesh | undefined;
+        if (terrain && terrain.material instanceof THREE.MeshStandardMaterial) terrain.material.color.setHex(0xffffff);
+        scene.background = new THREE.Color(view === 'surface' ? 0x0a1523 : 0x9ab9c3);
+      } else {
+        const terrain = activeSurface?.group.children.find(child => child.name === 'PROCEDURAL BIOME TERRAIN') as THREE.Mesh | undefined;
+        if (terrain && terrain.material instanceof THREE.MeshStandardMaterial) terrain.material.color.setHex(0x9a72d5);
+      }
       if (temporalAnomaly?.parent) temporalAnomaly.parent.remove(temporalAnomaly);
       temporalAnomaly = new THREE.Group();
       const anomalyRing = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.16, 10, 48), new THREE.MeshBasicMaterial({ color: outcome === 'ECHO' ? 0xb47aff : 0x70dfc4, transparent: true, opacity: 0.9 }));
