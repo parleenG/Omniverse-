@@ -34,9 +34,78 @@ const planetSpecs = [
   { name: 'MIRAGE', radius: 1.65, distance: 575, color: 0x8d76b4, roughness: 0.86 }
 ];
 
+function seededNoise(x: number, y: number, seed: number): number {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const smoothX = fx * fx * (3 - 2 * fx), smoothY = fy * fy * (3 - 2 * fy);
+  const hash = (a: number, b: number) => {
+    const value = Math.sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  const a = hash(ix, iy), b = hash(ix + 1, iy);
+  const c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a, b, smoothX), THREE.MathUtils.lerp(c, d, smoothX), smoothY);
+}
+
+function createPlanetAlbedo(spec: typeof planetSpecs[number]): THREE.DataTexture {
+  const width = 256, height = 128;
+  const pixels = new Uint8Array(width * height * 4);
+  const base = new THREE.Color(spec.color);
+  const gasGiant = ['JUPITER', 'SATURN', 'URANUS', 'NEPTUNE'].includes(spec.name);
+  const earth = spec.name === 'EARTH';
+  const seed = planetSpecs.findIndex(item => item.name === spec.name) + 11;
+  for (let y = 0; y < height; y++) {
+    const v = y / (height - 1);
+    for (let x = 0; x < width; x++) {
+      const u = x / (width - 1);
+      const broad = seededNoise(u * 9, v * 5, seed);
+      const detail = seededNoise(u * 31, v * 17, seed + 5);
+      const fine = seededNoise(u * 73, v * 41, seed + 13);
+      let shade = 0.68 + broad * 0.24 + detail * 0.12 + fine * 0.045;
+      let color = base.clone();
+      if (gasGiant) {
+        const bands = Math.sin(v * (spec.name === 'JUPITER' ? 76 : 54) + broad * 5 + detail * 2);
+        const storms = Math.pow(Math.max(0, seededNoise(u * 15, v * 11, seed + 29) - 0.64), 2) * 3.5;
+        shade = 0.72 + bands * 0.12 + broad * 0.16 + storms;
+        if (spec.name === 'JUPITER' && storms > 0.08) color.lerp(new THREE.Color(0x9f5034), Math.min(0.45, storms));
+      } else if (earth) {
+        const land = broad * 0.58 + detail * 0.3 + fine * 0.12 > 0.52;
+        color = land
+          ? new THREE.Color(0x527d4b).lerp(new THREE.Color(0xb2a078), detail * 0.55)
+          : new THREE.Color(0x123f78).lerp(new THREE.Color(0x268db2), detail * 0.48);
+        const polar = Math.max(0, (Math.abs(v - 0.5) - 0.39) * 7);
+        color.lerp(new THREE.Color(0xdce9e8), Math.min(0.82, polar));
+        shade = 0.82 + fine * 0.2 + broad * 0.1;
+      } else if (spec.name === 'MARS' || spec.name === 'PYROXIS' || spec.name === 'CINDER') {
+        color.lerp(new THREE.Color(0x6d3327), broad * 0.24);
+        shade += detail * 0.1;
+      } else if (spec.name === 'VENUS' || spec.name === 'TITAN') {
+        color.lerp(new THREE.Color(0xf1d39a), broad * 0.25);
+      }
+      color.multiplyScalar(THREE.MathUtils.clamp(shade, 0.38, 1.25));
+      const index = (y * width + x) * 4;
+      pixels[index] = Math.round(THREE.MathUtils.clamp(color.r, 0, 1) * 255);
+      pixels[index + 1] = Math.round(THREE.MathUtils.clamp(color.g, 0, 1) * 255);
+      pixels[index + 2] = Math.round(THREE.MathUtils.clamp(color.b, 0, 1) * 255);
+      pixels[index + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function makePlanet(spec: typeof planetSpecs[number]) {
   const group = new THREE.Group();
-  const material = new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.roughness, metalness: 0.02 });
+  const albedo = createPlanetAlbedo(spec);
+  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, map: albedo, roughness: spec.roughness, metalness: 0.02 });
   // Distance-based geometry LOD: preserve silhouette nearby, reduce vertex work at interplanetary zoom.
   const lod = new THREE.LOD();
   const high = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 48, 32), material);
