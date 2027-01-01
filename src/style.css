@@ -75,3 +75,7 @@
 
 .blueprint-option.owned{border-color:#70c9a477;background:#102b2a}
 .blueprint-option.owned small{color:#8fe0c2}
+
+.station-dock:disabled{opacity:.58;border-style:dashed;cursor:default}
+#orbital-station .panel-copy{line-height:1.55}
+.station-workshop button:disabled{opacity:.52}
