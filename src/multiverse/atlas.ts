@@ -146,6 +146,32 @@ export function createMultiverseAtlas(): MultiverseAtlas {
     group.add(node); destinations.set(item.name, node); deepSpaceObjects.push(node);
   }
 
+  const systemWorlds = [
+    { name: 'ALPHA CENTAURI B1', system: 340, orbit: 15, angle: 0.5, radius: 0.82, color: 0x9b8b70 },
+    { name: 'ALPHA CENTAURI B2', system: 340, orbit: 25, angle: 2.3, radius: 1.12, color: 0x477c9b },
+    { name: 'ALPHA CENTAURI B3', system: 340, orbit: 36, angle: 4.5, radius: 1.38, color: 0xa75c42 },
+    { name: 'TRAPPIST-1B', system: 450, orbit: 14, angle: 1.1, radius: 0.72, color: 0x9b5542 },
+    { name: 'TRAPPIST-1C', system: 450, orbit: 23, angle: 3.1, radius: 0.96, color: 0x6e9279 },
+    { name: 'TRAPPIST-1D', system: 450, orbit: 34, angle: 5.2, radius: 1.18, color: 0x4e779e },
+    { name: 'KEPLER FRONTIER A', system: 545, orbit: 16, angle: 0.8, radius: 1.06, color: 0x9a7654 },
+    { name: 'KEPLER FRONTIER B', system: 545, orbit: 27, angle: 2.9, radius: 1.28, color: 0x638e77 },
+    { name: 'KEPLER FRONTIER C', system: 545, orbit: 39, angle: 4.8, radius: 0.9, color: 0x879bc4 }
+  ];
+  const systemOrbiters: THREE.Group[] = [];
+  for (const world of systemWorlds) {
+    const orbit = new THREE.Mesh(new THREE.RingGeometry(world.orbit - 0.035, world.orbit + 0.035, 72), new THREE.MeshBasicMaterial({ color: 0x91b4c4, transparent: true, opacity: 0.18, side: THREE.DoubleSide }));
+    orbit.rotation.x = -Math.PI / 2;
+    orbit.position.set(world.system, 0, 0);
+    group.add(orbit);
+    const planet = new THREE.Group();
+    const sphere = new THREE.Mesh(new THREE.SphereGeometry(world.radius, 32, 24), new THREE.MeshStandardMaterial({ color: world.color, roughness: 0.88, metalness: 0.02 }));
+    sphere.name = world.name; sphere.castShadow = true; planet.add(sphere);
+    planet.position.set(world.system + Math.cos(world.angle) * world.orbit, 0, Math.sin(world.angle) * world.orbit);
+    group.add(planet);
+    destinations.set(world.name, planet);
+    systemOrbiters.push(planet);
+  }
+
   const blackHole = new THREE.Group();
   blackHole.position.set(-48, 5, -32);
   const voidSphere = new THREE.Mesh(new THREE.SphereGeometry(6.8, 48, 32), new THREE.MeshBasicMaterial({ color: 0x010207 }));
@@ -196,6 +222,7 @@ export function createMultiverseAtlas(): MultiverseAtlas {
         planet.position.z = Math.sin(time * (0.08 / (index + 1)) + index) * (planetSpecs[index].distance * 0.025);
       });
       deepSpaceObjects.forEach((object, index) => { object.rotation.y = time * (0.006 + index * 0.001); });
+      systemOrbiters.forEach((planet, index) => { planet.rotation.y = time * (0.12 + index * 0.006); });
       blackHole.rotation.y = time * 0.045;
       disk.rotation.z = time * 0.12;
       portal.rotation.z = Math.sin(time * 0.7) * 0.08;
