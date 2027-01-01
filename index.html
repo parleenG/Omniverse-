@@ -1,3 +1,47 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no"/><meta name="theme-color" content="#07111b"/><meta name="description" content="Omniverse Chronicles — an open-world multiverse exploration experience."/><title>Omniverse Chronicles</title></head>
-<body><div id="app"><div id="loading"><div class="loader-orb"></div><span>INITIALIZING OMNIVERSE</span></div><div id="hud"><div class="brand"><span class="brand-mark">O</span><div><strong>OMNIVERSE</strong><small>CHRONICLES</small></div></div><div class="world-status"><i></i><span>EARTH · FRONTIER BIOME</span></div><div class="hint">DRAG TO LOOK · LEFT STICK TO MOVE</div><div id="joystick" class="joystick"><div class="stick"></div></div><div class="right-hint">TOUCH TO LOOK</div><div class="crosshair"></div><div class="quality"><span id="fps">-- FPS</span><span id="quality">MOBILE QUALITY</span></div></div></div><script type="module" src="/src/main.ts"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no"/>
+  <meta name="theme-color" content="#050914"/>
+  <meta name="description" content="Omniverse Chronicles — explore worlds, civilizations and timelines."/>
+  <title>Omniverse Chronicles</title>
+</head>
+<body>
+<div id="app">
+  <div id="loading"><div class="loader-orb"></div><span>OPENING THE OMNIVERSE</span></div>
+  <div id="hud">
+    <div class="brand"><span class="brand-mark">O</span><div><strong>OMNIVERSE</strong><small>CHRONICLES</small></div></div>
+    <div class="world-status"><i></i><span id="world-label">EARTH · FRONTIER BIOME</span></div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="earth">EARTH</button>
+      <button class="nav-btn" data-view="cosmos">COSMOS</button>
+      <button class="nav-btn" data-panel="civilizations">CIVILIZATIONS</button>
+      <button class="nav-btn" data-panel="timeline">TIME TRAVEL</button>
+    </nav>
+    <section id="civilizations" class="panel hidden">
+      <div class="panel-head"><div><small>GALACTIC INTELLIGENCE INDEX</small><h2>CIVILIZATION SCALE</h2></div><button class="close-panel" aria-label="Close">×</button></div>
+      <p class="panel-copy">Explore the theoretical energy and engineering capabilities of civilizations across the universe.</p>
+      <div id="civilization-list" class="civilization-list"></div>
+    </section>
+    <section id="timeline" class="panel hidden">
+      <div class="panel-head"><div><small>CHRONOLOGY NAVIGATOR</small><h2>TIME STREAM</h2></div><button class="close-panel" aria-label="Close">×</button></div>
+      <p class="panel-copy">Select a temporal coordinate. The current prototype previews eras; persistent branching timelines are a later simulation milestone.</p>
+      <div class="era-list">
+        <button data-era="PAST" data-year="-4.5 BILLION YEARS">PRIMORDIAL PAST <small>4.5 BILLION YEARS AGO</small></button>
+        <button data-era="PRESENT" data-year="YEAR 2027">PRESENT DAY <small>YEAR 2027</small></button>
+        <button data-era="FUTURE" data-year="YEAR 12000">FAR FUTURE <small>YEAR 12000</small></button>
+        <button data-era="PARADOX" data-year="UNSTABLE TIMELINE">PARADOX FRONTIER <small>TIMELINE ANOMALY</small></button>
+      </div>
+      <div id="timeline-readout">TEMPORAL COORDINATE: PRESENT · YEAR 2027</div>
+    </section>
+    <div class="hint" id="control-hint">DRAG TO LOOK · LEFT STICK TO MOVE</div>
+    <div id="joystick" class="joystick"><div class="stick"></div></div>
+    <div class="right-hint" id="look-hint">TOUCH TO LOOK</div>
+    <div class="crosshair"></div>
+    <div class="quality"><span id="fps">-- FPS</span><span>MOBILE RENDERER</span></div>
+  </div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
