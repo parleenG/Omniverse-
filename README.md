@@ -18,13 +18,15 @@ Omniverse Chronicles is an ambitious solo space-exploration game in active devel
 - Player orbital station with docking, refuelling, repair, sample storage and research modules.
 - Local browser save for prototype campaign progress, fleet, resources, surveys, timeline choices and station state.
 - Basic timeline-era visuals and persistent paradox branch choice.
+- Persistent first-expedition objective tracker with exact starter material requirements and stage-aware engineer guidance.
+- Save-data validation for inventory, blueprint deposits, fleet, station, timeline and collection state, with visible local-save failure feedback.
 - Mobile touch controls, adaptive renderer resolution and performance telemetry.
 
 ## Development status
 
 See [the repository audit and execution plan](docs/PROJECT_AUDIT_AND_EXECUTION_PLAN.md) for the verified implementation inventory, gaps, dependency-ordered phases and acceptance gates.
 
-The current CI pipeline runs dependency installation, TypeScript typechecking, orbital-station economy unit tests and a Vite production build. This does not validate the complete game loop or physical Android-device performance.
+The current CI pipeline runs dependency installation, TypeScript typechecking, deterministic station/workshop/blueprint/tutorial/save tests, a Vite HTTP server smoke test and a production build. Legacy TypeScript tests remain excluded while their older modules are migrated. CI does not validate the complete game loop or physical Android-device performance.
 
 ## Run locally
 
