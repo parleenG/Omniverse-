@@ -82,6 +82,11 @@ let fpsTime = 0;
 let view: 'earth' | 'cosmos' | 'portal' | 'blackhole' | 'flight' | 'surface' = 'earth';
 let shipBuilt = false;
 let ship: THREE.Group | null = null;
+const shipVelocity = new THREE.Vector3();
+let shipFuel = 100;
+let boostHeld = false;
+let brakeHeld = false;
+const maxShipFuel = 100;
 const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0 };
 const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
 let temporalEra = 'PRESENT';
@@ -98,6 +103,7 @@ type OmniverseSave = {
   timelineBranch: string;
   collectedEarth: number[];
   collectedSurface: Record<string, number[]>;
+  shipFuel?: number;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -113,6 +119,7 @@ temporalEra = saveSnapshot.temporalEra || 'PRESENT';
 timelineBranch = saveSnapshot.timelineBranch || 'PRIME';
 collectedEarth = Array.isArray(saveSnapshot.collectedEarth) ? saveSnapshot.collectedEarth : [];
 collectedSurface = saveSnapshot.collectedSurface || {};
+shipFuel = THREE.MathUtils.clamp(Number(saveSnapshot.shipFuel ?? 100), 0, maxShipFuel);
 for (let tier = 1; tier <= civilizationTier; tier++) {
   const structure = createCivilizationStructure(tier);
   const x = 5 + tier * 1.8;
@@ -125,7 +132,8 @@ function saveGame() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
       collectedEarth,
-      collectedSurface
+      collectedSurface,
+      shipFuel
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
 }
@@ -141,8 +149,34 @@ const surfaceAction = document.createElement('button');
 surfaceAction.className = 'surface-action';
 surfaceAction.textContent = 'LAND ON WORLD';
 document.querySelector('#hud')!.append(surfaceAction);
+const flightControls = document.createElement('div');
+flightControls.className = 'flight-controls';
+const flightReadout = document.createElement('div');
+flightReadout.className = 'flight-readout';
+const boostButton = document.createElement('button');
+boostButton.className = 'flight-control boost';
+boostButton.textContent = 'BOOST';
+const brakeButton = document.createElement('button');
+brakeButton.className = 'flight-control brake';
+brakeButton.textContent = 'BRAKE';
+flightControls.append(flightReadout, boostButton, brakeButton);
+document.querySelector('#hud')!.append(flightControls);
+const bindHold = (button: HTMLButtonElement, setter: (held: boolean) => void) => {
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    setter(true);
+  });
+  const release = () => setter(false);
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+};
+bindHold(boostButton, held => { boostHeld = held; });
+bindHold(brakeButton, held => { brakeHeld = held; });
 const biomeForDestination: Record<string, PlanetBiome> = { LUNA:'LUNAR HIGHLANDS', EUROPA:'FROZEN OCEAN', TITAN:'METHANE TUNDRA', ENCELADUS:'ICE SHELF', PHOBOS:'LUNAR HIGHLANDS', MARS:'RED DESERT', PYROXIS:'VOLCANIC BADLANDS', CRYON:'ICE SHELF', VESPER:'TWILIGHT PLAINS', 'TRAPPIST-1E':'ALIEN FOREST', 'KEPLER-186F':'ALIEN FOREST', MERCURY:'VOLCANIC BADLANDS', 'RIGEL-4':'RED DESERT', 'NOVA PRIME':'ALIEN FOREST', AURELIA:'TWILIGHT PLAINS', THALASSA:'FROZEN OCEAN', CINDER:'VOLCANIC BADLANDS', MIRAGE:'TWILIGHT PLAINS', VENUS:'VOLCANIC BADLANDS', PLUTO:'ICE SHELF' };
 function showPlanetSurface() {
+  shipVelocity.set(0, 0, 0);
   surfaceBiome = biomeForDestination[selectedDestination] || 'TWILIGHT PLAINS';
   if (activeSurface) scene.remove(activeSurface.group);
   activeSurface = createPlanetSurface(selectedDestination, surfaceBiome, 14);
@@ -167,6 +201,7 @@ function showPlanetSurface() {
   player.position.set(0, 15.1, 0);
   player.rotation.set(0, 0, 0);
   view = 'surface';
+  flightControls.classList.remove('visible');
   scene.fog = new THREE.Fog(0x182b38, 28, 85);
   scene.background = new THREE.Color(0x0a1523);
   worldLabel.textContent = selectedDestination + ' · ' + surfaceBiome;
@@ -177,6 +212,9 @@ function showPlanetSurface() {
 }
 surfaceAction.addEventListener('click', () => {
   if (view === 'surface' && ship) {
+    if (shipFuel < 8) { document.querySelector('#landing-readout')!.textContent = 'TAKEOFF LOCKED · COLLECT ISOTOPE NODES TO REFUEL'; return; }
+    shipFuel = Math.max(0, shipFuel - 8); saveGame();
+    shipVelocity.set(0, 0, 0);
     scene.remove(activeSurface?.group as THREE.Object3D);
     activeSurface = null;
     earthWorld.add(player); player.visible = false;
@@ -241,6 +279,7 @@ buildShipButton.addEventListener('click', () => {
     ship.add(glow);
   }
   ship.position.set(player.position.x, player.position.y + 2.2, player.position.z - 5);
+  shipVelocity.set(0, 0, 0);
   earthWorld.add(ship);
   player.visible = false;
   refreshShipyard();
@@ -317,6 +356,7 @@ function setView(next: typeof view) {
   const isEarth = next === 'earth';
   const isFlight = next === 'flight';
   const isSurface = next === 'surface';
+  flightControls.classList.toggle('visible', isFlight);
   surfaceAction.classList.toggle('visible', isFlight && !!ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9);
   earthWorld.visible = isEarth || isFlight;
   atlas.group.visible = !isEarth;
@@ -420,12 +460,13 @@ function animate() {
           node.userData.collected = true;
           node.visible = false;
           researchPoints += 2;
+          if (node.userData.resource === 'isotope') shipFuel = Math.min(maxShipFuel, shipFuel + 12);
           refreshCivilization();
           const resourceNodes = activeSurface.group.children.filter(child => !!child.userData.resource);
           const nodeIndex = resourceNodes.indexOf(node);
           if (nodeIndex >= 0) { collectedSurface[selectedDestination] ||= []; collectedSurface[selectedDestination].push(nodeIndex); }
           saveGame();
-          document.querySelector('#landing-readout')!.textContent = 'RESOURCE SECURED: ' + node.userData.resource.toUpperCase() + ' · +2 RESEARCH';
+          document.querySelector('#landing-readout')!.textContent = 'RESOURCE SECURED: ' + node.userData.resource.toUpperCase() + ' · +2 RESEARCH' + (node.userData.resource === 'isotope' ? ' · FUEL +12' : '');
         }
       }
     } else if (view === 'earth') {
@@ -449,12 +490,31 @@ function animate() {
       desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 8.5, desiredTarget.y + 3.2 + controls.pitch * 4, desiredTarget.z + Math.cos(controls.yaw) * 8.5);
     } else if (ship) {
       atlas.update(elapsed);
-      ship.position.addScaledVector(velocity, dt * (22 + civilizationTier * 3));
-      ship.position.y = Math.max(4, ship.position.y + input.y * dt * 7);
-      ship.rotation.y = controls.yaw;
-      ship.rotation.x = -input.y * 0.12;
+      const flightForward = new THREE.Vector3(
+        -Math.sin(controls.yaw) * Math.cos(controls.pitch),
+        -Math.sin(controls.pitch),
+        -Math.cos(controls.yaw) * Math.cos(controls.pitch)
+      );
+      const flightRight = new THREE.Vector3(Math.cos(controls.yaw), 0, -Math.sin(controls.yaw));
+      const thrust = flightForward.multiplyScalar(input.y).add(flightRight.multiplyScalar(input.x)).clampLength(0, 1);
+      const boosting = boostHeld || controls.boosting;
+      const braking = brakeHeld || controls.braking;
+      if (braking) {
+        shipVelocity.multiplyScalar(Math.exp(-4.8 * dt));
+      } else if (thrust.lengthSq() > 0.001 && shipFuel > 0) {
+        const boostFactor = boosting ? 2.7 : 1;
+        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2) * boostFactor * dt);
+        shipFuel = Math.max(0, shipFuel - dt * (boosting ? 1.55 : 0.16));
+      }
+      shipVelocity.multiplyScalar(Math.exp(-0.035 * dt));
+      const maxSpeed = (boosting ? 88 : 48) + civilizationTier * 4;
+      shipVelocity.clampLength(0, maxSpeed);
+      ship.position.addScaledVector(shipVelocity, dt);
+      ship.rotation.y = controls.yaw - Math.PI / 2;
+      ship.rotation.z = controls.pitch * 0.55;
       desiredTarget.copy(ship.position);
       desiredPosition.set(ship.position.x + Math.sin(controls.yaw) * 12, ship.position.y + 4 + controls.pitch * 5, ship.position.z + Math.cos(controls.yaw) * 12);
+      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S  ·  FUEL ' + Math.round(shipFuel) + '%  ·  ' + (boosting ? 'BOOST' : braking ? 'BRAKING' : 'CRUISE');
       const remaining = ship.position.distanceTo(destinationTarget);
       const nonLandable = selectedDestination.startsWith('SYSTEM:') || selectedDestination.startsWith('GALAXY:') || ['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination);
       const canLand = remaining < destinationRadius + 9 && !nonLandable;
