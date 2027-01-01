@@ -9,6 +9,7 @@ import { createBlueprintPreview } from './game/ship-preview';
 import { createOrbitalStation, STATION_MODULES, canDockAtStation, canRepairAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
 import { readJsonSave, readStorageString, writeJsonSave, sanitizeNumericRecord, sanitizeNumberMap, sanitizeNestedNumberMap, sanitizeIndexArray, sanitizeIndexMap, sanitizeStringArray, sanitizeConfiguration, sanitizeFleetShipStates } from './game/local-save';
 import { advanceFirstExpedition, getFirstExpeditionObjective, getFirstExpeditionEngineerDialogue, normalizeFirstExpeditionState, type FirstExpeditionEvent, type FirstExpeditionState } from './game/first-expedition';
+import { advanceWorkshopConstruction, canDepositWorkshopMaterials, depositWorkshopMaterials, workshopMaterialsReady } from './game/workshop';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -770,8 +771,8 @@ function refreshBlueprintDetails() {
   const stats = configuredStats(blueprint.id, shipConfiguration);
   blueprintDetails.textContent = blueprint.name + ' · ' + blueprint.description + '\nSPEED ' + stats.speed + ' · FUEL ' + stats.fuel + ' · CARGO ' + stats.cargo + ' · DURABILITY ' + stats.durability + ' · RANGE ' + stats.range + 'x\n' + rows.join('\n') + '\nRegional guidance only: explore the indicated broad area; no exact deposit coordinates are provided.';
   for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].disabled = view !== 'earth' || isBlueprintOwned(blueprint.id) || constructionRemaining > 0 || Object.values(deposited).some(value => (value || 0) > 0);
-  const allSubmitted = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= amount);
-  const canSubmit = Object.entries(required).some(([key, amount]) => (inventory[key as keyof typeof inventory] || 0) > 0 && (deposited[key as keyof typeof inventory] || 0) < amount);
+  const allSubmitted = workshopMaterialsReady(deposited, required);
+  const canSubmit = canDepositWorkshopMaterials(inventory, deposited, required);
   const owned = isBlueprintOwned(blueprint.id);
   submitMaterialsButton.disabled = view !== 'earth' || owned || constructionRemaining > 0 || !canSubmit;
   submitMaterialsButton.textContent = owned ? 'SHIP ALREADY IN FLEET' : allSubmitted ? 'ALL MATERIALS SUBMITTED · ENGINEERS READY' : 'SUBMIT AVAILABLE MATERIALS TO ENGINEERS';
@@ -783,14 +784,10 @@ function refreshBlueprintDetails() {
 submitMaterialsButton.addEventListener('click', () => {
   if (view !== 'earth' || isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0) return;
   const blueprint = getSelectedBlueprint();
-  const deposited = workshopDeposits[blueprint.id] ||= {};
-  for (const [key, amount] of Object.entries(required)) {
-    const material = key as keyof typeof inventory;
-    const remaining = Math.max(0, amount - (deposited[material] || 0));
-    const submitted = Math.min(inventory[material] || 0, remaining);
-    inventory[material] -= submitted;
-    deposited[material] = (deposited[material] || 0) + submitted;
-  }
+  const deposited = workshopDeposits[blueprint.id] || {};
+  const result = depositWorkshopMaterials(inventory, deposited, required);
+  Object.assign(inventory, result.inventory);
+  workshopDeposits[blueprint.id] = result.deposits;
   refreshShipyard();
   saveGame();
 });
@@ -801,7 +798,7 @@ function refreshShipyard() {
   refreshStationWorkshop();
   inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre} · FUEL CANISTERS ${inventory.fuelCanister} · CARGO ${cargoUsed()}/${cargoCapacityForClass()}`;
   const deposited = workshopDeposits[selectedBlueprintId] || {};
-  const ready = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= (amount || 0));
+  const ready = workshopMaterialsReady(deposited, required);
   for (const kind of Object.keys(shipClassButtons) as ShipClass[]) {
     shipClassButtons[kind].classList.toggle('selected', (shipBuilt ? selectedRefitClass : shipClass) === kind);
     shipClassButtons[kind].disabled = false;
@@ -1296,7 +1293,7 @@ function animate() {
   elapsed += dt;
   productionClock += dt;
   if (constructionRemaining > 0) {
-    constructionRemaining = Math.max(0, constructionRemaining - dt);
+    constructionRemaining = advanceWorkshopConstruction(constructionRemaining, dt);
     refreshBlueprintDetails();
     if (constructionRemaining <= 0) completeShipConstruction();
   }
