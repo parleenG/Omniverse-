@@ -123,6 +123,12 @@ function rareCargoUsed() { return inventory.xenocrystal + inventory.isotope + in
 function cargoUsed() { return rareCargoUsed() + inventory.fuelCanister * 8; }
 function hasRareCargoSpace(amount = 1) { return cargoUsed() + amount <= cargoCapacityForClass(); }
 type ShipConfiguration = { speed: 0 | 1 | 2; fuel: 0 | 1 | 2; cargo: 0 | 1 | 2; durability: 0 | 1 | 2 };
+type FleetShipState = { shipClass: ShipClass; configuration: ShipConfiguration; fuel: number; hullIntegrity: number; engineTier: number; fuelTankTier: number; scannerTier: number; suitTier: number; suitIntegrity: number };
+const ownedBlueprintIds: string[] = [];
+const fleetShipStates: Record<string, FleetShipState> = {};
+let pendingBlueprintId = STARTER_BLUEPRINT_ID;
+let pendingShipClass: ShipClass = 'EXPLORER';
+let pendingShipConfiguration: ShipConfiguration = { speed: 0, fuel: 0, cargo: 0, durability: 0 };
 let shipConfiguration: ShipConfiguration = { speed: 0, fuel: 0, cargo: 0, durability: 0 };
 function configuredRequirements(blueprintId: string, config: ShipConfiguration): Partial<typeof inventory> {
   const result: Partial<typeof inventory> = { ...getShipBlueprint(blueprintId).materials };
@@ -185,6 +191,11 @@ type OmniverseSave = {
   blueprintConfigurations?: Record<string, ShipConfiguration>;
   stationModules?: Partial<StationModuleCounts>;
   stationStorage?: Partial<typeof stationStorage>;
+  ownedBlueprintIds?: string[];
+  fleetShipStates?: Record<string, FleetShipState>;
+  pendingBlueprintId?: string;
+  pendingShipClass?: ShipClass;
+  pendingShipConfiguration?: ShipConfiguration;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -204,6 +215,8 @@ if (saveSnapshot.workshopDeposits) Object.assign(workshopDeposits, saveSnapshot.
 if (saveSnapshot.blueprintConfigurations) Object.assign(blueprintConfigurations, saveSnapshot.blueprintConfigurations);
 if (saveSnapshot.stationModules) Object.assign(stationModules, saveSnapshot.stationModules);
 if (saveSnapshot.stationStorage) Object.assign(stationStorage, saveSnapshot.stationStorage);
+if (Array.isArray(saveSnapshot.ownedBlueprintIds)) ownedBlueprintIds.push(...saveSnapshot.ownedBlueprintIds.filter(id => !!getShipBlueprint(id)));
+if (saveSnapshot.fleetShipStates) Object.assign(fleetShipStates, saveSnapshot.fleetShipStates);
 stationBuilt = stationModules.CORE > 0;
 blueprintConfigurations[selectedBlueprintId] ||= { ...shipConfiguration };
 required = configuredRequirements(selectedBlueprintId, shipConfiguration);
@@ -220,6 +233,9 @@ if (saveSnapshot.shipClass && ['EXPLORER', 'SCOUT', 'HAULER'].includes(saveSnaps
 selectedRefitClass = shipClass;
 shipBuilt = Boolean(saveSnapshot.shipBuilt);
 constructionRemaining = THREE.MathUtils.clamp(Number(saveSnapshot.constructionRemaining) || 0, 0, 14);
+pendingBlueprintId = saveSnapshot.pendingBlueprintId || (constructionRemaining > 0 ? activeBlueprintId : selectedBlueprintId);
+pendingShipClass = saveSnapshot.pendingShipClass || getShipBlueprint(pendingBlueprintId).hull;
+pendingShipConfiguration = { ...(saveSnapshot.pendingShipConfiguration || blueprintConfigurations[pendingBlueprintId] || { speed: 0, fuel: 0, cargo: 0, durability: 0 }) };
 shipEngineTier = THREE.MathUtils.clamp(Number(saveSnapshot.shipEngineTier) || 0, 0, 3);
 fuelTankTier = THREE.MathUtils.clamp(Number(saveSnapshot.fuelTankTier) || 0, 0, 3);
 scannerTier = THREE.MathUtils.clamp(Number(saveSnapshot.scannerTier) || 0, 0, 3);
@@ -228,6 +244,8 @@ suitIntegrity = THREE.MathUtils.clamp(Number(saveSnapshot.suitIntegrity ?? 100),
 hullIntegrity = THREE.MathUtils.clamp(Number(saveSnapshot.hullIntegrity ?? 100), 0, 100);
 maxShipFuel = configuredStats(shipBuilt ? activeBlueprintId : selectedBlueprintId, shipConfiguration).fuel + fuelTankTier * 25;
 shipFuel = THREE.MathUtils.clamp(Number(saveSnapshot.shipFuel ?? maxShipFuel), 0, maxShipFuel);
+if (shipBuilt && !ownedBlueprintIds.includes(activeBlueprintId)) ownedBlueprintIds.push(activeBlueprintId);
+if (shipBuilt && !fleetShipStates[activeBlueprintId]) fleetShipStates[activeBlueprintId] = { shipClass, configuration: { ...shipConfiguration }, fuel: shipFuel, hullIntegrity, engineTier: shipEngineTier, fuelTankTier, scannerTier, suitTier, suitIntegrity };
 for (let tier = 1; tier <= civilizationTier; tier++) {
   const structure = createCivilizationStructure(tier);
   const x = 5 + tier * 1.8;
@@ -257,7 +275,8 @@ function saveGame() {
       collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
       shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity, hullIntegrity,
       selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, blueprintConfigurations, constructionRemaining,
-      stationModules, stationStorage
+      stationModules, stationStorage, ownedBlueprintIds, fleetShipStates,
+      pendingBlueprintId, pendingShipClass, pendingShipConfiguration
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
 }
