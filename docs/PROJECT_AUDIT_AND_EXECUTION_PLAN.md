@@ -56,9 +56,10 @@ This document is the execution source of truth for the active Three.js branch. T
 - [ ] Extract station economy/service rules into testable pure functions.
 - [ ] Add unit tests for station module prerequisites, resource costs, fuel cap, repair gating, cargo capacity and sample conversion.
 - [ ] Audit and test blueprint material deposits, construction timer, unlock tiers, fleet switching and save restoration.
-- [ ] Audit save schema/versioning, corrupted-data recovery, missing-field defaults and quota/private-mode behavior.
+- [ ] Audit save schema/versioning, missing-field defaults and quota/private-mode behavior.
+- [x] Guard active localStorage reads/writes against malformed JSON and restricted-storage exceptions; add unit tests for corrupt/missing saves and unavailable storage.
 - [ ] Fix coordinate-space inconsistencies between atlas, Earth surface, ship, station and destination navigation.
-- [ ] Add a single test command and CI test job; retain typecheck and production build.
+- [x] Add a single test command and CI test job; retain typecheck and production build. The current Node-native command runs the `.mjs` tests; legacy `.ts` tests have unresolved `.js`/`.ts` import mapping and remain outside this command pending a proper TypeScript test runner.
 - [ ] Add smoke tests for initial load, shipyard open/close, build, launch, land, collect, takeoff, dock, service and reload.
 
 **Exit gate:** All deterministic economy/state tests pass; critical loop smoke tests pass; no known coordinate or persistence blocker.
