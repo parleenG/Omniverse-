@@ -8,7 +8,7 @@ import { enableFrustumCulling, markInstancedRenderables } from './game/render-op
 import { createBlueprintPreview } from './game/ship-preview';
 import { createOrbitalStation, STATION_MODULES, canDockAtStation, canRepairAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
 import { readJsonSave, readStorageString, writeJsonSave, sanitizeNumericRecord, sanitizeNumberMap, sanitizeNestedNumberMap, sanitizeIndexArray, sanitizeIndexMap, sanitizeStringArray, sanitizeConfiguration, sanitizeFleetShipStates } from './game/local-save';
-import { advanceFirstExpedition, getFirstExpeditionObjective, getFirstExpeditionEngineerDialogue, normalizeFirstExpeditionState, type FirstExpeditionEvent } from './game/first-expedition';
+import { advanceFirstExpedition, getFirstExpeditionObjective, getFirstExpeditionEngineerDialogue, normalizeFirstExpeditionState, type FirstExpeditionEvent, type FirstExpeditionState } from './game/first-expedition';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
