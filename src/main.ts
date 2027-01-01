@@ -14,6 +14,7 @@ import { readJsonSave, readStorageString, writeJsonSave, sanitizeNumericRecord, 
 import { advanceFirstExpedition, getFirstExpeditionObjective, getFirstExpeditionEngineerDialogue, normalizeFirstExpeditionState, type FirstExpeditionEvent, type FirstExpeditionState } from './game/first-expedition';
 import { advanceWorkshopConstruction, canDepositWorkshopMaterials, depositWorkshopMaterials, workshopMaterialsReady } from './game/workshop';
 import './style.css';
+import { applyPolyHavenForestLighting } from './world/photoreal-ground';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const scene = new THREE.Scene();
@@ -37,6 +38,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 app.prepend(renderer.domElement);
+void applyPolyHavenForestLighting(scene,renderer);
 
 const hemi = new THREE.HemisphereLight(0xd5eaff, 0x35412e, 1.45);
 scene.add(hemi);
