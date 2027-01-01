@@ -228,10 +228,16 @@ export function createFoliage(scene:THREE.Group,quality?:EarthQualityProfile):TH
     foliageMaterial.userData.windUniform=shader.uniforms.uFoliageWindTime;
   };
   const leaf=new THREE.InstancedMesh(createBroadleafCanopyGeometry(),foliageMaterial,instanceLimit),o=new THREE.Object3D();
-  let n=0;
-  for(let x=-190;x<190&&n<instanceLimit;x+=9)for(let z=-190;z<190&&n<instanceLimit;z+=9){
+  const candidates:Array<{x:number;z:number;h:number;priority:number}>=[];
+  for(let x=-190;x<190;x+=9)for(let z=-190;z<190;z+=9){
     const px=x+(hash(x,z)-.5)*7,pz=z+(hash(z,x)-.5)*7,h=heightAt(px,pz);
     if(h<2||Math.abs(px+pz*.22)<30||hash(px,pz)<.28)continue;
+    candidates.push({x:px,z:pz,h,priority:hash(px+19,pz-31)});
+  }
+  candidates.sort((a,b)=>a.priority-b.priority);
+  let n=0;
+  for(const candidate of candidates.slice(0,instanceLimit)){
+    const {x:px,z:pz,h}=candidate;
     const scale=.65+hash(pz,px)*.9;
     o.position.set(px,h+2.05*scale,pz);o.scale.setScalar(scale);o.rotation.y=hash(px+3,pz)*Math.PI*2;o.updateMatrix();
     trunk.setMatrixAt(n,o.matrix);trunk.setColorAt(n,new THREE.Color().setHSL(.075+hash(px,pz)*.035,.28,.22+hash(pz,px)*.12));
