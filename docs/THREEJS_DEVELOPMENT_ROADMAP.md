@@ -22,3 +22,26 @@
 - Test at mobile viewport sizes and low/medium device budgets.
 - Do not label a visual feature photorealistic until inspected in a rendered build on target hardware.
 - No paid asset, hosting, GPU or service dependency without explicit approval.
+
+
+## Current exploration-layer implementation (January 2027)
+
+The active `threejs-mobile` branch now contains a first playable planetary-exploration prototype:
+
+- **Spherical worlds:** procedural vertex-displaced spheres with distinct palette-driven biomes for lunar highlands, frozen oceans, methane tundra, volcanic badlands, alien forests, twilight plains, red deserts and ice shelves.
+- **Landing and takeoff:** a landing window appears only after the ship is manually piloted into close approach. Surface worlds are entered from that state; takeoff returns the ship to the selected world's orbital vicinity.
+- **Surface expeditions:** local resource nodes can be scanned/collected while walking over the spherical surface. Surface finds award research.
+- **Deep-space navigation:** additional planetary destinations, three star-system markers and three spiral-galaxy point-cloud destinations are available in the destination selector.
+- **Civilization progression:** research points advance the player from Type 0 through Type X. Higher tiers increase ship propulsion speed in this prototype.
+- **Timeline events:** selecting the Paradox era opens a Chrono-Storm choice with two branching outcomes and different research rewards.
+
+### Prototype boundaries still open
+
+- The spherical biome surfaces are procedural geometry and color fields, not photorealistic, streamed planetary terrain. Surface movement is a simple spherical traversal controller; it is not yet a full character animation/physics system.
+- Surface resource collection currently updates research only; world-specific crafting recipes, persistent inventory/save data and return-to-world resource persistence remain to be implemented.
+- Star-system and galaxy destinations are navigable atlas targets, but they are not yet physically scaled multi-star simulations. Star-system planets are represented by separate selectable worlds.
+- Civilization tiers currently provide research progression and a propulsion bonus, not autonomous cities, production chains, diplomacy or megastructure construction.
+- Timeline choices currently create a small branch-state outcome and research reward; persistent quest consequences and fully distinct alternate-world scenes remain future work.
+- Gas giants and non-planetary destinations are intentionally not landable in this prototype.
+
+The GitHub Actions workflow validates dependency installation, TypeScript typechecking and the Vite production build. It does not replace Android-device runtime testing.
