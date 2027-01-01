@@ -1,11 +1,39 @@
 import * as THREE from 'three';
 const fract=(n:number)=>n-Math.floor(n);function hash(x:number,z:number){return fract(Math.sin(x*127.1+z*311.7)*43758.5453)}function noise(x:number,z:number){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),u),THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),u),v)*2-1}
 export function heightAt(x:number,z:number){const broad=noise(x*.012,z*.012)*13,ridge=Math.pow(1-Math.abs(noise(x*.035+20,z*.035-8)),2)*10,detail=noise(x*.11,z*.11)*1.8,valley=Math.max(0,1-Math.abs(x+z*.22)/34);return broad+ridge+detail-valley*5}
-function groundTexture(){const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d')!,img=ctx.createImageData(512,512);for(let y=0;y<512;y++)for(let x=0;x<512;x++){const n=hash(x*.7,y*.7),i=(y*512+x)*4,s=65+n*42;img.data[i]=s*.72;img.data[i+1]=s*1.08;img.data[i+2]=s*.68;img.data[i+3]=255}ctx.putImageData(img,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);t.colorSpace=THREE.SRGBColorSpace;return t}
+function groundTexture(){
+  const size=512,c=document.createElement('canvas');c.width=c.height=size;
+  const ctx=c.getContext('2d')!,img=ctx.createImageData(size,size);
+  const grass=new THREE.Color(0x456b42),dryGrass=new THREE.Color(0x8a8056),soil=new THREE.Color(0x62513b),stone=new THREE.Color(0x77776c),color=new THREE.Color();
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const broad=noise(x*.012,y*.012)*.5+.5,medium=noise(x*.045,y*.045)*.5+.5,fine=noise(x*.17,y*.17)*.5+.5;
+    const ridge=Math.pow(Math.max(0,Math.abs(noise(x*.026+17,y*.026-9))-.52)*2.1,1.4);
+    color.copy(grass).lerp(dryGrass,THREE.MathUtils.clamp((broad-.48)*1.35,0,.62));
+    color.lerp(soil,THREE.MathUtils.clamp((medium-.58)*.85,0,.42));
+    color.lerp(stone,THREE.MathUtils.clamp(ridge*.56,0,.58));
+    color.multiplyScalar(.82+fine*.28);
+    const i=(y*size+x)*4;
+    img.data[i]=Math.round(color.r*255);img.data[i+1]=Math.round(color.g*255);img.data[i+2]=Math.round(color.b*255);img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  const texture=new THREE.CanvasTexture(c);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(1.25,1.25);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.anisotropy=4;return texture;
+}
+function groundNormalTexture(){
+  const size=256,c=document.createElement('canvas');c.width=c.height=size;
+  const ctx=c.getContext('2d')!,img=ctx.createImageData(size,size);
+  const height=(x:number,y:number)=>noise(x*.035,y*.035)*.52+noise(x*.11,y*.11)*.3+noise(x*.31,y*.31)*.18;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const nx=(height(x-1,y)-height(x+1,y))*2.2,ny=(height(x,y-1)-height(x,y+1))*2.2,len=Math.sqrt(nx*nx+ny*ny+1),i=(y*size+x)*4;
+    img.data[i]=Math.round((nx/len*.5+.5)*255);img.data[i+1]=Math.round((ny/len*.5+.5)*255);img.data[i+2]=Math.round((1/len*.5+.5)*255);img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  const texture=new THREE.CanvasTexture(c);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(5,5);texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;return texture;
+}
 export function createTerrain(scene:THREE.Group){
   const worldSize=420,tilesPerAxis=4,tileSize=worldSize/tilesPerAxis,segments=55;
-  const texture=groundTexture();texture.repeat.set(1.25,1.25);
-  const material=new THREE.MeshStandardMaterial({map:texture,vertexColors:true,roughness:.94});
+  const texture=groundTexture();
+  const normalMap=groundNormalTexture();
+  const material=new THREE.MeshStandardMaterial({map:texture,normalMap,normalScale:new THREE.Vector2(.42,.42),vertexColors:true,roughness:.88});
   const terrain=new THREE.Group();terrain.name='EARTH TERRAIN CULLING CELLS';
   // Split the frontier into bounded cells so the renderer can frustum-cull terrain
   // outside the third-person camera view instead of submitting one world-sized mesh.
