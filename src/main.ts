@@ -118,7 +118,7 @@ let suitIntegrity = 100;
 let hullIntegrity = 100;
 let hazardTick = 0;
 const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0, xenocrystal: 0, isotope: 0, biofibre: 0, fuelCanister: 0 };
-function cargoCapacityForClass(_kind: ShipClass = shipClass) { return configuredStats(shipBuilt ? activeBlueprintId : selectedBlueprintId, shipConfiguration).cargo; }
+function cargoCapacityForClass(_kind: ShipClass = shipClass) { return configuredStats(activeBlueprintId, activeShipConfiguration).cargo; }
 function rareCargoUsed() { return inventory.xenocrystal + inventory.isotope + inventory.biofibre; }
 function cargoUsed() { return rareCargoUsed() + inventory.fuelCanister * 8; }
 function hasRareCargoSpace(amount = 1) { return cargoUsed() + amount <= cargoCapacityForClass(); }
@@ -130,6 +130,7 @@ let pendingBlueprintId = STARTER_BLUEPRINT_ID;
 let pendingShipClass: ShipClass = 'EXPLORER';
 let pendingShipConfiguration: ShipConfiguration = { speed: 0, fuel: 0, cargo: 0, durability: 0 };
 let shipConfiguration: ShipConfiguration = { speed: 0, fuel: 0, cargo: 0, durability: 0 };
+let activeShipConfiguration: ShipConfiguration = { ...shipConfiguration };
 function configuredRequirements(blueprintId: string, config: ShipConfiguration): Partial<typeof inventory> {
   const result: Partial<typeof inventory> = { ...getShipBlueprint(blueprintId).materials };
   const add = (key: keyof typeof inventory, amount: number) => { result[key] = (result[key] || 0) + amount; };
@@ -188,6 +189,7 @@ type OmniverseSave = {
   activeBlueprintId?: string;
   workshopDeposits?: Record<string, Partial<typeof inventory>>;
   shipConfiguration?: ShipConfiguration;
+  activeShipConfiguration?: ShipConfiguration;
   blueprintConfigurations?: Record<string, ShipConfiguration>;
   stationModules?: Partial<StationModuleCounts>;
   stationStorage?: Partial<typeof stationStorage>;
@@ -211,6 +213,7 @@ selectedBlueprintId = saveSnapshot.selectedBlueprintId || STARTER_BLUEPRINT_ID;
 activeBlueprintId = saveSnapshot.activeBlueprintId || selectedBlueprintId;
 if (saveSnapshot.shipConfiguration) shipConfiguration = { ...shipConfiguration, ...saveSnapshot.shipConfiguration };
 shipConfiguration = { speed: THREE.MathUtils.clamp(shipConfiguration.speed, 0, 2) as 0 | 1 | 2, fuel: THREE.MathUtils.clamp(shipConfiguration.fuel, 0, 2) as 0 | 1 | 2, cargo: THREE.MathUtils.clamp(shipConfiguration.cargo, 0, 2) as 0 | 1 | 2, durability: THREE.MathUtils.clamp(shipConfiguration.durability, 0, 2) as 0 | 1 | 2 };
+activeShipConfiguration = { ...(saveSnapshot.activeShipConfiguration || saveSnapshot.fleetShipStates?.[activeBlueprintId]?.configuration || shipConfiguration) };
 if (saveSnapshot.workshopDeposits) Object.assign(workshopDeposits, saveSnapshot.workshopDeposits);
 if (saveSnapshot.blueprintConfigurations) Object.assign(blueprintConfigurations, saveSnapshot.blueprintConfigurations);
 if (saveSnapshot.stationModules) Object.assign(stationModules, saveSnapshot.stationModules);
@@ -242,10 +245,11 @@ scannerTier = THREE.MathUtils.clamp(Number(saveSnapshot.scannerTier) || 0, 0, 3)
 suitTier = THREE.MathUtils.clamp(Number(saveSnapshot.suitTier) || 0, 0, 3);
 suitIntegrity = THREE.MathUtils.clamp(Number(saveSnapshot.suitIntegrity ?? 100), 0, 100);
 hullIntegrity = THREE.MathUtils.clamp(Number(saveSnapshot.hullIntegrity ?? 100), 0, 100);
-maxShipFuel = configuredStats(shipBuilt ? activeBlueprintId : selectedBlueprintId, shipConfiguration).fuel + fuelTankTier * 25;
+maxShipFuel = configuredStats(activeBlueprintId, activeShipConfiguration).fuel + fuelTankTier * 25;
 shipFuel = THREE.MathUtils.clamp(Number(saveSnapshot.shipFuel ?? maxShipFuel), 0, maxShipFuel);
 if (shipBuilt && !ownedBlueprintIds.includes(activeBlueprintId)) ownedBlueprintIds.push(activeBlueprintId);
-if (shipBuilt && !fleetShipStates[activeBlueprintId]) fleetShipStates[activeBlueprintId] = { shipClass, configuration: { ...shipConfiguration }, fuel: shipFuel, hullIntegrity, engineTier: shipEngineTier, fuelTankTier, scannerTier, suitTier, suitIntegrity };
+if (shipBuilt && fleetShipStates[activeBlueprintId]) { const active = fleetShipStates[activeBlueprintId]; shipClass = active.shipClass; activeShipConfiguration = { ...active.configuration }; shipConfiguration = { ...active.configuration }; hullIntegrity = THREE.MathUtils.clamp(active.hullIntegrity, 0, 100); shipEngineTier = active.engineTier; fuelTankTier = active.fuelTankTier; scannerTier = active.scannerTier; suitTier = active.suitTier; suitIntegrity = THREE.MathUtils.clamp(active.suitIntegrity, 0, 100); maxShipFuel = configuredStats(activeBlueprintId, activeShipConfiguration).fuel + fuelTankTier * 25; shipFuel = THREE.MathUtils.clamp(active.fuel, 0, maxShipFuel); }
+if (shipBuilt && !fleetShipStates[activeBlueprintId]) fleetShipStates[activeBlueprintId] = { shipClass, configuration: { ...activeShipConfiguration }, fuel: shipFuel, hullIntegrity, engineTier: shipEngineTier, fuelTankTier, scannerTier, suitTier, suitIntegrity };
 for (let tier = 1; tier <= civilizationTier; tier++) {
   const structure = createCivilizationStructure(tier);
   const x = 5 + tier * 1.8;
@@ -271,7 +275,7 @@ function syncActiveFleetState() {
   if (!shipBuilt) return;
   if (!ownedBlueprintIds.includes(activeBlueprintId)) ownedBlueprintIds.push(activeBlueprintId);
   fleetShipStates[activeBlueprintId] = {
-    shipClass, configuration: { ...shipConfiguration }, fuel: shipFuel, hullIntegrity,
+    shipClass, configuration: { ...activeShipConfiguration }, fuel: shipFuel, hullIntegrity,
     engineTier: shipEngineTier, fuelTankTier, scannerTier, suitTier, suitIntegrity
   };
 }
@@ -283,7 +287,7 @@ function saveGame() {
       collectedEarth,
       collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
       shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity, hullIntegrity,
-      selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, blueprintConfigurations, constructionRemaining,
+      selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, activeShipConfiguration, blueprintConfigurations, constructionRemaining,
       stationModules, stationStorage, ownedBlueprintIds, fleetShipStates,
       pendingBlueprintId, pendingShipClass, pendingShipConfiguration
     } satisfies OmniverseSave));
@@ -636,7 +640,7 @@ function buyUpgrade(kind: keyof typeof upgradeButtons) {
   if (!shipBuilt || !cost || !canAfford(cost)) return;
   payCost(cost);
   if (kind === 'engine') shipEngineTier++;
-  if (kind === 'tank') { fuelTankTier++; maxShipFuel = configuredStats(activeBlueprintId, shipConfiguration).fuel + fuelTankTier * 25; shipFuel = Math.min(maxShipFuel, shipFuel + 25); }
+  if (kind === 'tank') { fuelTankTier++; maxShipFuel = configuredStats(activeBlueprintId, activeShipConfiguration).fuel + fuelTankTier * 25; shipFuel = Math.min(maxShipFuel, shipFuel + 25); }
   if (kind === 'scanner') scannerTier++;
   if (kind === 'suit') { suitTier++; suitIntegrity = 100; }
   refreshShipyard(); saveGame();
@@ -831,7 +835,7 @@ function createStarship() {
   ship.userData.shipClass = shipClass;
   ship.userData.blueprintId = activeBlueprintId;
   ship.userData.blueprintName = getShipBlueprint(activeBlueprintId).name;
-  ship.userData.blueprintStats = configuredStats(activeBlueprintId, shipConfiguration);
+  ship.userData.blueprintStats = configuredStats(activeBlueprintId, activeShipConfiguration);
   ship.userData.hullIntegrity = hullIntegrity;
   const hullGeometry = shipClass === 'SCOUT' ? new THREE.ConeGeometry(0.92, 5.6, 10) : shipClass === 'HAULER' ? new THREE.BoxGeometry(5.6, 1.55, 2.65) : new THREE.CapsuleGeometry(1.05, 4.8, 6, 12);
   const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: blueprint.accent, metalness: 0.78, roughness: 0.28 }));
@@ -1386,8 +1390,8 @@ function animate() {
       const thrust = flightForward.multiplyScalar(input.y).add(flightRight.multiplyScalar(input.x)).clampLength(0, 1);
       const boosting = boostHeld || controls.boosting;
       const braking = brakeHeld || controls.braking;
-      const designStats = configuredStats(activeBlueprintId, shipConfiguration);
-      const configurationBurn = 1 + shipConfiguration.speed * 0.18;
+      const designStats = configuredStats(activeBlueprintId, activeShipConfiguration);
+      const configurationBurn = 1 + activeShipConfiguration.speed * 0.18;
       if (!stationDocked && braking) {
         shipVelocity.multiplyScalar(Math.exp(-4.8 * dt));
       } else if (!stationDocked && thrust.lengthSq() > 0.001 && shipFuel > 0) {
@@ -1396,7 +1400,7 @@ function animate() {
         const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
         const cargoAccelerationFactor = 1 - cargoLoad * 0.22;
         const hullPerformance = hullIntegrity <= 0 ? 0.62 : 1;
-        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * (1 + shipConfiguration.speed * 0.1) * cargoAccelerationFactor * hullPerformance * boostFactor * dt);
+        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * (1 + activeShipConfiguration.speed * 0.1) * cargoAccelerationFactor * hullPerformance * boostFactor * dt);
         shipFuel = Math.max(0, shipFuel - dt * (boosting ? 1.55 : 0.16) * configurationBurn);
       }
       shipVelocity.multiplyScalar(Math.exp(-0.035 * dt));
@@ -1432,7 +1436,7 @@ function animate() {
         shipVelocity.addScaledVector(inward, atmosphereBlend * 2.8 * dt);
         entryHeat = THREE.MathUtils.clamp(shipVelocity.length() / 65 * atmosphereBlend, 0, 1);
         if (entryHeat > 0.72) {
-          const durability = Math.max(20, configuredStats(activeBlueprintId, shipConfiguration).durability);
+          const durability = Math.max(20, configuredStats(activeBlueprintId, activeShipConfiguration).durability);
           hullIntegrity = Math.max(0, hullIntegrity - dt * (entryHeat - 0.72) * 2.8 * (75 / durability));
         }
       }
