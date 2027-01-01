@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createTerrain, createWater, createFoliage, heightAt, updateWater, updateFoliageWind } from './world/terrain';
+import { createTerrain, createWater, createFoliage, heightAt, updateWater, updateFoliageWind, updateEarthCloudShadows } from './world/terrain';
 import { createEarthSkyDome, updateEarthWeather } from './world/earth-sky';
 import { getEarthQualityProfile } from './world/earth-quality';
 import { MobileControls } from './game/controls';
@@ -52,6 +52,7 @@ earthWorld.name = 'EARTH FRONTIER';
 scene.add(earthWorld);
 createTerrain(earthWorld, earthQuality);
 const earthWater = createWater(earthWorld);
+const earthTerrain = earthWorld.getObjectByName('EARTH TERRAIN CULLING CELLS') as THREE.Group;
 const earthFoliage = createFoliage(earthWorld, earthQuality);
 const earthSky = createEarthSkyDome();
 earthWorld.add(earthSky);
@@ -1334,6 +1335,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.04);
   elapsed += dt;
   updateWater(earthWater, elapsed);
+  updateEarthCloudShadows(earthTerrain, elapsed);
   updateFoliageWind(earthFoliage, elapsed);
   updateEarthWeather(earthSky, elapsed, 0.48 + Math.sin(elapsed * 0.0007) * 0.12);
   if (activePlanetaryVisuals && view === 'surface') activePlanetaryVisuals.update(dt);
