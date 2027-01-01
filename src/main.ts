@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createTerrain, createWater, createFoliage, heightAt } from './world/terrain';
+import { createEarthSkyDome } from './world/earth-sky';
 import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
 import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRadius, type PlanetBiome } from './world/planet-surface';
@@ -50,6 +51,7 @@ scene.add(earthWorld);
 createTerrain(earthWorld);
 createWater(earthWorld);
 createFoliage(earthWorld);
+earthWorld.add(createEarthSkyDome());
 
 const player = new THREE.Group();
 const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 0.95, 5, 8), new THREE.MeshStandardMaterial({ color: 0x263c43, roughness: 0.72, metalness: 0.12 }));
