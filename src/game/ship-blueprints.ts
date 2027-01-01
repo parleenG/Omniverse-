@@ -66,13 +66,13 @@ export function getBlueprintUnlockTier(blueprint: ShipBlueprint): number {
 
 export function getMaterialSearchIntel(material: ShipMaterial): string {
   const intel: Record<ShipMaterial, string> = {
-    alloy: 'EARTH · broad mountain and industrial frontier regions · search direction: north / northeast',
-    crystal: 'EARTH · broad highland cave belts · search direction: east / southeast',
-    polymer: 'EARTH · broad coastal salvage regions · search direction: west / southwest',
-    energyCell: 'EARTH · broad abandoned industrial zones · search direction: south / southeast',
-    xenocrystal: 'MARS / VOLCANIC MOONS · broad volcanic uplands · follow scanner readings, not coordinates',
-    isotope: 'MOON / ICE MOONS · broad polar crater regions · follow scanner readings, not coordinates',
-    biofibre: 'LIFE-BEARING / ICE WORLDS · broad forest and subsurface regions · follow scanner readings, not coordinates'
+    alloy: 'EARTH · northern mountain and industrial frontier belt · search broadly north / northeast',
+    crystal: 'EARTH · eastern highland cave belt · search broadly east / southeast',
+    polymer: 'EARTH · western coastal salvage belt · search broadly west / southwest',
+    energyCell: 'EARTH · southern abandoned industrial belt · search broadly south / southeast',
+    xenocrystal: 'MARS / VOLCANIC WORLDS · northern highland and volcanic ridge belt · search broadly north',
+    isotope: 'MOON / ICE MOONS · southern polar crater belt · search broadly south',
+    biofibre: 'FOREST / OCEAN WORLDS · equatorial life-bearing belt · search broadly along the equator'
   };
   return intel[material];
 }
