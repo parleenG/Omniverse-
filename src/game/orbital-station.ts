@@ -23,6 +23,40 @@ export function getStationModule(id: StationModuleId): StationModuleDefinition {
   return STATION_MODULES.find(module => module.id === id)!;
 }
 
+export type StationBuildInventory = Record<'alloy' | 'crystal' | 'polymer' | 'energyCell' | 'xenocrystal' | 'isotope' | 'biofibre', number>;
+
+export function canBuildStationModule(
+  id: StationModuleId,
+  modules: StationModuleCounts,
+  inventory: StationBuildInventory,
+  shipBuilt: boolean,
+  atEarth: boolean
+): boolean {
+  const definition = getStationModule(id);
+  if (!shipBuilt || !atEarth || modules[id] > 0) return false;
+  if (id !== 'CORE' && modules.CORE < 1) return false;
+  return Object.entries(definition.cost).every(([key, amount]) =>
+    inventory[key as keyof StationBuildInventory] >= (amount || 0)
+  );
+}
+
+export function purchaseStationModule(
+  id: StationModuleId,
+  modules: StationModuleCounts,
+  inventory: StationBuildInventory,
+  shipBuilt: boolean,
+  atEarth: boolean
+): { modules: StationModuleCounts; inventory: StationBuildInventory } | null {
+  if (!canBuildStationModule(id, modules, inventory, shipBuilt, atEarth)) return null;
+  const nextModules = { ...modules, [id]: 1 };
+  const nextInventory = { ...inventory };
+  for (const [key, amount] of Object.entries(getStationModule(id).cost)) {
+    const material = key as keyof StationBuildInventory;
+    nextInventory[material] = Math.max(0, nextInventory[material] - (amount || 0));
+  }
+  return { modules: nextModules, inventory: nextInventory };
+}
+
 export interface StationCargo {
   xenocrystal: number;
   isotope: number;
