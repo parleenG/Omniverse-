@@ -13,6 +13,10 @@ test('Earth lake uses a physical water material with a repeating normal map', ()
   assert.equal(water.material.normalMap.wrapS, THREE.RepeatWrapping);
   assert.equal(water.material.normalMap.wrapT, THREE.RepeatWrapping);
   assert.equal(scene.children.includes(water), true);
+  assert.ok(water.material.envMap instanceof THREE.CubeTexture);
+  assert.equal(water.material.envMapIntensity, 0.58);
+  assert.equal(water.userData.reflectionCapture.intervalFrames, 90);
+  assert.equal(water.userData.reflectionCapture.target.width, 64);
 });
 
 test('Earth lake normal-map flow advances deterministically from elapsed time', () => {
@@ -37,6 +41,7 @@ test('Earth lake has a shallow-to-deep vertex tint and animated shoreline foam s
   assert.ok(shader.fragmentShader.includes('shoreFoam'));
   assert.ok(shader.fragmentShader.includes('waterFresnel'));
   assert.ok(shader.fragmentShader.includes('outgoingLight=mix'));
+  assert.ok(shader.fragmentShader.includes('uWaterTime'));
   updateWater(water, 12);
   assert.equal(shader.uniforms.uWaterTime.value, 12);
 });
