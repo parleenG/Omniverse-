@@ -90,6 +90,39 @@ let temporalAnomaly: THREE.Group | null = null;
 let researchPoints = 0;
 let civilizationTier = 0;
 const civilizationCosts = [0,5,12,22,35,52,75,105,145,195,260];
+type OmniverseSave = {
+  inventory: typeof inventory;
+  researchPoints: number;
+  civilizationTier: number;
+  temporalEra: string;
+  timelineBranch: string;
+  collectedEarth: number[];
+  collectedSurface: Record<string, number[]>;
+};
+const SAVE_KEY = 'omniverse-chronicles-save-v1';
+let collectedSurface: Record<string, number[]> = {};
+let collectedEarth: number[] = [];
+let saveSnapshot: Partial<OmniverseSave> = {};
+try {
+  saveSnapshot = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') as Partial<OmniverseSave>;
+} catch { saveSnapshot = {}; }
+if (saveSnapshot.inventory) Object.assign(inventory, saveSnapshot.inventory);
+researchPoints = Number(saveSnapshot.researchPoints) || 0;
+civilizationTier = THREE.MathUtils.clamp(Number(saveSnapshot.civilizationTier) || 0, 0, 10);
+temporalEra = saveSnapshot.temporalEra || 'PRESENT';
+timelineBranch = saveSnapshot.timelineBranch || 'PRIME';
+collectedEarth = Array.isArray(saveSnapshot.collectedEarth) ? saveSnapshot.collectedEarth : [];
+collectedSurface = saveSnapshot.collectedSurface || {};
+pickups.forEach((pickup, index) => { if (collectedEarth.includes(index)) pickup.visible = false; });
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
+      collectedEarth,
+      collectedSurface
+    } satisfies OmniverseSave));
+  } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
+}
 let selectedDestination = 'EARTH';
 let closeApproach = false;
 let destinationTarget = new THREE.Vector3(28, 0, 0);
@@ -107,6 +140,8 @@ function showPlanetSurface() {
   surfaceBiome = biomeForDestination[selectedDestination] || 'TWILIGHT PLAINS';
   if (activeSurface) scene.remove(activeSurface.group);
   activeSurface = createPlanetSurface(selectedDestination, surfaceBiome, 14);
+  const restoredNodes = new Set(collectedSurface[selectedDestination] || []);
+  activeSurface.group.children.filter(child => !!child.userData.resource).forEach((node, index) => { if (restoredNodes.has(index)) { node.visible = false; node.userData.collected = true; } });
   scene.add(activeSurface.group);
   activeSurface.group.visible = true;
   scene.add(player);
@@ -241,6 +276,7 @@ advanceCiv.addEventListener('click', () => {
       earthWorld.add(structure);
     }
     refreshCivilization();
+    saveGame();
     document.querySelector('#timeline-readout')!.textContent = 'CIVILIZATION ADVANCED TO TYPE ' + civilizationTier + ' · NEW FRONTIERS UNLOCKED';
   }
 });
@@ -317,7 +353,7 @@ function triggerParadoxEvent() {
   paradoxEvents.innerHTML = '';
   const title = document.createElement('strong'); title.textContent = 'CHRONO-STORM: THE ECHO OF TOMORROW'; paradoxEvents.append(title);
   const copy = document.createElement('p'); copy.textContent = 'A future signal has appeared in the present. Choose whether to preserve the known timeline or follow the anomaly.'; paradoxEvents.append(copy);
-  for (const [label, outcome] of [['ANCHOR THE TIMELINE','ANCHOR'],['FOLLOW THE ECHO','ECHO']]) { const choice = document.createElement('button'); choice.className = 'ship-action'; choice.textContent = label; choice.addEventListener('click', () => { temporalEra = outcome === 'ANCHOR' ? 'PRESENT' : 'PARADOX'; timelineBranch = outcome === 'ANCHOR' ? 'STABLE' : 'ECHO'; researchPoints += outcome === 'ECHO' ? 8 : 3; refreshCivilization();
+  for (const [label, outcome] of [['ANCHOR THE TIMELINE','ANCHOR'],['FOLLOW THE ECHO','ECHO']]) { const choice = document.createElement('button'); choice.className = 'ship-action'; choice.textContent = label; choice.addEventListener('click', () => { temporalEra = outcome === 'ANCHOR' ? 'PRESENT' : 'PARADOX'; timelineBranch = outcome === 'ANCHOR' ? 'STABLE' : 'ECHO'; researchPoints += outcome === 'ECHO' ? 8 : 3; refreshCivilization(); saveGame();
       if (temporalAnomaly?.parent) temporalAnomaly.parent.remove(temporalAnomaly);
       temporalAnomaly = new THREE.Group();
       const anomalyRing = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.16, 10, 48), new THREE.MeshBasicMaterial({ color: outcome === 'ECHO' ? 0xb47aff : 0x70dfc4, transparent: true, opacity: 0.9 }));
@@ -335,6 +371,7 @@ function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.25 : 1.7));
 }
 window.addEventListener('resize', resize);
+window.addEventListener('beforeunload', saveGame);
 
 const desiredPosition = new THREE.Vector3();
 const desiredTarget = new THREE.Vector3();
@@ -369,6 +406,10 @@ function animate() {
           node.visible = false;
           researchPoints += 2;
           refreshCivilization();
+          const resourceNodes = activeSurface.group.children.filter(child => !!child.userData.resource);
+          const nodeIndex = resourceNodes.indexOf(node);
+          if (nodeIndex >= 0) { collectedSurface[selectedDestination] ||= []; collectedSurface[selectedDestination].push(nodeIndex); }
+          saveGame();
           document.querySelector('#landing-readout')!.textContent = 'RESOURCE SECURED: ' + node.userData.resource.toUpperCase() + ' · +2 RESEARCH';
         }
       }
@@ -383,7 +424,9 @@ function animate() {
           const key = pickup.userData.resource as keyof typeof inventory;
           inventory[key]++;
           researchPoints += 1; refreshCivilization();
+          collectedEarth.push(pickups.indexOf(pickup));
           pickup.visible = false;
+          saveGame();
           refreshShipyard();
         }
       }
