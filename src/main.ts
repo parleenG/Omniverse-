@@ -261,12 +261,15 @@ function animate() {
       desiredTarget.set(player.position.x, player.position.y + 1.5, player.position.z);
       desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 8.5, desiredTarget.y + 3.2 + controls.pitch * 4, desiredTarget.z + Math.cos(controls.yaw) * 8.5);
     } else if (ship) {
+      atlas.update(elapsed);
       ship.position.addScaledVector(velocity, dt * 22);
       ship.position.y = Math.max(4, ship.position.y + input.y * dt * 7);
       ship.rotation.y = controls.yaw;
       ship.rotation.x = -input.y * 0.12;
       desiredTarget.copy(ship.position);
       desiredPosition.set(ship.position.x + Math.sin(controls.yaw) * 12, ship.position.y + 4 + controls.pitch * 5, ship.position.z + Math.cos(controls.yaw) * 12);
+      const remaining = ship.position.distanceTo(destinationTarget);
+      shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · KEEP PILOTING';
     }
     if (view === 'earth') sun.position.set(-90 + Math.sin(elapsed * 0.018) * 90, 80 + Math.cos(elapsed * 0.018) * 45, 70);
     sun.intensity = 1.25 + (Math.sin(elapsed * 0.018) + 1) * 0.9;
