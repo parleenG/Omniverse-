@@ -56,6 +56,10 @@ require_text("Config/DefaultInput.ini", 'AxisName="MoveForward"')
 require_text("Config/DefaultInput.ini", "DefaultTouchInterface=")
 require_text("Source/OmniverseChronicles/World/OCWorldEnvironment.cpp", "MoonLight->SetIntensity")
 require_text("Source/OmniverseChronicles/World/OCProceduralWorld.cpp", "GenerateFoliage")
+require_text("Source/OmniverseChronicles/World/OCPlanetSurfaceStreamer.h", "int32 ChunkRadius = 1;")
+require_text("Source/OmniverseChronicles/World/OCPlanetSurfaceStreamer.h", "int32 QuadsPerChunk = 32;")
+require_text("Source/OmniverseChronicles/World/OCPlanetSurfaceStreamer.cpp", "PendingChunks.RemoveAt")
+require_text("Source/OmniverseChronicles/World/OCPlanetSurfaceStreamer.cpp", "TreesPerMeshPerChunk")
 
 if errors:
     print("Omniverse source integrity: FAILED")
