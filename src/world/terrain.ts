@@ -43,6 +43,18 @@ export function createTerrain(scene:THREE.Group,quality?:EarthQualityProfile){
   const texture=groundTexture(quality?.anisotropy??4);
   const normalMap=groundNormalTexture(quality?.anisotropy??4);
   const material=new THREE.MeshStandardMaterial({map:texture,normalMap,normalScale:new THREE.Vector2(.42,.42),vertexColors:true,roughness:.88});
+  material.userData.cloudShadowTime=0;
+  material.onBeforeCompile=(shader)=>{
+    shader.uniforms.uEarthCloudTime={value:material.userData.cloudShadowTime as number};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec2 vEarthWorldXZ;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvEarthWorldXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform float uEarthCloudTime;\\nvarying vec2 vEarthWorldXZ;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float cloudShadowPattern=sin(vEarthWorldXZ.x*.013+sin(vEarthWorldXZ.y*.021+uEarthCloudTime*.012))*cos(vEarthWorldXZ.y*.018+sin(vEarthWorldXZ.x*.009-uEarthCloudTime*.008));
+      float cloudShadowMask=smoothstep(-.18,.58,cloudShadowPattern);
+      diffuseColor.rgb*=1.0-cloudShadowMask*.105;`);
+    material.userData.cloudShadowUniform=shader.uniforms.uEarthCloudTime;
+  };
   const terrain=new THREE.Group();terrain.name='EARTH TERRAIN CULLING CELLS';
   // Split the frontier into bounded cells so the renderer can frustum-cull terrain
   // outside the third-person camera view instead of submitting one world-sized mesh.
@@ -61,6 +73,16 @@ export function createTerrain(scene:THREE.Group,quality?:EarthQualityProfile){
   }
   scene.add(terrain);return terrain;
 }
+/** Advances the subtle procedural cloud-shadow breakup on the shared terrain material. */
+export function updateEarthCloudShadows(terrain:THREE.Group,elapsedSeconds:number):void{
+  const first=terrain.children[0];
+  if(!(first instanceof THREE.Mesh) || !(first.material instanceof THREE.MeshStandardMaterial))return;
+  const time=Number.isFinite(elapsedSeconds)?Math.max(0,elapsedSeconds):0;
+  first.material.userData.cloudShadowTime=time;
+  const uniform=first.material.userData.cloudShadowUniform as {value:number}|undefined;
+  if(uniform)uniform.value=time;
+}
+
 export function createWater(scene:THREE.Group){
   const size=128,pixels=new Uint8Array(size*size*4);
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
