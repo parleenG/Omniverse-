@@ -101,10 +101,11 @@ let scannerTier = 0;
 let suitTier = 0;
 let suitIntegrity = 100;
 let hazardTick = 0;
-const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0, xenocrystal: 0, isotope: 0, biofibre: 0 };
+const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0, xenocrystal: 0, isotope: 0, biofibre: 0, fuelCanister: 0 };
 function cargoCapacityForClass(kind: ShipClass = shipClass) { return kind === 'SCOUT' ? 24 : kind === 'HAULER' ? 72 : 40; }
 function rareCargoUsed() { return inventory.xenocrystal + inventory.isotope + inventory.biofibre; }
-function hasRareCargoSpace(amount = 1) { return rareCargoUsed() + amount <= cargoCapacityForClass(); }
+function cargoUsed() { return rareCargoUsed() + inventory.fuelCanister * 8; }
+function hasRareCargoSpace(amount = 1) { return cargoUsed() + amount <= cargoCapacityForClass(); }
 const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
 let temporalEra = 'PRESENT';
 let timelineBranch = 'PRIME';
@@ -218,13 +219,23 @@ const flightControls = document.createElement('div');
 flightControls.className = 'flight-controls';
 const flightReadout = document.createElement('div');
 flightReadout.className = 'flight-readout';
+const transferFuelButton = document.createElement('button');
+transferFuelButton.className = 'flight-control reserve-fuel';
+transferFuelButton.textContent = 'TRANSFER RESERVE FUEL';
+transferFuelButton.addEventListener('click', () => {
+  if (view !== 'flight' || inventory.fuelCanister < 1 || shipFuel >= maxShipFuel) return;
+  inventory.fuelCanister--;
+  shipFuel = Math.min(maxShipFuel, shipFuel + 25);
+  refreshShipyard();
+  saveGame();
+});
 const boostButton = document.createElement('button');
 boostButton.className = 'flight-control boost';
 boostButton.textContent = 'BOOST';
 const brakeButton = document.createElement('button');
 brakeButton.className = 'flight-control brake';
 brakeButton.textContent = 'BRAKE';
-flightControls.append(flightReadout, boostButton, brakeButton);
+flightControls.append(flightReadout, boostButton, brakeButton, transferFuelButton);
 document.querySelector('#hud')!.append(flightControls);
 const bindHold = (button: HTMLButtonElement, setter: (held: boolean) => void) => {
   button.addEventListener('pointerdown', event => {
@@ -423,6 +434,17 @@ upgradeButtons.engine.addEventListener('click', () => buyUpgrade('engine'));
 upgradeButtons.tank.addEventListener('click', () => buyUpgrade('tank'));
 upgradeButtons.scanner.addEventListener('click', () => buyUpgrade('scanner'));
 upgradeButtons.suit.addEventListener('click', () => buyUpgrade('suit'));
+const fuelCanisterButton = document.createElement('button');
+fuelCanisterButton.className = 'ship-action secondary';
+fuelCanisterButton.addEventListener('click', () => {
+  const cost = { alloy: 3, polymer: 4, energyCell: 1 };
+  if (!shipBuilt || view !== 'earth' || !canAfford(cost) || !hasRareCargoSpace(8)) return;
+  payCost(cost);
+  inventory.fuelCanister++;
+  refreshShipyard();
+  saveGame();
+});
+document.querySelector('#shipyard')!.append(fuelCanisterButton);
 const repairSuitButton = document.createElement('button');
 repairSuitButton.className = 'ship-action secondary';
 repairSuitButton.textContent = 'REPAIR SUIT · 3 BIOFIBRE + 2 ISOTOPE';
@@ -444,7 +466,7 @@ refuelButton.addEventListener('click', () => {
 document.querySelector('#shipyard')!.append(refuelButton);
 
 function refreshShipyard() {
-  inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre} · CARGO ${rareCargoUsed()}/${cargoCapacityForClass()}`;
+  inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre} · FUEL CANISTERS ${inventory.fuelCanister} · CARGO ${cargoUsed()}/${cargoCapacityForClass()}`;
   const ready = (Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key]);
   for (const kind of Object.keys(shipClassButtons) as ShipClass[]) {
     shipClassButtons[kind].classList.toggle('selected', (shipBuilt ? selectedRefitClass : shipClass) === kind);
@@ -455,7 +477,9 @@ function refreshShipyard() {
   launchShipButton.disabled = !shipBuilt;
   refuelButton.disabled = !shipBuilt || view !== 'earth' || inventory.energyCell < 1 || shipFuel >= maxShipFuel;
   refuelButton.textContent = !shipBuilt ? 'REFUELING LOCKED · CONSTRUCT STARSHIP' : view !== 'earth' ? 'REFUEL AT EARTH SHIPYARD' : shipFuel >= maxShipFuel ? 'FUEL TANK FULL' : 'REFUEL +20 · 1 ENERGY CELL · CURRENT ' + Math.round(shipFuel) + '/' + maxShipFuel;
-  shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + rareCargoUsed() + '/' + cargoCapacityForClass() : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+  fuelCanisterButton.disabled = !shipBuilt || view !== 'earth' || !canAfford({ alloy: 3, polymer: 4, energyCell: 1 }) || !hasRareCargoSpace(8);
+  fuelCanisterButton.textContent = !shipBuilt ? 'RESERVE FUEL LOCKED · CONSTRUCT SHIP' : view !== 'earth' ? 'CRAFT RESERVE CANISTERS AT EARTH' : !hasRareCargoSpace(8) ? 'CARGO HOLD FULL · NO CANISTER SPACE' : 'CRAFT FUEL CANISTER · +25 FUEL · 8 CARGO';
+  shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' · RESERVE ' + inventory.fuelCanister + ' CANISTERS' : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refitButton.hidden = !shipBuilt;
   refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || selectedRefitClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[selectedRefitClass]);
   refitButton.textContent = shipBuilt ? 'REFIT TO ' + selectedRefitClass + ' · ' + formatCost(refitCosts[selectedRefitClass]) : 'REFIT UNAVAILABLE';
@@ -1004,7 +1028,11 @@ function animate() {
       surfaceAction.textContent = canLand ? 'LAND ON WORLD' : landingRange && !nonLandable ? 'BRAKE TO LAND · ' + shipVelocity.length().toFixed(1) + ' U/S' : 'LAND ON WORLD';
       const atmosphereStatus = atmosphereBlend > 0.015 && hasAtmosphere ? ' · ATMOSPHERE ' + Math.round(atmosphereBlend * 100) + '% · ENTRY HEAT ' + Math.round(entryHeat * 100) + '%' : '';
       const approachStatus = landingRange ? (landingSpeedSafe ? 'LANDING WINDOW READY' : 'BRAKE TO ORBITAL SPEED') : 'KEEP PILOTING';
-      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S · FUEL ' + Math.round(shipFuel) + '% · CARGO ' + rareCargoUsed() + '/' + cargoCapacityForClass() + atmosphereStatus;
+      const estimatedRoundTripFuel = remaining * 2 / 150;
+      const fuelMargin = shipFuel + inventory.fuelCanister * 25 - estimatedRoundTripFuel;
+      transferFuelButton.disabled = inventory.fuelCanister < 1 || shipFuel >= maxShipFuel;
+      transferFuelButton.textContent = inventory.fuelCanister > 0 ? 'TRANSFER CANISTER · +' + Math.min(25, maxShipFuel - shipFuel) + ' FUEL (' + inventory.fuelCanister + ')' : 'NO RESERVE CANISTERS';
+      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S · FUEL ' + Math.round(shipFuel) + '/' + maxShipFuel + ' · RESERVE ' + inventory.fuelCanister + ' · ROUND-TRIP EST. ' + Math.ceil(estimatedRoundTripFuel) + ' · ' + (fuelMargin >= 0 ? 'RETURN FUEL OK' : 'RETURN FUEL SHORT') + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + atmosphereStatus;
       shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · ' + approachStatus;
       }
     }
