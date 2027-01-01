@@ -15,6 +15,7 @@ import { advanceFirstExpedition, getFirstExpeditionObjective, getFirstExpedition
 import { advanceWorkshopConstruction, canDepositWorkshopMaterials, depositWorkshopMaterials, workshopMaterialsReady } from './game/workshop';
 import './style.css';
 import { applyPolyHavenForestLighting } from './world/photoreal-ground.ts';
+import { addAuthoredEarthTreeLod } from './world/earth-vegetation.ts';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const scene = new THREE.Scene();
@@ -56,6 +57,7 @@ createTerrain(earthWorld, earthQuality);
 const earthWater = createWater(earthWorld);
 const earthTerrain = earthWorld.getObjectByName('EARTH TERRAIN CULLING CELLS') as THREE.Group;
 const earthFoliage = createFoliage(earthWorld, earthQuality);
+void addAuthoredEarthTreeLod(earthFoliage, earthQuality);
 const earthSky = createEarthSkyDome();
 earthWorld.add(earthSky);
 
