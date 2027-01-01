@@ -48,3 +48,16 @@ test('black hole accretion disk uses an animated procedural shader', () => {
   atlas.update(3);
   assert.ok(diskMaterial.uniforms.diskTime.value > before);
 });
+
+
+test('Saturn ring system uses a procedural band-and-gap shader', () => {
+  const atlas = createMultiverseAtlas();
+  const saturn = atlas.destinations.get('SATURN');
+  assert.ok(saturn);
+  let ringMaterial;
+  saturn.traverse(object => {
+    if (object instanceof THREE.Mesh && object.geometry instanceof THREE.RingGeometry) ringMaterial = object.material;
+  });
+  assert.ok(ringMaterial instanceof THREE.ShaderMaterial);
+  assert.ok(ringMaterial.fragmentShader.includes('radial'));
+});
