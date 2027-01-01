@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createTerrain, createWater, createFoliage, heightAt, updateWater, updateFoliageWind } from './world/terrain';
-import { createEarthSkyDome } from './world/earth-sky';
+import { createEarthSkyDome, updateEarthWeather } from './world/earth-sky';
 import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
 import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRadius, type PlanetBiome } from './world/planet-surface';
@@ -51,7 +51,8 @@ scene.add(earthWorld);
 createTerrain(earthWorld);
 const earthWater = createWater(earthWorld);
 const earthFoliage = createFoliage(earthWorld);
-earthWorld.add(createEarthSkyDome());
+const earthSky = createEarthSkyDome();
+earthWorld.add(earthSky);
 
 const player = new THREE.Group();
 const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 0.95, 5, 8), new THREE.MeshStandardMaterial({ color: 0x263c43, roughness: 0.72, metalness: 0.12 }));
@@ -1332,6 +1333,7 @@ function animate() {
   elapsed += dt;
   updateWater(earthWater, elapsed);
   updateFoliageWind(earthFoliage, elapsed);
+  updateEarthWeather(earthSky, elapsed, 0.48 + Math.sin(elapsed * 0.0007) * 0.12);
   if (activePlanetaryVisuals && view === 'surface') activePlanetaryVisuals.update(dt);
   productionClock += dt;
   if (constructionRemaining > 0) {
