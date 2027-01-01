@@ -66,7 +66,9 @@ pickupSpecs.forEach((spec, typeIndex) => {
     const halo = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.025, 6, 24), new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0.7 }));
     halo.rotation.x = Math.PI / 2;
     pickup.add(core, halo);
-    const angle = (i / spec.count) * Math.PI * 2 + typeIndex * 1.17;
+    const sectorCenters = [-Math.PI / 3, Math.PI / 6, Math.PI * 5 / 6, Math.PI / 3];
+    const sectorSpread = ((i / Math.max(1, spec.count - 1)) - 0.5) * 1.05;
+    const angle = sectorCenters[typeIndex] + sectorSpread;
     const radius = 9 + (i % 5) * 5 + typeIndex * 3;
     pickup.position.set(Math.cos(angle) * radius, heightAt(Math.cos(angle) * radius, Math.sin(angle) * radius) + 0.7, Math.sin(angle) * radius);
     pickup.userData.resource = spec.key;
