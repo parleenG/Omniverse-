@@ -20,3 +20,6 @@ WebGL is the baseline for Android compatibility. Device pixel ratio is capped an
 
 ## Limitations
 This is an initial playable environment prototype, not a finished AAA game. Character animation, robust collision/physics, authored PBR asset sets, advanced water, streaming biomes, save data, quests and Android packaging remain future work. Visual fidelity must be evaluated on target devices before claiming photorealism.
+
+
+TypeScript checks are intentionally scoped to the active Three.js entry points while the previous experimental systems are migrated or retired.
