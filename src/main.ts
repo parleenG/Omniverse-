@@ -1383,7 +1383,7 @@ function animate() {
       ship.rotation.z = controls.pitch * 0.55;
       desiredTarget.copy(ship.position);
       desiredPosition.set(ship.position.x + Math.sin(controls.yaw) * 12, ship.position.y + 4 + controls.pitch * 5, ship.position.z + Math.cos(controls.yaw) * 12);
-      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S  ·  FUEL ' + Math.round(shipFuel) + '%  ·  CARGO ' + rareCargoUsed() + '/' + cargoCapacityForClass() + '  ·  ' + (boosting ? 'BOOST' : braking ? 'BRAKING' : 'CRUISE');
+      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S  ·  FUEL ' + Math.round(shipFuel) + '%  ·  CARGO ' + rareCargoUsed() + '/' + cargoCapacityForClass() + (stationBuilt && orbitalStation ? '  ·  STATION RANGE ' + ship.position.distanceTo(orbitalStation.position).toFixed(0) + ' U' : '') + '  ·  ' + (stationDocked ? 'DOCKED' : boosting ? 'BOOST' : braking ? 'BRAKING' : 'CRUISE');
       const liveDestination = atlas.destinations.get(selectedDestination);
       if (liveDestination) destinationTarget.copy(liveDestination.position);
       const remaining = ship.position.distanceTo(destinationTarget);
