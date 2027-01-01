@@ -134,20 +134,20 @@ npm run build
 
 ## 8. Known gaps and implementation queue
 
-The Earth environment is still not photorealistic end-to-end. Photoscanned PBR ground maps, a 1K HDRI lighting capture and a first authored vegetation LOD are now wired; terrain detail, additional tree species and water reflections still need asset-backed work. The next focused implementation steps for this system are:
+The Earth environment is still not photorealistic end-to-end. It now combines photoscanned forest and rock PBR maps, a 1K HDRI, four authored CC0 tree species, procedural forest-floor scatter and a low-resolution local lake reflection probe. The visual acceptance gate remains open until the complete scene is inspected on the target Android device.
 
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
 2. [x] Replace the ground placeholder texture at runtime with Poly Haven Forest Ground 01 1K albedo/normal/roughness maps, retaining procedural fallback.
 3. [x] Add a second CC0 Rock Ground albedo/roughness set and slope-driven shader blending without another terrain mesh or draw call.
 4. [x] Add a shallow-to-deep lake color gradient, low-cost animated shoreline foam and a 64px local reflection probe refreshed every 90 frames; refraction remains open.
 5. [x] Add low-amplitude shader wind to instanced foliage without increasing its draw-call count.
-4. [x] Add a procedural animated cloud field, subtle atmospheric grading and a low-cost moving cloud-shadow breakup on terrain; physically projected cloud shadows and a full weather simulation remain open.
-5. [x] Add elevation- and slope-driven grass/dryland/rock/alpine vertex transitions while retaining the existing bounded texture sizes.
-6. [x] Establish low/medium/high quality profiles for terrain density, shadow maps, anisotropy, foliage instance count and pixel-ratio caps.
-7. [x] Replace conical placeholder foliage with an authored CC0 near-range tree GLB, instanced rendering and a clustered far-range LOD fallback.
-8. Capture and inspect the actual Earth scene on Android at the target landscape viewport.
+6. [x] Add a procedural animated cloud field, subtle atmospheric grading and a low-cost moving cloud-shadow breakup on terrain; physically projected cloud shadows and a full weather simulation remain open.
+7. [x] Add elevation- and slope-driven grass/dryland/rock/alpine vertex transitions while retaining the existing bounded texture sizes.
+8. [x] Establish low/medium/high quality profiles for terrain density, shadow maps, anisotropy, foliage instance count and pixel-ratio caps.
+9. [x] Add four authored CC0 tree species for near-range instancing with a clustered far-range LOD fallback.
+10. [ ] Capture and inspect the actual Earth scene on Android at the target landscape viewport.
 
-Do not mark any of these complete solely because the code compiles. Record test evidence and device evidence separately.
+Do not mark visual acceptance complete solely because the code compiles. Record automated-test evidence and device evidence separately.
 
 ## 9. Safe change procedure
 
