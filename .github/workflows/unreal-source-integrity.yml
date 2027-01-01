@@ -1,0 +1,27 @@
+name: Unreal source integrity
+
+on:
+  push:
+    branches:
+      - unreal-foundation
+  pull_request:
+    branches:
+      - unreal-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-integrity:
+    name: Validate project metadata and source layout
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run static integrity checks
+        run: python scripts/validate_project.py
