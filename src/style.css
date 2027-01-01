@@ -23,3 +23,6 @@
 .flight-control.brake{border-color:#7dc7dc;color:#c8f1ff;background:#102b3bd9}
 .flight-control:active{transform:scale(.96);filter:brightness(1.25)}
 @media(max-width:700px){.flight-controls{right:12px;bottom:116px;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 125px)}.flight-readout{width:100%;text-align:right}.flight-control{min-width:58px;padding:12px 9px}}
+
+.upgrade-list{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #8bb7b333}
+.upgrade-list .ship-action{margin:0;text-align:left;font-size:8px;line-height:1.5}
