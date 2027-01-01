@@ -292,7 +292,7 @@ function recordFirstExpeditionEvent(event: FirstExpeditionEvent) {
 }
 function saveGame() {
   syncActiveFleetState();
-  writeJsonSave<OmniverseSave>(SAVE_KEY, {
+  const saved = writeJsonSave<OmniverseSave>(SAVE_KEY, {
     inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
     collectedEarth,
     collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
@@ -301,6 +301,8 @@ function saveGame() {
     stationModules, stationStorage, ownedBlueprintIds, fleetShipStates,
     pendingBlueprintId, pendingShipClass, pendingShipConfiguration, firstExpedition: firstExpeditionState
   });
+  const status = document.querySelector<HTMLElement>('#save-status');
+  if (status) { status.textContent = saved ? 'LOCAL SAVE · SAVED' : 'SAVE FAILED · STORAGE FULL OR UNAVAILABLE'; status.classList.toggle('error', !saved); }
 }
 let selectedDestination = 'EARTH';
 let closeApproach = false;
@@ -1580,6 +1582,8 @@ function animate() {
   renderer.render(scene, camera);
 }
 refreshFirstExpeditionObjective();
+const initialSaveStatus = document.querySelector<HTMLElement>('#save-status');
+if (initialSaveStatus && Object.keys(saveSnapshot).length > 0) initialSaveStatus.textContent = 'LOCAL SAVE · RESTORED';
 animate();
 setTimeout(() => loading.classList.add('done'), 700);
 setTimeout(() => loading.remove(), 1600);
