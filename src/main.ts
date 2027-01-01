@@ -249,7 +249,7 @@ function showPlanetSurface() {
   worldLabel.textContent = selectedDestination + ' · ' + surfaceBiome;
   controlHint.textContent = 'SURFACE EXPEDITION · LEFT STICK TO WALK';
   lookHint.textContent = 'DRAG TO LOOK';
-  surfaceAction.textContent = 'TAKE OFF'; surfaceAction.classList.add('visible');
+  surfaceAction.textContent = 'TAKE OFF'; surfaceAction.disabled = false; surfaceAction.classList.add('visible');
   hazardTick = 0;
   expeditionReadout.classList.add('visible');
   expeditionReadout.textContent = 'SUIT INTEGRITY ' + Math.round(suitIntegrity) + '% · ' + (['VOLCANIC BADLANDS','METHANE TUNDRA','ICE SHELF','LUNAR HIGHLANDS','FROZEN OCEAN'].includes(surfaceBiome) ? 'HAZARD ZONE' : 'SAFE ZONE');
@@ -278,6 +278,7 @@ surfaceAction.addEventListener('click', () => {
     landingStartPosition.copy(ship.position);
     landingTargetPosition.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 1.8, 0));
     landingProgress = 0.001;
+    surfaceAction.disabled = true;
     surfaceAction.textContent = 'DESCENDING…';
     flightReadout.textContent = 'AUTOPILOT · CONTROLLED DESCENT';
   }
