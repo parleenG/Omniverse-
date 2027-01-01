@@ -59,3 +59,6 @@
 
 .construction-progress{display:none;margin:8px 0;padding:10px;background:#0c1f2d;border:1px solid #7ecdb377;color:#bfeedd;font:8px 'DM Mono',monospace;letter-spacing:.08em}
 .construction-progress.active{display:block}
+
+.blueprint-option.locked{opacity:.48;border-style:dashed;cursor:not-allowed}
+.blueprint-option:disabled{cursor:not-allowed}
