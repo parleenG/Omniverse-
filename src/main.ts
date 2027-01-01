@@ -219,6 +219,7 @@ function showPlanetSurface() {
   lookHint.textContent = 'DRAG TO LOOK';
   surfaceAction.textContent = 'TAKE OFF'; surfaceAction.classList.add('visible');
   document.querySelector('#landing-readout')!.textContent = 'LANDED: ' + selectedDestination + ' · BIOME ' + surfaceBiome + ' · SCAN AND COLLECT LOCAL RESOURCES';
+  if (temporalEra === 'PAST' || temporalEra === 'FUTURE') createTemporalLandmark(temporalEra);
 }
 surfaceAction.addEventListener('click', () => {
   if (view === 'surface' && ship) {
@@ -447,6 +448,8 @@ document.querySelectorAll<HTMLButtonElement>('.close-panel').forEach(button => b
 document.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(button => {
   button.addEventListener('click', () => {
     temporalEra = button.dataset.era!;
+    saveGame();
+    createTemporalLandmark(temporalEra);
     document.querySelectorAll('[data-era]').forEach(other => other.classList.toggle('selected', other === button));
     document.querySelector('#timeline-readout')!.textContent = `TEMPORAL COORDINATE: ${temporalEra} · ${button.dataset.year}`;
     const tint = temporalEra === 'PAST' ? 0xb78a56 : temporalEra === 'FUTURE' ? 0x7ab8cf : temporalEra === 'PARADOX' ? 0x9a72d5 : 0xffffff;
@@ -466,6 +469,41 @@ document.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(button => {
 });
 document.querySelector('[data-era="PRESENT"]')?.classList.add('selected');
 const paradoxEvents = document.querySelector('#paradox-events')!;
+function createTemporalLandmark(era: string) {
+  if (temporalAnomaly?.parent) temporalAnomaly.parent.remove(temporalAnomaly);
+  temporalAnomaly = null;
+  if (era === 'PRESENT' || era === 'PARADOX') return;
+  const landmark = new THREE.Group();
+  landmark.name = era + ' TIMELINE LANDMARK';
+  const material = new THREE.MeshStandardMaterial({
+    color: era === 'PAST' ? 0x8c7554 : 0x79cce0,
+    emissive: era === 'FUTURE' ? 0x287eaa : 0x24180d,
+    emissiveIntensity: era === 'FUTURE' ? 0.8 : 0.05,
+    metalness: era === 'FUTURE' ? 0.72 : 0.18,
+    roughness: era === 'FUTURE' ? 0.28 : 0.9
+  });
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, era === 'PAST' ? 4.8 : 6.4, 8), material);
+  pillar.position.y = era === 'PAST' ? 2.4 : 3.2;
+  landmark.add(pillar);
+  const crown = new THREE.Mesh(
+    era === 'PAST' ? new THREE.TorusGeometry(1.4, 0.16, 8, 32) : new THREE.TorusKnotGeometry(1.5, 0.12, 64, 8, 2, 3),
+    new THREE.MeshBasicMaterial({ color: era === 'PAST' ? 0xc5a16a : 0x6ce6ff, transparent: true, opacity: 0.86 })
+  );
+  crown.position.y = era === 'PAST' ? 4.7 : 5.2;
+  landmark.add(crown);
+  if (activeSurface) {
+    const normal = player.position.clone().normalize();
+    landmark.position.copy(normal).multiplyScalar(samplePlanetSurfaceRadius(selectedDestination, surfaceBiome, normal, activeSurface.radius) + 0.4);
+    landmark.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+    activeSurface.group.add(landmark);
+  } else {
+    const x = player.position.x + 5;
+    const z = player.position.z + 5;
+    landmark.position.set(x, heightAt(x, z), z);
+    earthWorld.add(landmark);
+  }
+  temporalAnomaly = landmark;
+}
 function triggerParadoxEvent() {
   paradoxEvents.innerHTML = '';
   const title = document.createElement('strong'); title.textContent = 'CHRONO-STORM: THE ECHO OF TOMORROW'; paradoxEvents.append(title);
