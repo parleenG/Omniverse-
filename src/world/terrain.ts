@@ -146,9 +146,69 @@ export function updateWater(water: THREE.Mesh, elapsedSeconds: number): void {
   const uniform=water.material.userData.waterTimeUniform as {value:number}|undefined;
   if(uniform)uniform.value=time;
 }
-export function createFoliage(scene:THREE.Group,quality?:EarthQualityProfile):THREE.InstancedMesh{
+function createBroadleafCanopyGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [
+    [0, 1.2, 0, 1.12, 1.42, 1.02],
+    [-0.78, 0.82, 0.16, 0.82, 1.05, 0.82],
+    [0.76, 0.92, -0.18, 0.86, 1.12, 0.84],
+    [0.05, 2.02, -0.08, 0.68, 0.92, 0.7],
+    [-0.34, 1.54, 0.62, 0.7, 0.82, 0.68]
+  ].map(([x, y, z, sx, sy, sz]) => {
+    const geometry = new THREE.IcosahedronGeometry(1, 1);
+    geometry.scale(sx, sy, sz);
+    geometry.translate(x, y, z);
+    return geometry;
+  });
+  const merged = THREE.BufferGeometryUtils?.mergeGeometries?.(parts, false);
+  if (merged) return merged;
+  // GeometryUtils is not required for the fallback; a single irregular
+  // icosphere still avoids the old primitive cone silhouette.
+  parts.slice(1).forEach((geometry) => geometry.dispose());
+  return parts[0];
+}
+
+function createBranchingTrunkGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [
+    new THREE.CylinderGeometry(0.14, 0.26, 4.1, 7)
+  ];
+  const branches = [
+    [-0.52, 2.15, 0.02, -0.72, 0.05],
+    [0.48, 2.45, -0.12, 0.62, -0.08],
+    [-0.12, 2.82, 0.45, -0.2, 0.68],
+    [0.18, 1.92, -0.48, 0.25, -0.62]
+  ];
+  for (const [x, y, z, rz, rx] of branches) {
+    const branch = new THREE.CylinderGeometry(0.045, 0.095, 1.65, 5);
+    branch.rotateZ(rz);
+    branch.rotateX(rx);
+    branch.translate(x, y, z);
+    parts.push(branch);
+  }
+  // Merge without importing an additional utility into the runtime path.
+  const positions: number[] = [];
+  const normals: number[] = [];
+  for (const geometry of parts) {
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    for (let i = 0; i < position.count; i++) {
+      positions.push(position.getX(i), position.getY(i), position.getZ(i));
+      normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+    }
+    geometry.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+export function createFoliage(scene:THREE.Group,quality?:EarthQualityProfile):THREE.Group{
   const instanceLimit=quality?.foliageInstances??420;
-  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.25,3.2,6),new THREE.MeshStandardMaterial({color:0x594332,roughness:1}),instanceLimit);
+  const foliageGroup = new THREE.Group();
+  foliageGroup.name = 'EARTH VEGETATION · FAR LOD';
+  const trunkMaterial = new THREE.MeshStandardMaterial({color:0x594332,roughness:1});
+  const trunk=new THREE.InstancedMesh(createBranchingTrunkGeometry(),trunkMaterial,instanceLimit);
   const foliageMaterial=new THREE.MeshStandardMaterial({color:0x315b43,roughness:.92});
   foliageMaterial.userData.windTime=0;
   foliageMaterial.onBeforeCompile=(shader)=>{
@@ -157,18 +217,35 @@ export function createFoliage(scene:THREE.Group,quality?:EarthQualityProfile):TH
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n#ifdef USE_INSTANCING\n  float foliagePhase = instanceMatrix[3].x * 0.035 + instanceMatrix[3].z * 0.027;\n#else\n  float foliagePhase = 0.0;\n#endif\n  float foliageSway = sin(uFoliageWindTime * 1.15 + foliagePhase + position.y * 0.32);\n  transformed.x += foliageSway * 0.045 * max(position.y, 0.0);\n  transformed.z += cos(uFoliageWindTime * 0.82 + foliagePhase) * 0.018 * max(position.y, 0.0);`);
     foliageMaterial.userData.windUniform=shader.uniforms.uFoliageWindTime;
   };
-  const leaf=new THREE.InstancedMesh(new THREE.ConeGeometry(1.45,5.2,7),foliageMaterial,instanceLimit),o=new THREE.Object3D();
+  const leaf=new THREE.InstancedMesh(createBroadleafCanopyGeometry(),foliageMaterial,instanceLimit),o=new THREE.Object3D();
   let n=0;
   for(let x=-190;x<190&&n<instanceLimit;x+=9)for(let z=-190;z<190&&n<instanceLimit;z+=9){
     const px=x+(hash(x,z)-.5)*7,pz=z+(hash(z,x)-.5)*7,h=heightAt(px,pz);
     if(h<2||Math.abs(px+pz*.22)<30||hash(px,pz)<.28)continue;
     const scale=.65+hash(pz,px)*.9;
-    o.position.set(px,h+1.5*scale,pz);o.scale.setScalar(scale);o.rotation.y=hash(px+3,pz)*Math.PI*2;o.updateMatrix();
+    o.position.set(px,h+2.05*scale,pz);o.scale.setScalar(scale);o.rotation.y=hash(px+3,pz)*Math.PI*2;o.updateMatrix();
     trunk.setMatrixAt(n,o.matrix);trunk.setColorAt(n,new THREE.Color().setHSL(.075+hash(px,pz)*.035,.28,.22+hash(pz,px)*.12));
-    o.position.y=h+4.1*scale;o.updateMatrix();leaf.setMatrixAt(n,o.matrix);
+    o.position.y=h+3.05*scale;o.updateMatrix();leaf.setMatrixAt(n,o.matrix);
     leaf.setColorAt(n,new THREE.Color().setHSL(.27+hash(px+7,pz)*.1,.34+hash(pz,px+9)*.28,.2+hash(px,pz+11)*.2));n++;
   }
-  trunk.count=leaf.count=n;trunk.castShadow=leaf.castShadow=true;scene.add(trunk,leaf);return leaf;
+  trunk.count=leaf.count=n;trunk.castShadow=leaf.castShadow=true;
+  trunk.name='Far LOD branching trunks';leaf.name='Far LOD clustered canopies';
+  foliageGroup.add(trunk,leaf);scene.add(foliageGroup);return foliageGroup;
+}
+
+/** Updates shader uniforms for every vegetation LOD without per-tree CPU updates. */
+export function updateFoliageWind(foliage:THREE.Object3D,elapsedSeconds:number):void{
+  const time=Number.isFinite(elapsedSeconds)?Math.max(0,elapsedSeconds):0;
+  foliage.traverse((object)=>{
+    if(!(object instanceof THREE.InstancedMesh))return;
+    const materials=Array.isArray(object.material)?object.material:[object.material];
+    for(const material of materials){
+      if(!(material instanceof THREE.MeshStandardMaterial))continue;
+      material.userData.windTime=time;
+      const uniform=material.userData.windUniform as {value:number}|undefined;
+      if(uniform)uniform.value=time;
+    }
+  });
 }
 
 /** Updates a single shader uniform; foliage remains instanced and uses the existing draw call. */
