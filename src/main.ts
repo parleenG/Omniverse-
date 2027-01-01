@@ -168,13 +168,13 @@ function animate() {
     atlas.update(elapsed);
     if (view === 'portal') {
       desiredTarget.set(-72, 1, 30);
-      desiredPosition.set(-72, 4, 57);
+      desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 27, desiredTarget.y + 4 + controls.pitch * 12, desiredTarget.z + Math.cos(controls.yaw) * 27);
     } else if (view === 'blackhole') {
       desiredTarget.set(-48, 5, -32);
-      desiredPosition.set(-48, 13, -5);
+      desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 27, desiredTarget.y + 8 + controls.pitch * 12, desiredTarget.z + Math.cos(controls.yaw) * 27);
     } else {
       desiredTarget.set(20, 0, 0);
-      desiredPosition.set(20, 86, 190);
+      desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 190, desiredTarget.y + 86 + controls.pitch * 55, desiredTarget.z + Math.cos(controls.yaw) * 190);
     }
   }
   camera.position.lerp(desiredPosition, 1 - Math.pow(0.001, dt));
