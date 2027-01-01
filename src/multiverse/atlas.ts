@@ -352,7 +352,45 @@ export function createMultiverseAtlas(): MultiverseAtlas {
   const portal = new THREE.Group();
   portal.position.set(-72, 1, 30);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(8, 0.55, 16, 96), new THREE.MeshBasicMaterial({ color: 0x5be6ff, transparent: true, opacity: 0.92 }));
-  const inner = new THREE.Mesh(new THREE.CircleGeometry(7.35, 64), new THREE.MeshBasicMaterial({ color: 0x2545a8, transparent: true, opacity: 0.34, side: THREE.DoubleSide }));
+  const portalMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      portalTime: { value: 0 },
+      portalDeep: { value: new THREE.Color(0x101b68) },
+      portalGlow: { value: new THREE.Color(0x54dfff) },
+      portalCore: { value: new THREE.Color(0xd4faff) }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: `
+      uniform float portalTime;
+      uniform vec3 portalDeep;
+      uniform vec3 portalGlow;
+      uniform vec3 portalCore;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = (vUv - 0.5) * 2.0;
+        float radius = length(p);
+        float angle = atan(p.y, p.x);
+        float swirl = sin(angle * 5.0 + radius * 19.0 - portalTime * 1.8);
+        float current = sin(radius * 34.0 - portalTime * 2.6 + swirl * 1.7);
+        float filaments = smoothstep(0.18, 0.92, current * 0.5 + 0.5);
+        float edge = 1.0 - smoothstep(0.82, 1.0, radius);
+        float core = 1.0 - smoothstep(0.0, 0.42, radius);
+        vec3 color = mix(portalDeep, portalGlow, filaments * edge);
+        color = mix(color, portalCore, core * (0.28 + filaments * 0.5));
+        float alpha = edge * (0.5 + filaments * 0.38);
+        gl_FragColor = vec4(color, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending
+  });
+  const inner = new THREE.Mesh(new THREE.CircleGeometry(7.35, 96), portalMaterial);
+  inner.name = 'WORMHOLE · ANIMATED EVENT HORIZON';
   portal.add(ring, inner);
   for (let i = 0; i < 3; i++) {
     const halo = new THREE.Mesh(new THREE.TorusGeometry(9.1 + i * 1.4, 0.055, 6, 96), new THREE.MeshBasicMaterial({ color: 0x4c9cff, transparent: true, opacity: 0.48 - i * 0.1 }));
@@ -462,6 +500,7 @@ export function createMultiverseAtlas(): MultiverseAtlas {
       diskMaterial.uniforms.diskTime.value = time;
       nebulaTimeUniforms.forEach(uniform => { uniform.value = time; });
       portal.rotation.z = Math.sin(time * 0.7) * 0.08;
+      portalMaterial.uniforms.portalTime.value = time;
       portal.children.forEach((child, index) => { if (index > 1) child.rotation.z = time * (0.12 + index * 0.04); });
       stars.rotation.y = time * 0.0015;
       distantStars.rotation.y = -time * 0.00042;
