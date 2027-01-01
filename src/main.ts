@@ -3,6 +3,7 @@ import { createTerrain, createWater, createFoliage, heightAt } from './world/ter
 import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
 import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRadius, type PlanetBiome } from './world/planet-surface';
+import { createPlanetaryVisualLayers } from './world/planetary-visuals';
 import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSearchIntel } from './game/ship-blueprints';
 import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
 import { createBlueprintPreview } from './game/ship-preview';
@@ -323,6 +324,7 @@ const takeoffTargetPosition = new THREE.Vector3();
 let destinationTarget = new THREE.Vector3(28, 0, 0);
 let destinationRadius = 18;
 let activeSurface: ReturnType<typeof createPlanetSurface> | null = null;
+let activePlanetaryVisuals: ReturnType<typeof createPlanetaryVisualLayers> | null = null;
 let surfaceLongitude = 0;
 let surfaceLatitude = 0;
 let surfaceBiome: PlanetBiome = 'RED DESERT';
@@ -443,7 +445,9 @@ function showPlanetSurface() {
   shipVelocity.set(0, 0, 0);
   surfaceBiome = biomeForDestination[selectedDestination] || 'TWILIGHT PLAINS';
   if (activeSurface) scene.remove(activeSurface.group);
+  if (activePlanetaryVisuals) scene.remove(activePlanetaryVisuals.group);
   activeSurface = createPlanetSurface(selectedDestination, surfaceBiome, 14);
+  activePlanetaryVisuals = createPlanetaryVisualLayers(selectedDestination, activeSurface.radius, surfaceBiome);
   enableFrustumCulling(activeSurface.group);
   markInstancedRenderables(activeSurface.group);
   const restoredNodes = new Set(collectedSurface[selectedDestination] || []);
@@ -458,7 +462,9 @@ function showPlanetSurface() {
     activeSurface.group.add(structure);
   }
   scene.add(activeSurface.group);
+  scene.add(activePlanetaryVisuals.group);
   activeSurface.group.visible = true;
+  activePlanetaryVisuals.group.visible = true;
   scene.add(player);
   atlas.group.visible = false; earthWorld.visible = false;
   if (ship) ship.visible = false;
@@ -1297,6 +1303,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
   elapsed += dt;
+  if (activePlanetaryVisuals && view === 'surface') activePlanetaryVisuals.update(dt);
   productionClock += dt;
   if (constructionRemaining > 0) {
     constructionRemaining = advanceWorkshopConstruction(constructionRemaining, dt);
