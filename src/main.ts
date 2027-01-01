@@ -110,6 +110,7 @@ type OmniverseSave = {
   shipEngineTier?: number;
   fuelTankTier?: number;
   scannerTier?: number;
+  shipBuilt?: boolean;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -125,6 +126,7 @@ temporalEra = saveSnapshot.temporalEra || 'PRESENT';
 timelineBranch = saveSnapshot.timelineBranch || 'PRIME';
 collectedEarth = Array.isArray(saveSnapshot.collectedEarth) ? saveSnapshot.collectedEarth : [];
 collectedSurface = saveSnapshot.collectedSurface || {};
+shipBuilt = Boolean(saveSnapshot.shipBuilt);
 shipEngineTier = THREE.MathUtils.clamp(Number(saveSnapshot.shipEngineTier) || 0, 0, 3);
 fuelTankTier = THREE.MathUtils.clamp(Number(saveSnapshot.fuelTankTier) || 0, 0, 3);
 scannerTier = THREE.MathUtils.clamp(Number(saveSnapshot.scannerTier) || 0, 0, 3);
@@ -143,7 +145,7 @@ function saveGame() {
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
       collectedEarth,
       collectedSurface,
-      shipFuel, shipEngineTier, fuelTankTier, scannerTier
+      shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
 }
@@ -323,10 +325,8 @@ function refreshShipyard() {
   refreshUpgrades();
 }
 refreshShipyard();
-buildShipButton.addEventListener('click', () => {
-  if (shipBuilt || !(Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key])) return;
+function createStarship() {
   shipBuilt = true;
-  payCost(required);
   ship = new THREE.Group();
   const hull = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, 4.8, 6, 12), new THREE.MeshStandardMaterial({ color: 0x9aaeb9, metalness: 0.78, roughness: 0.28 }));
   hull.rotation.z = Math.PI / 2;
@@ -348,9 +348,15 @@ buildShipButton.addEventListener('click', () => {
   shipVelocity.set(0, 0, 0);
   earthWorld.add(ship);
   player.visible = false;
-  saveGame();
   refreshShipyard();
+}
+buildShipButton.addEventListener('click', () => {
+  if (shipBuilt || !(Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key])) return;
+  payCost(required);
+  createStarship();
+  saveGame();
 });
+if (shipBuilt) createStarship();
 launchShipButton.addEventListener('click', () => { if (!shipBuilt || !ship) return; setView('flight'); });
 const destinationReadout = document.querySelector<HTMLDivElement>('#destination-readout')!;
 const destinationTypes: Record<string, string> = { 'SYSTEM: ALPHA CENTAURI':'STAR SYSTEM · 3 PLANETARY ORBITS','SYSTEM: TRAPPIST':'STAR SYSTEM · RED DWARF','SYSTEM: KEPLER':'STAR SYSTEM · DEEP FRONTIER', 'ALPHA CENTAURI B1':'ALPHA CENTAURI · ROCKY WORLD', 'ALPHA CENTAURI B2':'ALPHA CENTAURI · OCEAN WORLD', 'ALPHA CENTAURI B3':'ALPHA CENTAURI · VOLCANIC WORLD', 'TRAPPIST-1B':'TRAPPIST · VOLCANIC WORLD', 'TRAPPIST-1C':'TRAPPIST · FOREST WORLD', 'TRAPPIST-1D':'TRAPPIST · ICE WORLD', 'KEPLER FRONTIER A':'KEPLER · ROCKY WORLD', 'KEPLER FRONTIER B':'KEPLER · FOREST WORLD', 'KEPLER FRONTIER C':'KEPLER · TWILIGHT WORLD','GALAXY: ANDROMEDA':'GALAXY · LOCAL GROUP','GALAXY: TRIANGULUM':'GALAXY · SPIRAL FRONTIER','GALAXY: SOMBRERO':'GALAXY · DISTANT SPIRAL', 'RIGEL-4':'EXOPLANET · ROCKY', 'NOVA PRIME':'EXOPLANET · TEMPERATE', 'AURELIA':'EXOPLANET · TEMPERATE', 'THALASSA':'EXOPLANET · OCEAN', 'CINDER':'EXOPLANET · VOLCANIC', 'MIRAGE':'EXOPLANET · TWILIGHT', MERCURY:'ROCKY PLANET',VENUS:'VOLCANIC CLOUD WORLD',EARTH:'OCEAN PLANET',MARS:'ARID PLANET',JUPITER:'GAS GIANT',SATURN:'RINGED GAS GIANT',URANUS:'ICE GIANT',NEPTUNE:'ICE GIANT',LUNA:'EARTH MOON',PHOBOS:'MARTIAN MOON',EUROPA:'OCEAN MOON',TITAN:'HYDROCARBON MOON',ENCELADUS:'GEYSER MOON',PLUTO:'DWARF PLANET','TRAPPIST-1E':'EXOPLANET · TEMPERATE','KEPLER-186F':'EXOPLANET · ROCKY',PYROXIS:'EXOPLANET · VOLCANIC',CRYON:'EXOPLANET · ICE',VESPER:'EXOPLANET · TWILIGHT' };
