@@ -129,3 +129,45 @@ export function sanitizeConfiguration(candidate: unknown): {
       : 0;
   return { speed: tier(value.speed), fuel: tier(value.fuel), cargo: tier(value.cargo), durability: tier(value.durability) };
 }
+
+export type SanitizedFleetShipState = {
+  shipClass: 'EXPLORER' | 'SCOUT' | 'HAULER';
+  configuration: ReturnType<typeof sanitizeConfiguration>;
+  fuel: number;
+  hullIntegrity: number;
+  engineTier: number;
+  fuelTankTier: number;
+  scannerTier: number;
+  suitTier: number;
+  suitIntegrity: number;
+};
+
+export function sanitizeFleetShipStates(
+  candidate: unknown,
+  allowedBlueprintIds: readonly string[]
+): Record<string, SanitizedFleetShipState> {
+  if (!isRecord(candidate)) return {};
+  const clean: Record<string, SanitizedFleetShipState> = {};
+  const allowed = new Set(allowedBlueprintIds);
+  const shipClasses = new Set(['EXPLORER', 'SCOUT', 'HAULER']);
+  const bounded = (value: unknown, fallback: number, maximum: number) =>
+    typeof value === 'number' && Number.isFinite(value)
+      ? Math.max(0, Math.min(maximum, value))
+      : fallback;
+  for (const id of allowedBlueprintIds) {
+    const value = candidate[id];
+    if (!allowed.has(id) || !isRecord(value) || !shipClasses.has(String(value.shipClass))) continue;
+    clean[id] = {
+      shipClass: value.shipClass as SanitizedFleetShipState['shipClass'],
+      configuration: sanitizeConfiguration(value.configuration),
+      fuel: bounded(value.fuel, 0, 1_000_000),
+      hullIntegrity: bounded(value.hullIntegrity, 100, 100),
+      engineTier: Math.floor(bounded(value.engineTier, 0, 3)),
+      fuelTankTier: Math.floor(bounded(value.fuelTankTier, 0, 3)),
+      scannerTier: Math.floor(bounded(value.scannerTier, 0, 3)),
+      suitTier: Math.floor(bounded(value.suitTier, 0, 3)),
+      suitIntegrity: bounded(value.suitIntegrity, 100, 100)
+    };
+  }
+  return clean;
+}
