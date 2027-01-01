@@ -1340,7 +1340,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
   elapsed += dt;
-  updateWater(earthWater, elapsed);
+  updateWater(earthWater, elapsed, renderer, scene);
   updateEarthCloudShadows(earthTerrain, elapsed);
   updateFoliageWind(earthFoliage, elapsed);
   updateEarthWeather(earthSky, elapsed, 0.48 + Math.sin(elapsed * 0.0007) * 0.12);
