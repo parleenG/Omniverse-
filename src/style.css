@@ -79,3 +79,5 @@
 .station-dock:disabled{opacity:.58;border-style:dashed;cursor:default}
 #orbital-station .panel-copy{line-height:1.55}
 .station-workshop button:disabled{opacity:.52}
+
+@media(max-width:700px){.campaign-objective{bottom:max(94px,calc(env(safe-area-inset-bottom) + 82px));left:12px;max-width:calc(100vw - 24px);font-size:8px}}
