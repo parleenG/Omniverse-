@@ -168,3 +168,18 @@ System 01 can be considered visually complete only when:
 - Known limitations are documented and no unsupported photorealism claim is made.
 
 A successful build is necessary, but it is not this system's acceptance gate.
+
+
+## 11. Forest-floor scatter upgrade
+
+The forest-floor pass adds four deterministic, instanced layers beneath the tree canopy:
+- **Grass clumps:** five tapered blades per clump, double-sided PBR material and low-amplitude wind deformation.
+- **Fern clusters:** seven fronds per cluster with individual leaflets, using a single instanced batch.
+- **Scattered stones:** varied low-poly rock silhouettes with per-instance scale and tint.
+- **Fallen timber:** instanced horizontal logs to break up the uniform ground plane.
+
+Implementation: `src/world/forest-floor.ts`. The module adds four InstancedMesh batches to the existing Earth foliage group, so it does not create one draw call per plant or require another animation loop. Existing `updateFoliageWind` traverses the parent group and advances the grass wind uniform. Counts are scaled by the selected foliage quality profile and all placements are deterministic from the terrain height field.
+
+Focused test: `tests/forest-floor.test.mjs`. This validates the four instanced batches, non-empty geometry, and the grass wind uniform. It does not validate the appearance on a physical phone.
+
+**Visual limitation:** This is a procedural geometry scatter pass, not scanned vegetation. Grass and fern shapes are still stylized; rocks and logs are lightweight geometry. This upgrade improves ground-plane density and silhouette variety, but does not by itself make the environment photorealistic. The Android visual/performance acceptance gate remains open.
