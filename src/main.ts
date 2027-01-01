@@ -116,10 +116,14 @@ type OmniverseSave = {
   shipBuilt?: boolean;
   suitTier?: number;
   suitIntegrity?: number;
+  expeditionSamples?: Record<string, number>;
+  completedExpeditions?: string[];
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
 let collectedEarth: number[] = [];
+let expeditionSamples: Record<string, number> = {};
+let completedExpeditions: string[] = [];
 let saveSnapshot: Partial<OmniverseSave> = {};
 try {
   saveSnapshot = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') as Partial<OmniverseSave>;
@@ -131,6 +135,8 @@ temporalEra = saveSnapshot.temporalEra || 'PRESENT';
 timelineBranch = saveSnapshot.timelineBranch || 'PRIME';
 collectedEarth = Array.isArray(saveSnapshot.collectedEarth) ? saveSnapshot.collectedEarth : [];
 collectedSurface = saveSnapshot.collectedSurface || {};
+expeditionSamples = saveSnapshot.expeditionSamples || {};
+completedExpeditions = Array.isArray(saveSnapshot.completedExpeditions) ? saveSnapshot.completedExpeditions : [];
 shipBuilt = Boolean(saveSnapshot.shipBuilt);
 shipEngineTier = THREE.MathUtils.clamp(Number(saveSnapshot.shipEngineTier) || 0, 0, 3);
 fuelTankTier = THREE.MathUtils.clamp(Number(saveSnapshot.fuelTankTier) || 0, 0, 3);
@@ -151,7 +157,7 @@ function saveGame() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
       collectedEarth,
-      collectedSurface,
+      collectedSurface, expeditionSamples, completedExpeditions,
       shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
@@ -233,7 +239,7 @@ function showPlanetSurface() {
   hazardTick = 0;
   expeditionReadout.classList.add('visible');
   expeditionReadout.textContent = 'SUIT INTEGRITY ' + Math.round(suitIntegrity) + '% · ' + (['VOLCANIC BADLANDS','METHANE TUNDRA','ICE SHELF','LUNAR HIGHLANDS','FROZEN OCEAN'].includes(surfaceBiome) ? 'HAZARD ZONE' : 'SAFE ZONE');
-  document.querySelector('#landing-readout')!.textContent = 'LANDED: ' + selectedDestination + ' · BIOME ' + surfaceBiome + ' · SCAN AND COLLECT LOCAL RESOURCES';
+  document.querySelector('#landing-readout')!.textContent = completedExpeditions.includes(selectedDestination) ? 'SURVEY COMPLETE · ' + selectedDestination + ' · EXPEDITION REWARDS CLAIMED' : 'SURVEY CONTRACT · COLLECT 3 RARE DEPOSITS · ' + (expeditionSamples[selectedDestination] || 0) + '/3 SAMPLES';
   if (temporalEra === 'PAST' || temporalEra === 'FUTURE') {
     const terrain = activeSurface.group.children.find(child => child.name === 'PROCEDURAL BIOME TERRAIN') as THREE.Mesh | undefined;
     if (terrain && terrain.material instanceof THREE.MeshStandardMaterial) terrain.material.color.setHex(temporalEra === 'PAST' ? 0xb78a56 : 0x7ab8cf);
@@ -622,6 +628,16 @@ function animate() {
           researchPoints += 2;
           const rareResource = node.userData.resource as 'xenocrystal' | 'isotope' | 'biofibre';
           inventory[rareResource]++;
+          let missionCompletedNow = false;
+          if (!completedExpeditions.includes(selectedDestination)) {
+            expeditionSamples[selectedDestination] = (expeditionSamples[selectedDestination] || 0) + 1;
+            if (expeditionSamples[selectedDestination] >= 3) {
+              completedExpeditions.push(selectedDestination);
+              researchPoints += 10;
+              inventory.isotope += 2;
+              missionCompletedNow = true;
+            }
+          }
           if (rareResource === 'isotope') shipFuel = Math.min(maxShipFuel, shipFuel + 12);
           refreshCivilization();
           refreshShipyard();
@@ -629,7 +645,7 @@ function animate() {
           const nodeIndex = resourceNodes.indexOf(node);
           if (nodeIndex >= 0) { collectedSurface[selectedDestination] ||= []; collectedSurface[selectedDestination].push(nodeIndex); }
           saveGame();
-          document.querySelector('#landing-readout')!.textContent = 'RESOURCE SECURED: ' + node.userData.resource.toUpperCase() + ' · +2 RESEARCH · ' + rareResource.toUpperCase() + ' +1' + (rareResource === 'isotope' ? ' · FUEL +12' : '');
+          document.querySelector('#landing-readout')!.textContent = (missionCompletedNow ? 'SURVEY CONTRACT COMPLETE · +10 RESEARCH · ISOTOPE +2 · ' : 'RESOURCE SECURED: ') + node.userData.resource.toUpperCase() + ' · +2 RESEARCH · ' + rareResource.toUpperCase() + ' +1' + (rareResource === 'isotope' ? ' · FUEL +12' : '');
         }
       }
     } else if (view === 'earth') {
