@@ -738,7 +738,7 @@ function refreshBlueprintCatalog() {
   const locked = SHIP_BLUEPRINTS.length - available.length;
   const note = document.createElement('small');
   note.className = 'blueprint-locked-note';
-  note.textContent = filtered.length === 0 ? 'NO MATCHING BLUEPRINTS.' : locked ? locked + ' of ' + SHIP_BLUEPRINTS.length + ' designs locked. Advance civilization technology to unlock them. · FLEET ' + ownedBlueprintIds.length : 'FLEET ' + ownedBlueprintIds.length + ' · ALL CURRENT DESIGNS UNLOCKED.';
+  note.textContent = filtered.length === 0 ? 'NO MATCHING BLUEPRINTS.' : locked ? locked + ' of ' + SHIP_BLUEPRINTS.length + ' designs locked. Advance civilization technology to unlock them. · FLEET ' + ownedBlueprintIds.length : 'FLEET ' + ownedBlueprintIds.length + ' · TAP AN OWNED DESIGN TO SWITCH YOUR ACTIVE SHIP AT EARTH.';
   blueprintSelector.append(note);
 }
 blueprintSearch.addEventListener('input', refreshBlueprintCatalog);
