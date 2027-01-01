@@ -18,7 +18,6 @@ export async function applyPolyHavenForestGround(
   material: THREE.MeshStandardMaterial,
   anisotropy = 2
 ): Promise<boolean> {
-  const root = 'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/';
   const loader = new THREE.TextureLoader();
   try {
     const [albedo, normal, roughness] = await Promise.all([
@@ -30,7 +29,7 @@ export async function applyPolyHavenForestGround(
     for (const texture of [albedo, normal, roughness]) {
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
-      texture.repeat.set(18, 18);
+      texture.repeat.set(52.5, 52.5);
       texture.anisotropy = Math.max(1, anisotropy);
       texture.generateMipmaps = true;
       texture.minFilter = THREE.LinearMipmapLinearFilter;
