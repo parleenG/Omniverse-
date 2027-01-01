@@ -580,6 +580,8 @@ function animate() {
       desiredTarget.copy(ship.position);
       desiredPosition.set(ship.position.x + Math.sin(controls.yaw) * 12, ship.position.y + 4 + controls.pitch * 5, ship.position.z + Math.cos(controls.yaw) * 12);
       flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S  ·  FUEL ' + Math.round(shipFuel) + '%  ·  ' + (boosting ? 'BOOST' : braking ? 'BRAKING' : 'CRUISE');
+      const liveDestination = atlas.destinations.get(selectedDestination);
+      if (liveDestination) destinationTarget.copy(liveDestination.position);
       const remaining = ship.position.distanceTo(destinationTarget);
       const nonLandable = selectedDestination.startsWith('SYSTEM:') || selectedDestination.startsWith('GALAXY:') || ['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination);
       const canLand = remaining < destinationRadius + 9 && !nonLandable;
