@@ -393,6 +393,7 @@ const civilizationData = [
 const destinationList = document.querySelector<HTMLDivElement>('#destination-list')!;
 const inventoryReadout = document.querySelector<HTMLDivElement>('#inventory-readout')!;
 const shipStatus = document.querySelector<HTMLDivElement>('#ship-status')!;
+const blueprintSearch = document.createElement('input'); blueprintSearch.className = 'blueprint-search'; blueprintSearch.type = 'search'; blueprintSearch.placeholder = 'SEARCH 100 SHIP DESIGNS';
 const blueprintSelector = document.createElement('div'); blueprintSelector.className = 'blueprint-list';
 const configurationPanel = document.createElement('div'); configurationPanel.className = 'blueprint-config';
 const configurationSelects = {} as Record<keyof ShipConfiguration, HTMLSelectElement>;
@@ -453,7 +454,8 @@ for (const kind of ['EXPLORER', 'SCOUT', 'HAULER'] as ShipClass[]) {
   });
   shipClassButtons[kind] = button; shipClassSelector.append(button);
 }
-buildShipButton.parentElement?.insertBefore(blueprintSelector, inventoryReadout.nextSibling);
+buildShipButton.parentElement?.insertBefore(blueprintSearch, inventoryReadout.nextSibling);
+buildShipButton.parentElement?.insertBefore(blueprintSelector, blueprintSearch.nextSibling);
 buildShipButton.parentElement?.insertBefore(configurationPanel, blueprintSelector.nextSibling);
 buildShipButton.parentElement?.insertBefore(blueprintDetails, configurationPanel.nextSibling);
 buildShipButton.parentElement?.insertBefore(submitMaterialsButton, buildShipButton);
@@ -554,7 +556,9 @@ function getSelectedBlueprint() { return getShipBlueprint(selectedBlueprintId); 
 function refreshBlueprintCatalog() {
   blueprintSelector.innerHTML = '';
   const available = SHIP_BLUEPRINTS.filter(blueprint => blueprint.tier <= civilizationTier + 1);
-  for (const blueprint of SHIP_BLUEPRINTS) {
+  const query = blueprintSearch.value.trim().toLowerCase();
+  const filtered = SHIP_BLUEPRINTS.filter(blueprint => (blueprint.name + ' ' + blueprint.family).toLowerCase().includes(query));
+  for (const blueprint of filtered) {
     const unlocked = blueprint.tier <= civilizationTier + 1;
     const button = document.createElement('button');
     button.type = 'button';
@@ -577,9 +581,10 @@ function refreshBlueprintCatalog() {
   const locked = SHIP_BLUEPRINTS.length - available.length;
   const note = document.createElement('small');
   note.className = 'blueprint-locked-note';
-  note.textContent = locked ? locked + ' of ' + SHIP_BLUEPRINTS.length + ' designs locked. Advance civilization technology to unlock them.' : 'All current blueprint variants discovered.';
+  note.textContent = filtered.length === 0 ? 'NO MATCHING BLUEPRINTS.' : locked ? locked + ' of ' + SHIP_BLUEPRINTS.length + ' designs locked. Advance civilization technology to unlock them.' : 'All current blueprint variants discovered.';
   blueprintSelector.append(note);
 }
+blueprintSearch.addEventListener('input', refreshBlueprintCatalog);
 function refreshBlueprintDetails() {
   const blueprint = getSelectedBlueprint();
   const deposited = workshopDeposits[blueprint.id] || {};
