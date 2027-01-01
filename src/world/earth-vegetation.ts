@@ -64,7 +64,7 @@ function setDistanceLod(
   material.needsUpdate = true;
 }
 
-function makeTreePlacements(limit: number): Array<{
+function makeTreePlacements(limit: number, seed = 0, minScale = 0.48, maxScale = 0.76): Array<{
   position: THREE.Vector3;
   rotation: THREE.Quaternion;
   scale: THREE.Vector3;
@@ -72,20 +72,20 @@ function makeTreePlacements(limit: number): Array<{
   const candidates: Array<{x:number;z:number;y:number;priority:number}> = [];
   for (let x = -190; x <= 190; x += 12) {
     for (let z = -190; z <= 190; z += 12) {
-      const px = x + (hash(x, z) - 0.5) * 8;
-      const pz = z + (hash(z, x) - 0.5) * 8;
-      if (Math.abs(px + pz * 0.22) < 42 || hash(px, pz) < 0.34) continue;
+      const px = x + (hash(x + seed * 17, z - seed * 11) - 0.5) * 8;
+      const pz = z + (hash(z + seed * 13, x - seed * 7) - 0.5) * 8;
+      if (Math.abs(px + pz * 0.22) < 42 || hash(px + seed, pz - seed) < 0.34) continue;
       const y = heightAt(px, pz);
       if (y < 1.5) continue;
-      candidates.push({x:px,z:pz,y,priority:hash(px+41,pz-17)});
+      candidates.push({x:px,z:pz,y,priority:hash(px+41+seed*3,pz-17-seed*5)});
     }
   }
   candidates.sort((a,b)=>a.priority-b.priority);
   const result: Array<{position:THREE.Vector3;rotation:THREE.Quaternion;scale:THREE.Vector3}> = [];
   for (const candidate of candidates.slice(0,limit)) {
-    const s = 0.48 + hash(candidate.z, candidate.x) * 0.28;
+    const s = minScale + hash(candidate.z + seed, candidate.x - seed) * (maxScale - minScale);
     const rotation = new THREE.Quaternion().setFromAxisAngle(
-      new THREE.Vector3(0,1,0), hash(candidate.x+3,candidate.z)*Math.PI*2
+      new THREE.Vector3(0,1,0), hash(candidate.x+3+seed,candidate.z)*Math.PI*2
     );
     result.push({
       position:new THREE.Vector3(candidate.x,candidate.y,candidate.z),
@@ -97,67 +97,81 @@ function makeTreePlacements(limit: number): Array<{
 }
 
 /**
- * Loads one authored CC0 tree, converts each source mesh into an InstancedMesh,
- * and adds it as the near LOD. Existing clustered foliage remains the far LOD
- * and is hidden inside the transition distance by a shader discard.
+ * Loads a small family of authored CC0 woodland species. Every species is
+ * instanced independently, retaining the source GLB's embedded PBR materials.
+ * Individual failures are isolated so a missing CDN asset never blocks the
+ * remaining trees or the procedural far LOD.
  */
 export async function addAuthoredEarthTreeLod(
   foliageGroup: THREE.Group,
   quality?: EarthQualityProfile
 ): Promise<number> {
-  try {
-    const gltf = await new GLTFLoader().loadAsync(EARTH_TREE_MODEL_URL);
-    gltf.scene.updateMatrixWorld(true);
-    const limit = Math.min(quality?.foliageInstances ?? 420, 180);
-    const placements = makeTreePlacements(limit);
-    if (placements.length === 0) return 0;
+  const budget = Math.min(quality?.foliageInstances ?? 420, 180);
+  const species = [
+    { name: 'Ash · old', url: EARTH_TREE_MODEL_URL, source: EARTH_TREE_ASSET_SOURCE, count: 58, seed: 1, min: 0.48, max: 0.68 },
+    { name: 'Rowan · old', url: 'https://cdn.3dassets.dev/assets/28328/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-rowan-old-3d2af553', count: 42, seed: 2, min: 0.72, max: 0.98 },
+    { name: 'Norway spruce · mature', url: 'https://cdn.3dassets.dev/assets/28348/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-spruce-mature-7726aba9', count: 42, seed: 3, min: 0.48, max: 0.7 },
+    { name: 'Hazel · mature', url: 'https://cdn.3dassets.dev/assets/28330/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-hazel-mature-5dfa8343', count: 38, seed: 4, min: 0.72, max: 1.02 }
+  ] as const;
+  const totalRequested = species.reduce((sum, item) => sum + item.count, 0);
+  const scale = budget / totalRequested;
+  let totalPlaced = 0;
+  const loader = new GLTFLoader();
 
-    const authored = new THREE.Group();
-    authored.name = 'AUTHORED CC0 EARTH TREES · NEAR LOD';
-    gltf.scene.traverse((object) => {
-      if (!(object instanceof THREE.Mesh) || !object.geometry) return;
-      const geometry = object.geometry.clone();
-      geometry.applyMatrix4(object.matrixWorld);
-      geometry.computeBoundingSphere();
-      const sourceMaterials = Array.isArray(object.material)
-        ? object.material
-        : [object.material];
+  await Promise.all(species.map(async (item) => {
+    try {
+      const gltf = await loader.loadAsync(item.url);
+      gltf.scene.updateMatrixWorld(true);
+      const count = Math.max(1, Math.round(item.count * scale));
+      const placements = makeTreePlacements(count, item.seed, item.min, item.max);
+      if (placements.length === 0) return;
 
-      // Multi-material GLBs are uncommon for this asset; retain their groups
-      // and material array so the source's bark/foliage separation survives.
-      const materials = sourceMaterials.map((source) => {
-        const clone = source.clone();
-        setDistanceLod(clone, 'near', EARTH_TREE_NEAR_LOD_DISTANCE);
-        return clone;
+      const speciesGroup = new THREE.Group();
+      speciesGroup.name = `AUTHORED CC0 TREE · ${item.name.toUpperCase()} · NEAR LOD`;
+      gltf.scene.traverse((object) => {
+        if (!(object instanceof THREE.Mesh) || !object.geometry) return;
+        const geometry = object.geometry.clone();
+        geometry.applyMatrix4(object.matrixWorld);
+        geometry.computeBoundingSphere();
+        const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
+        const materials = sourceMaterials.map((source) => {
+          const clone = source.clone();
+          setDistanceLod(clone, 'near', EARTH_TREE_NEAR_LOD_DISTANCE);
+          return clone;
+        });
+        const instanced = new THREE.InstancedMesh(
+          geometry,
+          Array.isArray(object.material) ? materials : materials[0],
+          placements.length
+        );
+        instanced.name = `${item.name} instances`;
+        instanced.castShadow = true;
+        instanced.receiveShadow = true;
+        const matrix = new THREE.Matrix4();
+        placements.forEach((placement, index) => {
+          matrix.compose(placement.position, placement.rotation, placement.scale);
+          instanced.setMatrixAt(index, matrix);
+        });
+        instanced.instanceMatrix.needsUpdate = true;
+        instanced.computeBoundingSphere();
+        speciesGroup.add(instanced);
       });
-      const instanced = new THREE.InstancedMesh(
-        geometry,
-        Array.isArray(object.material) ? materials : materials[0],
-        placements.length
-      );
-      instanced.name = 'Authored ash tree instances';
-      instanced.castShadow = true;
-      instanced.receiveShadow = true;
-      const matrix = new THREE.Matrix4();
-      placements.forEach((placement, index) => {
-        matrix.compose(placement.position, placement.rotation, placement.scale);
-        instanced.setMatrixAt(index, matrix);
-      });
-      instanced.instanceMatrix.needsUpdate = true;
-      instanced.computeBoundingSphere();
-      authored.add(instanced);
-    });
+      if (speciesGroup.children.length > 0) {
+        foliageGroup.add(speciesGroup);
+        totalPlaced += placements.length;
+      }
+      console.info(`[Earth] Loaded ${item.name} from ${item.source}`);
+    } catch (error) {
+      console.warn(`[Earth] ${item.name} asset unavailable; other vegetation LODs remain active.`, error);
+    }
+  }));
 
-    if (authored.children.length === 0) return 0;
+  if (totalPlaced > 0) {
     foliageGroup.traverse((object) => {
       if (!(object instanceof THREE.InstancedMesh)) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       materials.forEach((material) => setDistanceLod(material, 'far', EARTH_TREE_NEAR_LOD_DISTANCE));
     });
-    foliageGroup.add(authored);
-    return placements.length;
-  } catch (error) {
-    console.warn('[Earth] Authored tree asset unavailable; clustered foliage LOD remains active.', error);
-    return 0;
   }
+  return totalPlaced;
 }
