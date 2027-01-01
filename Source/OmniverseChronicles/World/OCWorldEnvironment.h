@@ -70,6 +70,8 @@ private:
     void UpdateSun();
     void ApplyWeather();
 
+    float WeatherLightMultiplier = 1.0f;
+
     UPROPERTY(VisibleAnywhere, Category="Environment")
     TObjectPtr<USceneComponent> SceneRoot;
 
