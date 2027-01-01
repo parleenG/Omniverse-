@@ -229,7 +229,8 @@ surfaceAction.addEventListener('click', () => {
     activeSurface = null;
     earthWorld.add(player); player.visible = false;
     earthWorld.visible = false; atlas.group.visible = true;
-    ship.visible = true; ship.position.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 9, 0));
+    ship.visible = true; ship.position.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 20, 0));
+    shipVelocity.set(0, 3, 0);
     view = 'flight'; scene.fog = null; surfaceAction.classList.remove('visible'); flightControls.classList.add('visible');
     worldLabel.textContent = 'STARSHIP · ' + selectedDestination + ' ORBIT';
     controlHint.textContent = 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER';
