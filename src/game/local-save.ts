@@ -1,6 +1,17 @@
 export type StorageReader = Pick<Storage, 'getItem'>;
 export type StorageWriter = Pick<Storage, 'setItem'>;
 
+export function readStorageString(
+  key: string,
+  getStorage: () => StorageReader = () => localStorage
+): string | null {
+  try {
+    return getStorage().getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 export function readJsonSave<T extends object>(
   key: string,
   getStorage: () => StorageReader = () => localStorage
