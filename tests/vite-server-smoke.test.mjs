@@ -6,8 +6,8 @@ const port = 4179;
 const baseUrl = `http://127.0.0.1:${port}`;
 
 test('Vite serves the game shell and main gameplay module', { timeout: 20_000 }, async (t) => {
-  const server = spawn('npm', [
-    'run', 'dev', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort',
+  const server = spawn(process.execPath, [
+    'node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(port), '--strictPort',
   ], {
     stdio: 'ignore',
     env: { ...process.env, CI: '1' },
