@@ -5,6 +5,7 @@ import { createMultiverseAtlas } from './multiverse/atlas';
 import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRadius, type PlanetBiome } from './world/planet-surface';
 import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSearchIntel } from './game/ship-blueprints';
 import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
+import { createBlueprintPreview } from './game/ship-preview';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -97,6 +98,7 @@ let shipClass: ShipClass = (localStorage.getItem('omniverse-ship-class') as Ship
 let selectedRefitClass: ShipClass = shipClass;
 if (!['EXPLORER', 'SCOUT', 'HAULER'].includes(shipClass)) shipClass = 'EXPLORER';
 let ship: THREE.Group | null = null;
+let blueprintPreview: THREE.Group | null = null;
 const shipVelocity = new THREE.Vector3();
 let shipFuel = 100;
 let boostHeld = false;
@@ -553,6 +555,18 @@ refuelButton.addEventListener('click', () => {
 document.querySelector('#shipyard')!.append(refuelButton);
 
 function getSelectedBlueprint() { return getShipBlueprint(selectedBlueprintId); }
+function refreshBlueprintPreview() {
+  const panel = document.querySelector('#shipyard');
+  if (shipBuilt) { if (blueprintPreview) blueprintPreview.visible = false; return; }
+  if (!blueprintPreview || blueprintPreview.userData.blueprintId !== selectedBlueprintId) {
+    if (blueprintPreview) earthWorld.remove(blueprintPreview);
+    blueprintPreview = createBlueprintPreview(getSelectedBlueprint());
+    blueprintPreview.userData.blueprintId = selectedBlueprintId;
+    blueprintPreview.position.set(player.position.x - 5.2, player.position.y + 2.1, player.position.z - 2.2);
+    earthWorld.add(blueprintPreview);
+  }
+  blueprintPreview.visible = view === 'earth' && !!panel && !panel.classList.contains('hidden');
+}
 let lastBlueprintCatalogKey = '';
 function refreshBlueprintCatalog() {
   const catalogKey = civilizationTier + ':' + shipBuilt + ':' + blueprintSearch.value.trim().toLowerCase() + ':' + selectedBlueprintId;
@@ -627,6 +641,7 @@ submitMaterialsButton.addEventListener('click', () => {
 function refreshShipyard() {
   refreshBlueprintCatalog();
   refreshBlueprintDetails();
+  refreshBlueprintPreview();
   inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre} · FUEL CANISTERS ${inventory.fuelCanister} · CARGO ${cargoUsed()}/${cargoCapacityForClass()}`;
   const deposited = workshopDeposits[selectedBlueprintId] || {};
   const ready = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= (amount || 0));
@@ -932,9 +947,10 @@ document.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach(button => {
     const panel = document.getElementById(id)!;
     panel.classList.toggle('hidden');
     document.querySelectorAll('.panel').forEach(other => { if (other !== panel) other.classList.add('hidden'); });
+    refreshBlueprintPreview();
   });
 });
-document.querySelectorAll<HTMLButtonElement>('.close-panel').forEach(button => button.addEventListener('click', () => button.closest('.panel')?.classList.add('hidden')));
+document.querySelectorAll<HTMLButtonElement>('.close-panel').forEach(button => button.addEventListener('click', () => { button.closest('.panel')?.classList.add('hidden'); refreshBlueprintPreview(); }));
 document.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(button => {
   button.addEventListener('click', () => {
     temporalEra = button.dataset.era!;
@@ -1309,6 +1325,7 @@ function animate() {
   }
   camera.position.lerp(desiredPosition, 1 - Math.pow(0.001, dt));
   camera.lookAt(desiredTarget);
+  if (blueprintPreview?.visible) blueprintPreview.rotation.y += dt * 0.42;
   renderer.render(scene, camera);
 }
 animate();
