@@ -33,7 +33,8 @@ Related but separately owned:
 - A 420 × 420 world is split into a 4 × 4 grid of terrain cells.
 - Each cell is a 55-segment plane grid, displaced using `heightAt(x, z)`.
 - Height combines broad noise, ridge structure, local detail and a valley term.
-- The shared ground material uses a 512 × 512 generated CanvasTexture albedo, a 256 × 256 generated normal map, vertex colors and high roughness. Vertex tint now blends grass, dry ground, exposed rock and alpine tones from local elevation and sampled slope.
+- The shared ground material retains generated CanvasTexture maps as an immediate/offline fallback, then asynchronously loads the 1K photoscanned Poly Haven **Forest Ground 01** albedo, OpenGL normal and roughness maps (CC0). The PBR maps tile across the terrain and are anisotropy-limited for mobile. Vertex tint still blends grass, dry ground, exposed rock and alpine tones from local elevation and sampled slope.
+- Source manifest: `src/world/photoreal-ground.ts`; focused contract test: `tests/photoreal-ground.test.mjs`.
 - Terrain cells have computed normals/bounds, receive shadows and are frustum-cullable.
 
 **Important:** This is a procedural prototype landscape. It is not a scanned or authored photorealistic terrain dataset. Texture generation uses the browser Canvas API and must be tested in a browser runtime.
@@ -129,9 +130,10 @@ npm run build
 
 ## 8. Known gaps and implementation queue
 
-The Earth environment is not yet photorealistic. The next focused implementation steps for this system are:
+The Earth environment is still not photorealistic end-to-end. One real photoscanned PBR ground set is now wired with an offline fallback; trees, authored terrain detail, HDRI lighting and water reflections still need asset-backed work. The next focused implementation steps for this system are:
 
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
+2. [x] Replace the ground placeholder texture at runtime with Poly Haven Forest Ground 01 1K albedo/normal/roughness maps, retaining procedural fallback.
 2. [x] Add a shallow-to-deep lake color gradient and low-cost animated shoreline foam approximation; reflection capture/refraction remain open.
 3. [x] Add low-amplitude shader wind to instanced foliage without increasing its draw-call count.
 4. [x] Add a procedural animated cloud field, subtle atmospheric grading and a low-cost moving cloud-shadow breakup on terrain; physically projected cloud shadows and a full weather simulation remain open.
