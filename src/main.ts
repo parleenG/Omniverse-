@@ -102,6 +102,9 @@ let suitTier = 0;
 let suitIntegrity = 100;
 let hazardTick = 0;
 const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0, xenocrystal: 0, isotope: 0, biofibre: 0 };
+function cargoCapacityForClass(kind: ShipClass = shipClass) { return kind === 'SCOUT' ? 24 : kind === 'HAULER' ? 72 : 40; }
+function rareCargoUsed() { return inventory.xenocrystal + inventory.isotope + inventory.biofibre; }
+function hasRareCargoSpace(amount = 1) { return rareCargoUsed() + amount <= cargoCapacityForClass(); }
 const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
 let temporalEra = 'PRESENT';
 let timelineBranch = 'PRIME';
@@ -408,7 +411,7 @@ repairSuitButton.addEventListener('click', () => {
 document.querySelector('#shipyard')!.append(repairSuitButton);
 
 function refreshShipyard() {
-  inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre}`;
+  inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre} · CARGO ${rareCargoUsed()}/${cargoCapacityForClass()}`;
   const ready = (Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key]);
   for (const kind of Object.keys(shipClassButtons) as ShipClass[]) {
     shipClassButtons[kind].classList.toggle('selected', (shipBuilt ? selectedRefitClass : shipClass) === kind);
@@ -417,7 +420,7 @@ function refreshShipyard() {
   buildShipButton.disabled = !ready || shipBuilt;
   buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'CONSTRUCT STARSHIP' : 'GATHER REQUIRED MATERIALS';
   launchShipButton.disabled = !shipBuilt;
-  shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+  shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + rareCargoUsed() + '/' + cargoCapacityForClass() : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refitButton.hidden = !shipBuilt;
   refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || selectedRefitClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[selectedRefitClass]);
   refitButton.textContent = shipBuilt ? 'REFIT TO ' + selectedRefitClass + ' · ' + formatCost(refitCosts[selectedRefitClass]) : 'REFIT UNAVAILABLE';
@@ -745,18 +748,20 @@ function animate() {
       desiredPosition.add(new THREE.Vector3(-Math.sin(surfaceLongitude + controls.yaw), 0, Math.cos(surfaceLongitude + controls.yaw)).multiplyScalar(5 + controls.pitch * 3));
       for (const node of activeSurface.group.children) {
         if (node.userData.resource && !node.userData.collected && node.position.distanceTo(player.position) < 2.1 + scannerTier * 0.9) {
+          if (!hasRareCargoSpace()) { document.querySelector('#landing-readout')!.textContent = 'CARGO HOLD FULL · RETURN TO EARTH OR REFIT TO HAULER'; continue; }
           node.userData.collected = true;
           node.visible = false;
           researchPoints += 2;
           const rareResource = node.userData.resource as 'xenocrystal' | 'isotope' | 'biofibre';
           inventory[rareResource]++;
           let missionCompletedNow = false;
+          let surveyBonusIsotope = false;
           if (!completedExpeditions.includes(selectedDestination)) {
             expeditionSamples[selectedDestination] = (expeditionSamples[selectedDestination] || 0) + 1;
             if (expeditionSamples[selectedDestination] >= 3) {
               completedExpeditions.push(selectedDestination);
               researchPoints += 10;
-              inventory.isotope += 2;
+              if (hasRareCargoSpace(2)) { inventory.isotope += 2; surveyBonusIsotope = true; }
               missionCompletedNow = true;
             }
           }
@@ -767,7 +772,7 @@ function animate() {
           const nodeIndex = resourceNodes.indexOf(node);
           if (nodeIndex >= 0) { collectedSurface[selectedDestination] ||= []; collectedSurface[selectedDestination].push(nodeIndex); }
           saveGame();
-          document.querySelector('#landing-readout')!.textContent = (missionCompletedNow ? 'SURVEY CONTRACT COMPLETE · +10 RESEARCH · ISOTOPE +2 · ' : 'RESOURCE SECURED: ') + node.userData.resource.toUpperCase() + ' · +2 RESEARCH · ' + rareResource.toUpperCase() + ' +1' + (rareResource === 'isotope' ? ' · FUEL +12' : '') + ' · SURVEY ' + (completedExpeditions.includes(selectedDestination) ? 'COMPLETE' : (expeditionSamples[selectedDestination] || 0) + '/3');
+          document.querySelector('#landing-readout')!.textContent = (missionCompletedNow ? 'SURVEY CONTRACT COMPLETE · +10 RESEARCH · ISOTOPE +2 · ' : 'RESOURCE SECURED: ') + node.userData.resource.toUpperCase() + ' · +2 RESEARCH · ' + rareResource.toUpperCase() + ' +1' + (rareResource === 'isotope' ? ' · FUEL +12' : '') + (missionCompletedNow ? (surveyBonusIsotope ? ' · ISOTOPE +2 BONUS' : ' · CARGO FULL: BONUS ISOTOPE NOT STORED') : '') + ' · SURVEY ' + (completedExpeditions.includes(selectedDestination) ? 'COMPLETE' : (expeditionSamples[selectedDestination] || 0) + '/3');
         }
       }
     } else if (view === 'earth') {
@@ -827,7 +832,7 @@ function animate() {
       ship.rotation.z = controls.pitch * 0.55;
       desiredTarget.copy(ship.position);
       desiredPosition.set(ship.position.x + Math.sin(controls.yaw) * 12, ship.position.y + 4 + controls.pitch * 5, ship.position.z + Math.cos(controls.yaw) * 12);
-      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S  ·  FUEL ' + Math.round(shipFuel) + '%  ·  ' + (boosting ? 'BOOST' : braking ? 'BRAKING' : 'CRUISE');
+      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S  ·  FUEL ' + Math.round(shipFuel) + '%  ·  CARGO ' + rareCargoUsed() + '/' + cargoCapacityForClass() + '  ·  ' + (boosting ? 'BOOST' : braking ? 'BRAKING' : 'CRUISE');
       const liveDestination = atlas.destinations.get(selectedDestination);
       if (liveDestination) destinationTarget.copy(liveDestination.position);
       const remaining = ship.position.distanceTo(destinationTarget);
