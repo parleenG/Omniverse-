@@ -107,6 +107,7 @@ function showPlanetSurface() {
   activeSurface = createPlanetSurface(selectedDestination, surfaceBiome, 14);
   scene.add(activeSurface.group);
   activeSurface.group.visible = true;
+  scene.add(player);
   atlas.group.visible = false; earthWorld.visible = false;
   if (ship) ship.visible = false;
   player.visible = true;
@@ -126,6 +127,7 @@ surfaceAction.addEventListener('click', () => {
   if (view === 'surface' && ship) {
     scene.remove(activeSurface?.group as THREE.Object3D);
     activeSurface = null;
+    earthWorld.add(player); player.visible = false;
     earthWorld.visible = false; atlas.group.visible = true;
     ship.visible = true; ship.position.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 9, 0));
     view = 'flight'; scene.fog = null; surfaceAction.classList.remove('visible');
@@ -211,6 +213,26 @@ atlas.destinations.forEach((planet, name) => {
   destinationList.append(button);
 });
 const civList = document.querySelector('#civilization-list')!;
+const civProgress = document.createElement('div');
+civProgress.id = 'civ-progress'; civProgress.className = 'ship-readout';
+const advanceCiv = document.createElement('button');
+advanceCiv.className = 'ship-action';
+function refreshCivilization() {
+  const nextCost = civilizationCosts[civilizationTier + 1];
+  civProgress.textContent = 'CURRENT: TYPE ' + civilizationTier + ' · RESEARCH ' + researchPoints + '/' + (nextCost ?? 'MAX');
+  advanceCiv.disabled = civilizationTier >= 10 || researchPoints < nextCost;
+  advanceCiv.textContent = civilizationTier >= 10 ? 'TYPE X ACHIEVED' : 'UNLOCK TYPE ' + (civilizationTier + 1) + ' · ' + nextCost + ' RESEARCH';
+}
+advanceCiv.addEventListener('click', () => {
+  if (civilizationTier < 10 && researchPoints >= civilizationCosts[civilizationTier + 1]) {
+    civilizationTier++;
+    refreshCivilization();
+    document.querySelector('#timeline-readout')!.textContent = 'CIVILIZATION ADVANCED TO TYPE ' + civilizationTier + ' · NEW FRONTIERS UNLOCKED';
+  }
+});
+civList.append(civProgress);
+civList.append(advanceCiv);
+refreshCivilization();
 civilizationData.forEach(([level, name, description]) => {
   const row = document.createElement('div');
   row.className = 'civ-row';
@@ -262,7 +284,14 @@ document.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(button => {
     }
   });
 });
-document.querySelector('[data-era="PRESENT"]')?.classList.add('selected');\nconst paradoxEvents = document.querySelector('#paradox-events')!;\nfunction triggerParadoxEvent() {\n  paradoxEvents.innerHTML = '';\n  const title = document.createElement('strong'); title.textContent = 'CHRONO-STORM: THE ECHO OF TOMORROW'; paradoxEvents.append(title);\n  const copy = document.createElement('p'); copy.textContent = 'A future signal has appeared in the present. Choose whether to preserve the known timeline or follow the anomaly.'; paradoxEvents.append(copy);\n  for (const [label, outcome] of [['ANCHOR THE TIMELINE','ANCHOR'],['FOLLOW THE ECHO','ECHO']]) { const choice = document.createElement('button'); choice.className = 'ship-action'; choice.textContent = label; choice.addEventListener('click', () => { temporalEra = outcome === 'ANCHOR' ? 'PRESENT' : 'PARADOX'; researchPoints += outcome === 'ECHO' ? 8 : 3; refreshCivilization(); scene.background = new THREE.Color(outcome === 'ECHO' ? 0x281746 : 0x142b39); fog.color.set(outcome === 'ECHO' ? 0x40336f : 0x9ab9c3); document.querySelector('#timeline-readout')!.textContent = outcome === 'ECHO' ? 'BRANCH CREATED: ECHO FUTURE · +8 RESEARCH · CONSEQUENCES RECORDED' : 'TIMELINE ANCHORED · +3 RESEARCH · PARADOX CONTAINED'; paradoxEvents.innerHTML = ''; }); paradoxEvents.append(choice); }\n}
+document.querySelector('[data-era="PRESENT"]')?.classList.add('selected');
+const paradoxEvents = document.querySelector('#paradox-events')!;
+function triggerParadoxEvent() {
+  paradoxEvents.innerHTML = '';
+  const title = document.createElement('strong'); title.textContent = 'CHRONO-STORM: THE ECHO OF TOMORROW'; paradoxEvents.append(title);
+  const copy = document.createElement('p'); copy.textContent = 'A future signal has appeared in the present. Choose whether to preserve the known timeline or follow the anomaly.'; paradoxEvents.append(copy);
+  for (const [label, outcome] of [['ANCHOR THE TIMELINE','ANCHOR'],['FOLLOW THE ECHO','ECHO']]) { const choice = document.createElement('button'); choice.className = 'ship-action'; choice.textContent = label; choice.addEventListener('click', () => { temporalEra = outcome === 'ANCHOR' ? 'PRESENT' : 'PARADOX'; researchPoints += outcome === 'ECHO' ? 8 : 3; refreshCivilization(); scene.background = new THREE.Color(outcome === 'ECHO' ? 0x281746 : 0x142b39); fog.color.set(outcome === 'ECHO' ? 0x40336f : 0x9ab9c3); document.querySelector('#timeline-readout')!.textContent = outcome === 'ECHO' ? 'BRANCH CREATED: ECHO FUTURE · +8 RESEARCH · CONSEQUENCES RECORDED' : 'TIMELINE ANCHORED · +3 RESEARCH · PARADOX CONTAINED'; paradoxEvents.innerHTML = ''; }); paradoxEvents.append(choice); }
+}
 
 function resize() {
   camera.aspect = innerWidth / innerHeight;
@@ -301,6 +330,7 @@ function animate() {
         if (pickup.visible && pickup.position.distanceTo(player.position) < 2.1) {
           const key = pickup.userData.resource as keyof typeof inventory;
           inventory[key]++;
+          researchPoints += 1; refreshCivilization();
           pickup.visible = false;
           refreshShipyard();
         }
