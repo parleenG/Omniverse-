@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createTerrain, createWater, createFoliage, heightAt } from './world/terrain';
 import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
-import { createPlanetSurface, createCivilizationStructure, type PlanetBiome } from './world/planet-surface';
+import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRadius, type PlanetBiome } from './world/planet-surface';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -187,7 +187,7 @@ function showPlanetSurface() {
     const angle = tier * 2.399;
     const latitude = Math.sin(tier * 1.7) * 0.55;
     const normal = new THREE.Vector3(Math.cos(latitude) * Math.cos(angle), Math.sin(latitude), Math.cos(latitude) * Math.sin(angle));
-    structure.position.copy(normal).multiplyScalar(activeSurface.radius + 0.45);
+    structure.position.copy(normal).multiplyScalar(samplePlanetSurfaceRadius(selectedDestination, surfaceBiome, normal, activeSurface.radius) + 0.45);
     structure.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
     activeSurface.group.add(structure);
   }
@@ -198,7 +198,7 @@ function showPlanetSurface() {
   if (ship) ship.visible = false;
   player.visible = true;
   surfaceLongitude = 0; surfaceLatitude = 0;
-  player.position.set(0, 15.1, 0);
+  player.position.set(samplePlanetSurfaceRadius(selectedDestination, surfaceBiome, new THREE.Vector3(1, 0, 0), activeSurface.radius) + 1.05, 0, 0);
   player.rotation.set(0, 0, 0);
   view = 'surface';
   flightControls.classList.remove('visible');
@@ -450,7 +450,7 @@ function animate() {
       surfaceLongitude += input.x * dt * 0.75;
       surfaceLatitude = THREE.MathUtils.clamp(surfaceLatitude + input.y * dt * 0.55, -1.35, 1.35);
       const normal = new THREE.Vector3(Math.cos(surfaceLatitude) * Math.cos(surfaceLongitude), Math.sin(surfaceLatitude), Math.cos(surfaceLatitude) * Math.sin(surfaceLongitude));
-      player.position.copy(normal).multiplyScalar(activeSurface.radius + 1.05);
+      player.position.copy(normal).multiplyScalar(samplePlanetSurfaceRadius(selectedDestination, surfaceBiome, normal, activeSurface.radius) + 1.05);
       player.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
       desiredTarget.copy(player.position);
       desiredPosition.copy(player.position).add(normal.clone().multiplyScalar(8));
