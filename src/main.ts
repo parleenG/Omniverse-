@@ -1549,7 +1549,7 @@ function animate() {
   if (blueprintPreview?.visible) blueprintPreview.rotation.y += dt * 0.42;
   if (orbitalStation && stationBuilt) {
     const earth = atlas.destinations.get('EARTH');
-    if (earth) orbitalStation.position.copy(earth.position).add(new THREE.Vector3(0, 12, 0));
+    if (earth) orbitalStation.position.copy(earth.position).add(new THREE.Vector3(0, 38, 0));
     orbitalStation.rotation.y += dt * 0.012;
     if (view === 'flight' && ship) {
       const stationOffset = orbitalStation.position.clone().sub(ship.position);
