@@ -157,7 +157,7 @@ export function createMultiverseAtlas(): MultiverseAtlas {
     { name: 'KEPLER FRONTIER B', system: 545, orbit: 27, angle: 2.9, radius: 1.28, color: 0x638e77 },
     { name: 'KEPLER FRONTIER C', system: 545, orbit: 39, angle: 4.8, radius: 0.9, color: 0x879bc4 }
   ];
-  const systemOrbiters: THREE.Group[] = [];
+  const systemOrbiters: { planet: THREE.Group; system: number; orbit: number; angle: number; speed: number }[] = [];
   for (const world of systemWorlds) {
     const orbit = new THREE.Mesh(new THREE.RingGeometry(world.orbit - 0.035, world.orbit + 0.035, 72), new THREE.MeshBasicMaterial({ color: 0x91b4c4, transparent: true, opacity: 0.18, side: THREE.DoubleSide }));
     orbit.rotation.x = -Math.PI / 2;
@@ -169,7 +169,7 @@ export function createMultiverseAtlas(): MultiverseAtlas {
     planet.position.set(world.system + Math.cos(world.angle) * world.orbit, 0, Math.sin(world.angle) * world.orbit);
     group.add(planet);
     destinations.set(world.name, planet);
-    systemOrbiters.push(planet);
+    systemOrbiters.push({ planet, system: world.system, orbit: world.orbit, angle: world.angle, speed: 0.018 + (world.orbit % 7) * 0.001 });
   }
 
   const blackHole = new THREE.Group();
@@ -222,7 +222,11 @@ export function createMultiverseAtlas(): MultiverseAtlas {
         planet.position.z = Math.sin(time * (0.08 / (index + 1)) + index) * (planetSpecs[index].distance * 0.025);
       });
       deepSpaceObjects.forEach((object, index) => { object.rotation.y = time * (0.006 + index * 0.001); });
-      systemOrbiters.forEach((planet, index) => { planet.rotation.y = time * (0.12 + index * 0.006); });
+      systemOrbiters.forEach((orbiter, index) => {
+        const angle = orbiter.angle + time * orbiter.speed;
+        orbiter.planet.position.set(orbiter.system + Math.cos(angle) * orbiter.orbit, Math.sin(time * 0.22 + index) * 0.35, Math.sin(angle) * orbiter.orbit);
+        orbiter.planet.rotation.y = time * (0.12 + index * 0.006);
+      });
       blackHole.rotation.y = time * 0.045;
       disk.rotation.z = time * 0.12;
       portal.rotation.z = Math.sin(time * 0.7) * 0.08;
