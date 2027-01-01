@@ -513,7 +513,7 @@ const civilizationData = [
 const destinationList = document.querySelector<HTMLDivElement>('#destination-list')!;
 const inventoryReadout = document.querySelector<HTMLDivElement>('#inventory-readout')!;
 const shipStatus = document.querySelector<HTMLDivElement>('#ship-status')!;
-const blueprintSearch = document.createElement('input'); blueprintSearch.className = 'blueprint-search'; blueprintSearch.type = 'search'; blueprintSearch.placeholder = 'SEARCH 100 SHIP DESIGNS';
+const blueprintSearch = document.createElement('input'); blueprintSearch.className = 'blueprint-search'; blueprintSearch.type = 'search'; blueprintSearch.placeholder = 'SEARCH 120 SHIP DESIGNS';
 const blueprintSelector = document.createElement('div'); blueprintSelector.className = 'blueprint-list';
 const configurationPanel = document.createElement('div'); configurationPanel.className = 'blueprint-config';
 const configurationSelects = {} as Record<keyof ShipConfiguration, HTMLSelectElement>;
@@ -890,6 +890,26 @@ function createStarship() {
       const shield = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 8), blueprintTrim);
       shield.position.set(0.8, 0.65, side * 2.0); ship.add(shield);
     }
+  } else if (blueprintFamily === 'COLONY') {
+    const habitatRing = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.28, 10, 48), blueprintTrim);
+    habitatRing.rotation.y = Math.PI / 2; habitatRing.position.x = -0.25; ship.add(habitatRing);
+    for (const side of [-1, 1]) {
+      const habitat = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 3.4, 14), blueprintDark);
+      habitat.rotation.z = Math.PI / 2; habitat.position.set(-0.3, 0.65, side * 2.35); ship.add(habitat);
+      const greenhouse = new THREE.Mesh(new THREE.SphereGeometry(0.72, 12, 8), blueprintTrim);
+      greenhouse.position.set(0.5, 1.15, side * 3.25); ship.add(greenhouse);
+    }
+  } else if (blueprintFamily === 'CONSTRUCTION') {
+    for (const side of [-1, 1]) {
+      const cargoPod = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.7, 1.5), blueprintDark);
+      cargoPod.position.set(-0.4, -0.45, side * 2.35); ship.add(cargoPod);
+      const crane = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.2, 0.22), blueprintTrim);
+      crane.position.set(-1.25, 1.55, side * 2.5); ship.add(crane);
+      const boom = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.18), blueprintTrim);
+      boom.position.set(-0.25, 2.95, side * 2.5); ship.add(boom);
+    }
+    const solarBridge = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 7.2), blueprintTrim);
+    solarBridge.position.y = 1.25; ship.add(solarBridge);
   } else if (blueprintFamily === 'ADVANCED EXPLORATION' || blueprintFamily === 'INTERSTELLAR') {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(2.8 + blueprintVariant * 0.12, blueprintFamily === 'INTERSTELLAR' ? 0.16 : 0.1, 10, 64), blueprintTrim);
     ring.rotation.y = Math.PI / 2; ring.position.x = -0.2; ship.add(ring);
