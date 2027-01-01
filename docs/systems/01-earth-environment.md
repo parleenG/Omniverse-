@@ -17,7 +17,8 @@ This document covers the **Earth surface environment**. It does not own the sepa
 |---|---|
 | `src/main.ts` | Creates `EARTH FRONTIER`, attaches terrain/water/foliage/sky, configures scene renderer and lighting, and owns the main render loop. |
 | `src/world/earth-quality.ts` | Low/medium/high budgets for terrain segments, shadow maps, anisotropy, foliage instances and pixel ratio. |
-| `src/world/terrain.ts` | Deterministic height field, generated ground albedo/normal maps, tiled biome terrain, animated cloud-shadow cue, depth-tinted lake/shader shoreline and instanced foliage. |
+| `src/world/terrain.ts` | Deterministic height field, generated ground albedo/normal maps, tiled biome terrain, animated cloud-shadow cue, depth-tinted lake/shader shoreline and instanced far-LOD foliage. |
+| `src/world/earth-vegetation.ts` | Loads the authored CC0 tree GLB, creates near-range InstancedMesh batches, and applies camera-distance LOD shader gates. |
 | `src/world/earth-sky.ts` | Atmospheric sky dome, sun/horizon/zenith colors and animated procedural cloud uniforms. |
 | `src/style.css` | Full-screen canvas layout and responsive HUD overlays; not responsible for 3D environment geometry. |
 | `tests/earth-sky.test.mjs` | Node test for the sky dome mesh, shader material and render-state configuration. |
@@ -56,13 +57,15 @@ Related but separately owned:
 
 ### 3.3 Foliage
 
-- Trees are rendered as two InstancedMesh batches: trunks and conical foliage.
-- Placement is deterministic from the local hash/noise functions and terrain height.
-- Per-instance color variation is applied to trunk and leaf instances.
-- Leaf instances use a low-amplitude vertex-shader wind sway, driven by one elapsed-time uniform. The trunk batch remains stationary.
-- Current capacity is bounded at 420 trees; foliage remains two instanced batches rather than hundreds of individual meshes.
+- The far range uses two InstancedMesh batches: branching trunks and a merged, multi-cluster broadleaf canopy. This replaces the previous single-cone tree silhouette.
+- The near range asynchronously loads an authored ash-tree GLB from 3DAssets.dev and converts its source meshes into InstancedMesh batches. Source model: approximately 1.4K triangles; license: CC0 1.0 Universal.
+- Near and far ranges use a camera-distance shader gate at 72 world units, so only one vegetation representation is shaded for a given tree distance. The authored near range is capped at 180 instances on the current mobile profile; the far range retains the existing quality-profile cap.
+- Placement is deterministic from the local hash/noise functions and terrain height. The lake/central valley exclusion remains in place.
+- Per-instance color variation is applied to the far-range trunk and canopy instances.
+- Both LOD ranges use low-amplitude shader wind, driven by a small number of elapsed-time uniforms rather than per-tree CPU updates.
+- If the authored asset fails to load or the device is offline, the clustered far-range vegetation remains visible.
 
-**Known gap:** Foliage is stylized low-poly geometry. Wind is a subtle vertex displacement, not a full branch/leaf rig or physically simulated wind field. There is no species/biome distribution, ground scatter system or distance-based impostor pipeline yet.
+**Known gap:** The authored tree is a lightweight game asset, not a photoreal scanned hero tree. The current system has one authored species, no biome-specific tree palette, no grass/fern ground scatter and no billboard impostor beyond the far clustered mesh. Android visual quality and frame-time still require device inspection.
 
 ### 3.4 Sky and lighting
 
@@ -80,7 +83,7 @@ Related but separately owned:
 The active Earth group is created in `src/main.ts` as `EARTH FRONTIER`. The main scene selects an `EarthQualityProfile` and attaches:
 1. `createTerrain(earthWorld)`
 2. `createWater(earthWorld)`
-3. `createFoliage(earthWorld)` — returns the instanced leaf mesh for the wind update.
+3. `createFoliage(earthWorld)` — returns a foliage group containing instanced far-range trunks and clustered canopies. `addAuthoredEarthTreeLod(group, earthQuality)` asynchronously adds the authored near-range tree instances.
 4. `createEarthSkyDome()` — updated through `updateEarthWeather` in the same animation loop.
 
 The player and local resource pickups are also attached to this group, but they are not owned by the environment renderer. Keep world rendering and gameplay state separate when changing this system.
@@ -92,7 +95,7 @@ The active render loop is in `src/main.ts`. Any new animated Earth visual must b
 - Three.js is the only 3D runtime dependency.
 - The scene uses world-space X/Z for the frontier terrain and Y for elevation.
 - `heightAt(x, z)` is shared with player placement and other Earth gameplay placement. Do not change its scale, sign or coordinate convention without checking all callers.
-- `createTerrain`, `createWater` and `createFoliage` mutate the supplied scene group and return the terrain group, water mesh and instanced leaf mesh respectively. Preserve existing call contracts unless all callers are updated.
+- `createTerrain`, `createWater` and `createFoliage` mutate the supplied scene group and return the terrain group, water mesh and foliage group respectively. `addAuthoredEarthTreeLod` mutates that foliage group asynchronously; preserve this contract when changing the environment.
 - Textures are generated locally; no network, account or remote asset request is required.
 
 ## 6. Tests and validation
@@ -103,7 +106,7 @@ Current focused automated tests:
 - `tests/earth-terrain.test.mjs` verifies deterministic terrain color blending across grass, rock and alpine conditions, plus the cloud-shadow shader injection and update.
 - `tests/earth-quality.test.mjs` verifies low/medium/high budgets and immutable profiles.
 - CI run `53128051202` completed successfully for the Earth water shader test fix: dependency install, TypeScript typecheck, all Node tests and production build passed.
-- `tests/earth-foliage.test.mjs` verifies bounded instancing, shader wind injection, uniform updates and invalid-time handling.
+- `tests/earth-foliage.test.mjs` verifies clustered canopy/trunk instancing, wind uniform updates, invalid-time handling, CC0 asset source and the bounded LOD transition.
 - CI run `53126627011` completed successfully for the foliage-wind test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
 Current validation limitations:
@@ -131,7 +134,7 @@ npm run build
 
 ## 8. Known gaps and implementation queue
 
-The Earth environment is still not photorealistic end-to-end. Photoscanned PBR ground maps and a 1K HDRI lighting capture are now wired; trees, authored terrain detail and water reflections still need asset-backed work. The next focused implementation steps for this system are:
+The Earth environment is still not photorealistic end-to-end. Photoscanned PBR ground maps, a 1K HDRI lighting capture and a first authored vegetation LOD are now wired; terrain detail, additional tree species and water reflections still need asset-backed work. The next focused implementation steps for this system are:
 
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
 2. [x] Replace the ground placeholder texture at runtime with Poly Haven Forest Ground 01 1K albedo/normal/roughness maps, retaining procedural fallback.
@@ -140,7 +143,8 @@ The Earth environment is still not photorealistic end-to-end. Photoscanned PBR g
 4. [x] Add a procedural animated cloud field, subtle atmospheric grading and a low-cost moving cloud-shadow breakup on terrain; physically projected cloud shadows and a full weather simulation remain open.
 5. [x] Add elevation- and slope-driven grass/dryland/rock/alpine vertex transitions while retaining the existing bounded texture sizes.
 6. [x] Establish low/medium/high quality profiles for terrain density, shadow maps, anisotropy, foliage instance count and pixel-ratio caps.
-7. Capture and inspect the actual Earth scene on Android at the target landscape viewport.
+7. [x] Replace conical placeholder foliage with an authored CC0 near-range tree GLB, instanced rendering and a clustered far-range LOD fallback.
+8. Capture and inspect the actual Earth scene on Android at the target landscape viewport.
 
 Do not mark any of these complete solely because the code compiles. Record test evidence and device evidence separately.
 
