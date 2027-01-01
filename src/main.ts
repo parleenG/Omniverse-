@@ -6,7 +6,7 @@ import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRa
 import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSearchIntel } from './game/ship-blueprints';
 import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
 import { createBlueprintPreview } from './game/ship-preview';
-import { createOrbitalStation, STATION_MODULES, canDockAtStation, canRepairAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
+import { createOrbitalStation, STATION_MODULES, canDockAtStation, canRepairAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, canBuildStationModule, purchaseStationModule, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
 import { readJsonSave, readStorageString, writeJsonSave, sanitizeNumericRecord, sanitizeNumberMap, sanitizeNestedNumberMap, sanitizeIndexArray, sanitizeIndexMap, sanitizeStringArray, sanitizeConfiguration, sanitizeFleetShipStates } from './game/local-save';
 import { advanceFirstExpedition, getFirstExpeditionObjective, getFirstExpeditionEngineerDialogue, normalizeFirstExpeditionState, type FirstExpeditionEvent, type FirstExpeditionState } from './game/first-expedition';
 import { advanceWorkshopConstruction, canDepositWorkshopMaterials, depositWorkshopMaterials, workshopMaterialsReady } from './game/workshop';
@@ -561,8 +561,9 @@ stationWorkshopPanel.append(stationWorkshopTitle, stationWorkshopStatus);
 for (const module of STATION_MODULES) {
   const button = document.createElement('button'); button.type = 'button'; button.className = 'ship-action secondary';
   button.addEventListener('click', () => {
-    if (!shipBuilt || view !== 'earth' || (module.id !== 'CORE' && !stationBuilt) || stationModules[module.id] >= 1 || !canAfford(module.cost)) return;
-    payCost(module.cost); stationModules[module.id] = 1; stationBuilt = stationModules.CORE > 0;
+    const purchase = purchaseStationModule(module.id, stationModules, inventory, shipBuilt, view === 'earth');
+    if (!purchase) return;
+    Object.assign(stationModules, purchase.modules); Object.assign(inventory, purchase.inventory); stationBuilt = stationModules.CORE > 0;
     refreshOrbitalStation(); refreshStationWorkshop(); refreshShipyard(); saveGame();
   });
   stationModuleButtons.set(module.id, button); stationWorkshopPanel.append(button);
@@ -828,7 +829,7 @@ function refreshStationWorkshop() {
     const button = stationModuleButtons.get(module.id)!;
     const installed = stationModules[module.id] > 0;
     const locked = module.id !== 'CORE' && !stationBuilt;
-    button.disabled = !shipBuilt || view !== 'earth' || installed || locked || !canAfford(module.cost);
+    button.disabled = !canBuildStationModule(module.id, stationModules, inventory, shipBuilt, view === 'earth');
     button.textContent = installed ? module.name + ' · INSTALLED' : locked ? module.name + ' · BUILD COMMAND CORE FIRST' : module.name + ' · ' + formatCost(module.cost);
   }
 }
