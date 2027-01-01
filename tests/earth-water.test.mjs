@@ -35,6 +35,8 @@ test('Earth lake has a shallow-to-deep vertex tint and animated shoreline foam s
   water.material.onBeforeCompile(shader);
   assert.ok(shader.fragmentShader.includes('uWaterTime'));
   assert.ok(shader.fragmentShader.includes('shoreFoam'));
+  assert.ok(shader.fragmentShader.includes('waterFresnel'));
+  assert.ok(shader.fragmentShader.includes('outgoingLight=mix'));
   updateWater(water, 12);
   assert.equal(shader.uniforms.uWaterTime.value, 12);
 });
