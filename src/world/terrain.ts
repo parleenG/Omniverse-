@@ -1,3 +1,4 @@
+import type { EarthQualityProfile } from './earth-quality';
 import * as THREE from 'three';
 const fract=(n:number)=>n-Math.floor(n);function hash(x:number,z:number){return fract(Math.sin(x*127.1+z*311.7)*43758.5453)}function noise(x:number,z:number){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),u),THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),u),v)*2-1}
 export function heightAt(x:number,z:number){const broad=noise(x*.012,z*.012)*13,ridge=Math.pow(1-Math.abs(noise(x*.035+20,z*.035-8)),2)*10,detail=noise(x*.11,z*.11)*1.8,valley=Math.max(0,1-Math.abs(x+z*.22)/34);return broad+ridge+detail-valley*5}
@@ -9,7 +10,7 @@ export function earthTerrainColorAt(height:number,slope:number):THREE.Color{
   const high=THREE.MathUtils.smoothstep(height,20,34);
   return grass.lerp(dryGrass,dry).lerp(rock,THREE.MathUtils.clamp(slope*.9,0,.88)).lerp(alpine,high*.82);
 }
-function groundTexture(){
+function groundTexture(anisotropy=4){
   const size=512,c=document.createElement('canvas');c.width=c.height=size;
   const ctx=c.getContext('2d')!,img=ctx.createImageData(size,size);
   const grass=new THREE.Color(0x456b42),dryGrass=new THREE.Color(0x8a8056),soil=new THREE.Color(0x62513b),stone=new THREE.Color(0x77776c),color=new THREE.Color();
@@ -24,9 +25,9 @@ function groundTexture(){
     img.data[i]=Math.round(color.r*255);img.data[i+1]=Math.round(color.g*255);img.data[i+2]=Math.round(color.b*255);img.data[i+3]=255;
   }
   ctx.putImageData(img,0,0);
-  const texture=new THREE.CanvasTexture(c);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(1.25,1.25);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.anisotropy=4;return texture;
+  const texture=new THREE.CanvasTexture(c);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(1.25,1.25);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.anisotropy=anisotropy;return texture;
 }
-function groundNormalTexture(){
+function groundNormalTexture(anisotropy=4){
   const size=256,c=document.createElement('canvas');c.width=c.height=size;
   const ctx=c.getContext('2d')!,img=ctx.createImageData(size,size);
   const height=(x:number,y:number)=>noise(x*.035,y*.035)*.52+noise(x*.11,y*.11)*.3+noise(x*.31,y*.31)*.18;
@@ -35,12 +36,12 @@ function groundNormalTexture(){
     img.data[i]=Math.round((nx/len*.5+.5)*255);img.data[i+1]=Math.round((ny/len*.5+.5)*255);img.data[i+2]=Math.round((1/len*.5+.5)*255);img.data[i+3]=255;
   }
   ctx.putImageData(img,0,0);
-  const texture=new THREE.CanvasTexture(c);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(5,5);texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;return texture;
+  const texture=new THREE.CanvasTexture(c);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(5,5);texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.anisotropy=anisotropy;return texture;
 }
-export function createTerrain(scene:THREE.Group){
-  const worldSize=420,tilesPerAxis=4,tileSize=worldSize/tilesPerAxis,segments=55;
-  const texture=groundTexture();
-  const normalMap=groundNormalTexture();
+export function createTerrain(scene:THREE.Group,quality?:EarthQualityProfile){
+  const worldSize=420,tilesPerAxis=4,tileSize=worldSize/tilesPerAxis,segments=quality?.terrainSegments??55;
+  const texture=groundTexture(quality?.anisotropy??4);
+  const normalMap=groundNormalTexture(quality?.anisotropy??4);
   const material=new THREE.MeshStandardMaterial({map:texture,normalMap,normalScale:new THREE.Vector2(.42,.42),vertexColors:true,roughness:.88});
   const terrain=new THREE.Group();terrain.name='EARTH TERRAIN CULLING CELLS';
   // Split the frontier into bounded cells so the renderer can frustum-cull terrain
@@ -112,8 +113,9 @@ export function updateWater(water: THREE.Mesh, elapsedSeconds: number): void {
   const uniform=water.material.userData.waterTimeUniform as {value:number}|undefined;
   if(uniform)uniform.value=time;
 }
-export function createFoliage(scene:THREE.Group):THREE.InstancedMesh{
-  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.25,3.2,6),new THREE.MeshStandardMaterial({color:0x594332,roughness:1}),420);
+export function createFoliage(scene:THREE.Group,quality?:EarthQualityProfile):THREE.InstancedMesh{
+  const instanceLimit=quality?.foliageInstances??420;
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.25,3.2,6),new THREE.MeshStandardMaterial({color:0x594332,roughness:1}),instanceLimit);
   const foliageMaterial=new THREE.MeshStandardMaterial({color:0x315b43,roughness:.92});
   foliageMaterial.userData.windTime=0;
   foliageMaterial.onBeforeCompile=(shader)=>{
@@ -122,9 +124,9 @@ export function createFoliage(scene:THREE.Group):THREE.InstancedMesh{
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n#ifdef USE_INSTANCING\n  float foliagePhase = instanceMatrix[3].x * 0.035 + instanceMatrix[3].z * 0.027;\n#else\n  float foliagePhase = 0.0;\n#endif\n  float foliageSway = sin(uFoliageWindTime * 1.15 + foliagePhase + position.y * 0.32);\n  transformed.x += foliageSway * 0.045 * max(position.y, 0.0);\n  transformed.z += cos(uFoliageWindTime * 0.82 + foliagePhase) * 0.018 * max(position.y, 0.0);`);
     foliageMaterial.userData.windUniform=shader.uniforms.uFoliageWindTime;
   };
-  const leaf=new THREE.InstancedMesh(new THREE.ConeGeometry(1.45,5.2,7),foliageMaterial,420),o=new THREE.Object3D();
+  const leaf=new THREE.InstancedMesh(new THREE.ConeGeometry(1.45,5.2,7),foliageMaterial,instanceLimit),o=new THREE.Object3D();
   let n=0;
-  for(let x=-190;x<190&&n<420;x+=9)for(let z=-190;z<190&&n<420;z+=9){
+  for(let x=-190;x<190&&n<instanceLimit;x+=9)for(let z=-190;z<190&&n<instanceLimit;z+=9){
     const px=x+(hash(x,z)-.5)*7,pz=z+(hash(z,x)-.5)*7,h=heightAt(px,pz);
     if(h<2||Math.abs(px+pz*.22)<30||hash(px,pz)<.28)continue;
     const scale=.65+hash(pz,px)*.9;
