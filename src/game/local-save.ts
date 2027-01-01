@@ -171,3 +171,16 @@ export function sanitizeFleetShipStates(
   }
   return clean;
 }
+
+export function chooseVersionedSave<T extends object & { schemaVersion?: number }>(
+  current: Partial<T>,
+  legacy: Partial<T>,
+  expectedVersion: number
+): { snapshot: Partial<T>; migrated: boolean } {
+  if (current.schemaVersion === expectedVersion) return { snapshot: current, migrated: false };
+  if (Object.keys(legacy).length > 0) return { snapshot: legacy, migrated: true };
+  if (Object.keys(current).length > 0 && current.schemaVersion === undefined) {
+    return { snapshot: current, migrated: true };
+  }
+  return { snapshot: {}, migrated: false };
+}
