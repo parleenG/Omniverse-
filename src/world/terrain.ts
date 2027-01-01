@@ -81,4 +81,36 @@ export function updateWater(water: THREE.Mesh, elapsedSeconds: number): void {
   const time = Number.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
   water.material.normalMap.offset.set((time * 0.006) % 1, (time * 0.0028) % 1);
 }
-export function createFoliage(scene:THREE.Group){const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.25,3.2,6),new THREE.MeshStandardMaterial({color:0x594332,roughness:1}),420),leaf=new THREE.InstancedMesh(new THREE.ConeGeometry(1.45,5.2,7),new THREE.MeshStandardMaterial({color:0x315b43,roughness:.92}),420),o=new THREE.Object3D();let n=0;for(let x=-190;x<190&&n<420;x+=9)for(let z=-190;z<190&&n<420;z+=9){const px=x+(hash(x,z)-.5)*7,pz=z+(hash(z,x)-.5)*7,h=heightAt(px,pz);if(h<2||Math.abs(px+pz*.22)<30||hash(px,pz)<.28)continue;const s=.65+hash(pz,px)*.9;o.position.set(px,h+1.5*s,pz);o.scale.setScalar(s);o.rotation.y=hash(px+3,pz)*Math.PI*2;o.updateMatrix();trunk.setMatrixAt(n,o.matrix);trunk.setColorAt(n,new THREE.Color().setHSL(.075+hash(px,pz)*.035,.28,.22+hash(pz,px)*.12));o.position.y=h+4.1*s;o.updateMatrix();leaf.setMatrixAt(n,o.matrix);leaf.setColorAt(n,new THREE.Color().setHSL(.27+hash(px+7,pz)*.1,.34+hash(pz,px+9)*.28,.2+hash(px,pz+11)*.2));n++}trunk.count=leaf.count=n;trunk.castShadow=leaf.castShadow=true;scene.add(trunk,leaf)}
+export function createFoliage(scene:THREE.Group):THREE.InstancedMesh{
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.25,3.2,6),new THREE.MeshStandardMaterial({color:0x594332,roughness:1}),420);
+  const foliageMaterial=new THREE.MeshStandardMaterial({color:0x315b43,roughness:.92});
+  foliageMaterial.userData.windTime=0;
+  foliageMaterial.onBeforeCompile=(shader)=>{
+    shader.uniforms.uFoliageWindTime={value:foliageMaterial.userData.windTime as number};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uFoliageWindTime;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n#ifdef USE_INSTANCING\n  float foliagePhase = instanceMatrix[3].x * 0.035 + instanceMatrix[3].z * 0.027;\n#else\n  float foliagePhase = 0.0;\n#endif\n  float foliageSway = sin(uFoliageWindTime * 1.15 + foliagePhase + position.y * 0.32);\n  transformed.x += foliageSway * 0.045 * max(position.y, 0.0);\n  transformed.z += cos(uFoliageWindTime * 0.82 + foliagePhase) * 0.018 * max(position.y, 0.0);`);
+    foliageMaterial.userData.windUniform=shader.uniforms.uFoliageWindTime;
+  };
+  const leaf=new THREE.InstancedMesh(new THREE.ConeGeometry(1.45,5.2,7),foliageMaterial,420),o=new THREE.Object3D();
+  let n=0;
+  for(let x=-190;x<190&&n<420;x+=9)for(let z=-190;z<190&&n<420;z+=9){
+    const px=x+(hash(x,z)-.5)*7,pz=z+(hash(z,x)-.5)*7,h=heightAt(px,pz);
+    if(h<2||Math.abs(px+pz*.22)<30||hash(px,pz)<.28)continue;
+    const scale=.65+hash(pz,px)*.9;
+    o.position.set(px,h+1.5*scale,pz);o.scale.setScalar(scale);o.rotation.y=hash(px+3,pz)*Math.PI*2;o.updateMatrix();
+    trunk.setMatrixAt(n,o.matrix);trunk.setColorAt(n,new THREE.Color().setHSL(.075+hash(px,pz)*.035,.28,.22+hash(pz,px)*.12));
+    o.position.y=h+4.1*scale;o.updateMatrix();leaf.setMatrixAt(n,o.matrix);
+    leaf.setColorAt(n,new THREE.Color().setHSL(.27+hash(px+7,pz)*.1,.34+hash(pz,px+9)*.28,.2+hash(px,pz+11)*.2));n++;
+  }
+  trunk.count=leaf.count=n;trunk.castShadow=leaf.castShadow=true;scene.add(trunk,leaf);return leaf;
+}
+
+/** Updates a single shader uniform; foliage remains instanced and uses the existing draw call. */
+export function updateFoliageWind(foliage:THREE.InstancedMesh,elapsedSeconds:number):void{
+  const material=foliage.material;
+  if(!(material instanceof THREE.MeshStandardMaterial))return;
+  const time=Number.isFinite(elapsedSeconds)?Math.max(0,elapsedSeconds):0;
+  material.userData.windTime=time;
+  const uniform=material.userData.windUniform as {value:number}|undefined;
+  if(uniform)uniform.value=time;
+}
