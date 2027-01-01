@@ -62,3 +62,6 @@
 
 .blueprint-option.locked{opacity:.48;border-style:dashed;cursor:not-allowed}
 .blueprint-option:disabled{cursor:not-allowed}
+
+.blueprint-search{width:100%;padding:10px;margin:8px 0 2px;color:#e4f5ee;background:#081a28;border:1px solid #7898a366;font:8px 'DM Mono',monospace;letter-spacing:.06em}
+.blueprint-search::placeholder{color:#78999a}
