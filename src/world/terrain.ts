@@ -50,5 +50,28 @@ export function createTerrain(scene:THREE.Group){
   }
   scene.add(terrain);return terrain;
 }
-export function createWater(scene:THREE.Group){const geo=new THREE.PlaneGeometry(300,90);geo.rotateX(-Math.PI/2);const m=new THREE.MeshPhysicalMaterial({color:0x3d8990,metalness:.12,roughness:.19,transparent:true,opacity:.83,clearcoat:1,clearcoatRoughness:.12});const water=new THREE.Mesh(geo,m);water.position.set(8,1.25,-30);water.name='Frontier lake';scene.add(water)}
+export function createWater(scene:THREE.Group){
+  const size=128,pixels=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const u=x/size*Math.PI*2,v=y/size*Math.PI*2;
+    const nx=Math.sin(u*3+Math.sin(v*2)*.7)*.22+Math.cos(v*5)*.08;
+    const ny=Math.cos(v*4+Math.sin(u*2)*.6)*.2+Math.sin(u*6)*.07;
+    const length=Math.sqrt(nx*nx+ny*ny+1),i=(y*size+x)*4;
+    pixels[i]=Math.round((nx/length*.5+.5)*255);pixels[i+1]=Math.round((ny/length*.5+.5)*255);pixels[i+2]=Math.round((1/length*.5+.5)*255);pixels[i+3]=255;
+  }
+  const normalMap=new THREE.DataTexture(pixels,size,size,THREE.RGBAFormat);
+  normalMap.wrapS=normalMap.wrapT=THREE.RepeatWrapping;normalMap.repeat.set(5,3);normalMap.generateMipmaps=true;normalMap.minFilter=THREE.LinearMipmapLinearFilter;normalMap.needsUpdate=true;
+  const geo=new THREE.PlaneGeometry(300,90,128,48);geo.rotateX(-Math.PI/2);
+  const positions=geo.attributes.position as THREE.BufferAttribute;
+  for(let i=0;i<positions.count;i++){
+    const x=positions.getX(i),z=positions.getZ(i);
+    positions.setY(i,Math.sin(x*.055+z*.031)*.045+Math.cos(z*.09-x*.018)*.025);
+  }
+  geo.computeVertexNormals();
+  const material=new THREE.MeshPhysicalMaterial({
+    color:0x347f91,metalness:.08,roughness:.14,normalMap,normalScale:new THREE.Vector2(.32,.32),
+    transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.07,ior:1.333,reflectivity:.86
+  });
+  const water=new THREE.Mesh(geo,material);water.position.set(8,1.25,-30);water.name='Frontier lake';water.receiveShadow=true;scene.add(water);return water;
+}
 export function createFoliage(scene:THREE.Group){const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.25,3.2,6),new THREE.MeshStandardMaterial({color:0x594332,roughness:1}),420),leaf=new THREE.InstancedMesh(new THREE.ConeGeometry(1.45,5.2,7),new THREE.MeshStandardMaterial({color:0x315b43,roughness:.92}),420),o=new THREE.Object3D();let n=0;for(let x=-190;x<190&&n<420;x+=9)for(let z=-190;z<190&&n<420;z+=9){const px=x+(hash(x,z)-.5)*7,pz=z+(hash(z,x)-.5)*7,h=heightAt(px,pz);if(h<2||Math.abs(px+pz*.22)<30||hash(px,pz)<.28)continue;const s=.65+hash(pz,px)*.9;o.position.set(px,h+1.5*s,pz);o.scale.setScalar(s);o.rotation.y=hash(px+3,pz)*Math.PI*2;o.updateMatrix();trunk.setMatrixAt(n,o.matrix);trunk.setColorAt(n,new THREE.Color().setHSL(.075+hash(px,pz)*.035,.28,.22+hash(pz,px)*.12));o.position.y=h+4.1*s;o.updateMatrix();leaf.setMatrixAt(n,o.matrix);leaf.setColorAt(n,new THREE.Color().setHSL(.27+hash(px+7,pz)*.1,.34+hash(pz,px+9)*.28,.2+hash(px,pz+11)*.2));n++}trunk.count=leaf.count=n;trunk.castShadow=leaf.castShadow=true;scene.add(trunk,leaf)}
