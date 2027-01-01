@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createTerrain, createWater, createFoliage, heightAt, updateWater, updateFoliageWind } from './world/terrain';
 import { createEarthSkyDome, updateEarthWeather } from './world/earth-sky';
+import { getEarthQualityProfile } from './world/earth-quality';
 import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
 import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRadius, type PlanetBiome } from './world/planet-surface';
@@ -23,7 +24,8 @@ const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 12
 camera.position.set(0, 8, 17);
 
 const mobileGPU = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
-const qualityCap = mobileGPU ? 1.25 : 1.75;
+const earthQuality = getEarthQualityProfile(mobileGPU ? 'medium' : 'high');
+const qualityCap = earthQuality.pixelRatioCap;
 let renderScale = Math.min(devicePixelRatio, qualityCap);
 let qualitySampleTime = 0;
 const renderer = new THREE.WebGLRenderer({ antialias: !mobileGPU, powerPreference: 'high-performance', stencil: false, depth: true });
@@ -41,16 +43,16 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe5bd, 3.1);
 sun.position.set(-90, 125, 70);
 sun.castShadow = true;
-sun.shadow.mapSize.set(mobileGPU ? 768 : 1536, mobileGPU ? 768 : 1536);
+sun.shadow.mapSize.set(earthQuality.shadowMapSize, earthQuality.shadowMapSize);
 Object.assign(sun.shadow.camera, { left: -100, right: 100, top: 100, bottom: -100 });
 scene.add(sun);
 
 const earthWorld = new THREE.Group();
 earthWorld.name = 'EARTH FRONTIER';
 scene.add(earthWorld);
-createTerrain(earthWorld);
+createTerrain(earthWorld, earthQuality);
 const earthWater = createWater(earthWorld);
-const earthFoliage = createFoliage(earthWorld);
+const earthFoliage = createFoliage(earthWorld, earthQuality);
 const earthSky = createEarthSkyDome();
 earthWorld.add(earthSky);
 
