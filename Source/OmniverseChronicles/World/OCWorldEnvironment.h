@@ -67,6 +67,9 @@ private:
     UPROPERTY(VisibleAnywhere, Category="Environment|Lighting")
     TObjectPtr<UDirectionalLightComponent> SunLight;
 
+    UPROPERTY(VisibleAnywhere, Category="Environment|Lighting")
+    TObjectPtr<UDirectionalLightComponent> MoonLight;
+
     UPROPERTY(VisibleAnywhere, Category="Environment|Atmosphere")
     TObjectPtr<USkyAtmosphereComponent> SkyAtmosphere;
 
