@@ -86,7 +86,10 @@ const shipVelocity = new THREE.Vector3();
 let shipFuel = 100;
 let boostHeld = false;
 let brakeHeld = false;
-const maxShipFuel = 100;
+let maxShipFuel = 100;
+let shipEngineTier = 0;
+let fuelTankTier = 0;
+let scannerTier = 0;
 const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0 };
 const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
 let temporalEra = 'PRESENT';
@@ -104,6 +107,9 @@ type OmniverseSave = {
   collectedEarth: number[];
   collectedSurface: Record<string, number[]>;
   shipFuel?: number;
+  shipEngineTier?: number;
+  fuelTankTier?: number;
+  scannerTier?: number;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -119,7 +125,11 @@ temporalEra = saveSnapshot.temporalEra || 'PRESENT';
 timelineBranch = saveSnapshot.timelineBranch || 'PRIME';
 collectedEarth = Array.isArray(saveSnapshot.collectedEarth) ? saveSnapshot.collectedEarth : [];
 collectedSurface = saveSnapshot.collectedSurface || {};
-shipFuel = THREE.MathUtils.clamp(Number(saveSnapshot.shipFuel ?? 100), 0, maxShipFuel);
+shipEngineTier = THREE.MathUtils.clamp(Number(saveSnapshot.shipEngineTier) || 0, 0, 3);
+fuelTankTier = THREE.MathUtils.clamp(Number(saveSnapshot.fuelTankTier) || 0, 0, 3);
+scannerTier = THREE.MathUtils.clamp(Number(saveSnapshot.scannerTier) || 0, 0, 3);
+maxShipFuel = 100 + fuelTankTier * 25;
+shipFuel = THREE.MathUtils.clamp(Number(saveSnapshot.shipFuel ?? maxShipFuel), 0, maxShipFuel);
 for (let tier = 1; tier <= civilizationTier; tier++) {
   const structure = createCivilizationStructure(tier);
   const x = 5 + tier * 1.8;
@@ -133,7 +143,7 @@ function saveGame() {
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
       collectedEarth,
       collectedSurface,
-      shipFuel
+      shipFuel, shipEngineTier, fuelTankTier, scannerTier
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
 }
@@ -249,18 +259,68 @@ const inventoryReadout = document.querySelector<HTMLDivElement>('#inventory-read
 const shipStatus = document.querySelector<HTMLDivElement>('#ship-status')!;
 const buildShipButton = document.querySelector<HTMLButtonElement>('#build-ship')!;
 const launchShipButton = document.querySelector<HTMLButtonElement>('#launch-ship')!;
+const upgradeList = document.createElement('div');
+upgradeList.className = 'upgrade-list';
+const upgradeButtons = {
+  engine: document.createElement('button'),
+  tank: document.createElement('button'),
+  scanner: document.createElement('button')
+};
+upgradeButtons.engine.className = upgradeButtons.tank.className = upgradeButtons.scanner.className = 'ship-action secondary';
+upgradeList.append(upgradeButtons.engine, upgradeButtons.tank, upgradeButtons.scanner);
+document.querySelector('#shipyard')!.append(upgradeList);
+const upgradeCosts = {
+  engine: [{ alloy: 8, crystal: 4 }, { alloy: 14, crystal: 8 }, { alloy: 22, crystal: 14 }],
+  tank: [{ alloy: 6, polymer: 10, energyCell: 3 }, { alloy: 12, polymer: 16, energyCell: 6 }, { alloy: 18, polymer: 24, energyCell: 10 }],
+  scanner: [{ crystal: 5, energyCell: 4, polymer: 4 }, { crystal: 9, energyCell: 7, polymer: 8 }, { crystal: 14, energyCell: 11, polymer: 12 }]
+};
+function canAfford(cost: Partial<typeof inventory>) {
+  return (Object.keys(cost) as (keyof typeof inventory)[]).every(key => inventory[key] >= (cost[key] || 0));
+}
+function payCost(cost: Partial<typeof inventory>) {
+  (Object.keys(cost) as (keyof typeof inventory)[]).forEach(key => { inventory[key] -= cost[key] || 0; });
+}
+function formatCost(cost: Partial<typeof inventory>) {
+  return Object.entries(cost).map(([key, value]) => key.toUpperCase() + ' ' + value).join(' · ');
+}
+function refreshUpgrades() {
+  const levels = { engine: shipEngineTier, tank: fuelTankTier, scanner: scannerTier };
+  (Object.keys(upgradeButtons) as (keyof typeof upgradeButtons)[]).forEach(kind => {
+    const level = levels[kind];
+    const cost = upgradeCosts[kind][level];
+    const button = upgradeButtons[kind];
+    button.disabled = !shipBuilt || !cost || !canAfford(cost);
+    button.textContent = !shipBuilt ? 'CONSTRUCT SHIP TO UNLOCK UPGRADES' : !cost ? kind.toUpperCase() + ' · MAX TIER' : 'UPGRADE ' + kind.toUpperCase() + ' · TIER ' + (level + 1) + ' · ' + formatCost(cost);
+  });
+}
+function buyUpgrade(kind: keyof typeof upgradeButtons) {
+  const levels = { engine: shipEngineTier, tank: fuelTankTier, scanner: scannerTier };
+  const cost = upgradeCosts[kind][levels[kind]];
+  if (!shipBuilt || !cost || !canAfford(cost)) return;
+  payCost(cost);
+  if (kind === 'engine') shipEngineTier++;
+  if (kind === 'tank') { fuelTankTier++; maxShipFuel = 100 + fuelTankTier * 25; shipFuel = Math.min(maxShipFuel, shipFuel + 25); }
+  if (kind === 'scanner') scannerTier++;
+  refreshShipyard(); saveGame();
+}
+upgradeButtons.engine.addEventListener('click', () => buyUpgrade('engine'));
+upgradeButtons.tank.addEventListener('click', () => buyUpgrade('tank'));
+upgradeButtons.scanner.addEventListener('click', () => buyUpgrade('scanner'));
+
 function refreshShipyard() {
   inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY CELLS ${inventory.energyCell}/${required.energyCell}`;
   const ready = (Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key]);
   buildShipButton.disabled = !ready || shipBuilt;
   buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'CONSTRUCT STARSHIP' : 'GATHER REQUIRED MATERIALS';
   launchShipButton.disabled = !shipBuilt;
-  shipStatus.textContent = shipBuilt ? 'STARSHIP: READY FOR LAUNCH' : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+  shipStatus.textContent = shipBuilt ? 'STARSHIP: READY · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+  refreshUpgrades();
 }
 refreshShipyard();
 buildShipButton.addEventListener('click', () => {
   if (shipBuilt || !(Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key])) return;
   shipBuilt = true;
+  payCost(required);
   ship = new THREE.Group();
   const hull = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, 4.8, 6, 12), new THREE.MeshStandardMaterial({ color: 0x9aaeb9, metalness: 0.78, roughness: 0.28 }));
   hull.rotation.z = Math.PI / 2;
@@ -282,6 +342,7 @@ buildShipButton.addEventListener('click', () => {
   shipVelocity.set(0, 0, 0);
   earthWorld.add(ship);
   player.visible = false;
+  saveGame();
   refreshShipyard();
 });
 launchShipButton.addEventListener('click', () => { if (!shipBuilt || !ship) return; setView('flight'); });
@@ -456,7 +517,7 @@ function animate() {
       desiredPosition.copy(player.position).add(normal.clone().multiplyScalar(8));
       desiredPosition.add(new THREE.Vector3(-Math.sin(surfaceLongitude + controls.yaw), 0, Math.cos(surfaceLongitude + controls.yaw)).multiplyScalar(5 + controls.pitch * 3));
       for (const node of activeSurface.group.children) {
-        if (node.userData.resource && !node.userData.collected && node.position.distanceTo(player.position) < 2.1) {
+        if (node.userData.resource && !node.userData.collected && node.position.distanceTo(player.position) < 2.1 + scannerTier * 0.9) {
           node.userData.collected = true;
           node.visible = false;
           researchPoints += 2;
@@ -476,7 +537,7 @@ function animate() {
       for (const pickup of pickups) {
         pickup.rotation.y += dt * 0.8;
         pickup.position.y += Math.sin(elapsed * 1.8 + pickup.userData.phase) * dt * 0.12;
-        if (pickup.visible && pickup.position.distanceTo(player.position) < 2.1) {
+        if (pickup.visible && pickup.position.distanceTo(player.position) < 2.1 + scannerTier * 0.9) {
           const key = pickup.userData.resource as keyof typeof inventory;
           inventory[key]++;
           researchPoints += 1; refreshCivilization();
@@ -503,11 +564,11 @@ function animate() {
         shipVelocity.multiplyScalar(Math.exp(-4.8 * dt));
       } else if (thrust.lengthSq() > 0.001 && shipFuel > 0) {
         const boostFactor = boosting ? 2.7 : 1;
-        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2) * boostFactor * dt);
+        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * boostFactor * dt);
         shipFuel = Math.max(0, shipFuel - dt * (boosting ? 1.55 : 0.16));
       }
       shipVelocity.multiplyScalar(Math.exp(-0.035 * dt));
-      const maxSpeed = (boosting ? 88 : 48) + civilizationTier * 4;
+      const maxSpeed = (boosting ? 88 : 48) + civilizationTier * 4 + shipEngineTier * 12;
       shipVelocity.clampLength(0, maxSpeed);
       ship.position.addScaledVector(shipVelocity, dt);
       ship.rotation.y = controls.yaw - Math.PI / 2;
