@@ -753,19 +753,19 @@ function refreshBlueprintDetails() {
   });
   const stats = configuredStats(blueprint.id, shipConfiguration);
   blueprintDetails.textContent = blueprint.name + ' · ' + blueprint.description + '\nSPEED ' + stats.speed + ' · FUEL ' + stats.fuel + ' · CARGO ' + stats.cargo + ' · DURABILITY ' + stats.durability + ' · RANGE ' + stats.range + 'x\n' + rows.join('\n') + '\nRegional guidance only: explore the indicated broad area; no exact deposit coordinates are provided.';
-  for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].disabled = isBlueprintOwned(blueprint.id) || constructionRemaining > 0 || Object.values(deposited).some(value => (value || 0) > 0);
+  for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].disabled = view !== 'earth' || isBlueprintOwned(blueprint.id) || constructionRemaining > 0 || Object.values(deposited).some(value => (value || 0) > 0);
   const allSubmitted = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= amount);
   const canSubmit = Object.entries(required).some(([key, amount]) => (inventory[key as keyof typeof inventory] || 0) > 0 && (deposited[key as keyof typeof inventory] || 0) < amount);
   const owned = isBlueprintOwned(blueprint.id);
-  submitMaterialsButton.disabled = owned || constructionRemaining > 0 || !canSubmit;
+  submitMaterialsButton.disabled = view !== 'earth' || owned || constructionRemaining > 0 || !canSubmit;
   submitMaterialsButton.textContent = owned ? 'SHIP ALREADY IN FLEET' : allSubmitted ? 'ALL MATERIALS SUBMITTED · ENGINEERS READY' : 'SUBMIT AVAILABLE MATERIALS TO ENGINEERS';
-  buildShipButton.disabled = owned || constructionRemaining > 0 || !allSubmitted;
+  buildShipButton.disabled = view !== 'earth' || owned || constructionRemaining > 0 || !allSubmitted;
   buildShipButton.textContent = owned ? (blueprint.id === activeBlueprintId ? 'THIS IS YOUR ACTIVE SHIP' : 'OWNED · SELECT DESIGN TO SWITCH SHIP') : constructionRemaining > 0 ? 'ENGINEERS BUILDING · ' + Math.ceil(constructionRemaining) + ' SEC' : allSubmitted ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
   constructionProgressReadout.textContent = constructionRemaining > 0 ? 'WORKSHOP ASSEMBLY · ' + Math.round((1 - constructionRemaining / 14) * 100) + '% COMPLETE' : owned ? 'BLUEPRINT ALREADY IN YOUR FLEET' : 'ENGINEERS STANDING BY';
   constructionProgressReadout.classList.toggle('active', constructionRemaining > 0 || shipBuilt);
 }
 submitMaterialsButton.addEventListener('click', () => {
-  if (isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0) return;
+  if (view !== 'earth' || isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0) return;
   const blueprint = getSelectedBlueprint();
   const deposited = workshopDeposits[blueprint.id] ||= {};
   for (const [key, amount] of Object.entries(required)) {
@@ -790,7 +790,7 @@ function refreshShipyard() {
     shipClassButtons[kind].classList.toggle('selected', (shipBuilt ? selectedRefitClass : shipClass) === kind);
     shipClassButtons[kind].disabled = false;
   }
-  buildShipButton.disabled = !ready || isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0;
+  buildShipButton.disabled = view !== 'earth' || !ready || isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0;
   buildShipButton.textContent = isBlueprintOwned(selectedBlueprintId) ? 'BLUEPRINT ALREADY OWNED' : constructionRemaining > 0 ? 'ENGINEERS BUILDING · ' + Math.ceil(constructionRemaining) + ' SEC' : ready ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
   launchShipButton.disabled = !shipBuilt;
   refuelButton.disabled = !shipBuilt || view !== 'earth' || inventory.energyCell < 1 || shipFuel >= maxShipFuel;
@@ -988,7 +988,7 @@ function completeShipConstruction() {
 buildShipButton.addEventListener('click', () => {
   const deposited = workshopDeposits[selectedBlueprintId] || {};
   const ready = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= (amount || 0));
-  if (isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0 || !ready) return;
+  if (view !== 'earth' || isBlueprintOwned(selectedBlueprintId) || constructionRemaining > 0 || !ready) return;
   pendingBlueprintId = selectedBlueprintId;
   pendingShipClass = getSelectedBlueprint().hull;
   pendingShipConfiguration = { ...shipConfiguration };
