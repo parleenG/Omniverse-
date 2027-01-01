@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { POLYHAVEN_FOREST_GROUND_ASSETS } from '../src/world/photoreal-ground.ts';
+import { POLYHAVEN_FOREST_GROUND_ASSETS, POLYHAVEN_FOREST_HDRI } from '../src/world/photoreal-ground.ts';
 
 test('Earth photoreal ground uses the three required Poly Haven PBR maps', () => {
   assert.equal(POLYHAVEN_FOREST_GROUND_ASSETS.length, 3);
@@ -11,4 +11,10 @@ test('Earth photoreal ground uses the three required Poly Haven PBR maps', () =>
     assert.equal(new URL(url).hostname, 'dl.polyhaven.org');
     assert.match(url, /\/Textures\/jpg\/1k\//);
   }
+});
+
+test('Earth image-based lighting uses the mobile 1K Poly Haven HDRI', () => {
+  const url = new URL(POLYHAVEN_FOREST_HDRI);
+  assert.equal(url.hostname, 'dl.polyhaven.org');
+  assert.match(url.pathname, /HDRIs\/hdr\/1k\/autumn_forest_01_1k\.hdr$/);
 });
