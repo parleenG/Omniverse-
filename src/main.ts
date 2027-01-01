@@ -100,7 +100,7 @@ const surfaceAction = document.createElement('button');
 surfaceAction.className = 'surface-action';
 surfaceAction.textContent = 'LAND ON WORLD';
 document.querySelector('#hud')!.append(surfaceAction);
-const biomeForDestination: Record<string, PlanetBiome> = { LUNA:'LUNAR HIGHLANDS', EUROPA:'FROZEN OCEAN', TITAN:'METHANE TUNDRA', ENCELADUS:'ICE SHELF', PHOBOS:'LUNAR HIGHLANDS', MARS:'RED DESERT', PYROXIS:'VOLCANIC BADLANDS', CRYON:'ICE SHELF', VESPER:'TWILIGHT PLAINS', 'TRAPPIST-1E':'ALIEN FOREST', 'KEPLER-186F':'ALIEN FOREST', MERCURY:'VOLCANIC BADLANDS', VENUS:'VOLCANIC BADLANDS', PLUTO:'ICE SHELF' };
+const biomeForDestination: Record<string, PlanetBiome> = { LUNA:'LUNAR HIGHLANDS', EUROPA:'FROZEN OCEAN', TITAN:'METHANE TUNDRA', ENCELADUS:'ICE SHELF', PHOBOS:'LUNAR HIGHLANDS', MARS:'RED DESERT', PYROXIS:'VOLCANIC BADLANDS', CRYON:'ICE SHELF', VESPER:'TWILIGHT PLAINS', 'TRAPPIST-1E':'ALIEN FOREST', 'KEPLER-186F':'ALIEN FOREST', MERCURY:'VOLCANIC BADLANDS', 'RIGEL-4':'RED DESERT', 'NOVA PRIME':'ALIEN FOREST', AURELIA:'TWILIGHT PLAINS', THALASSA:'FROZEN OCEAN', CINDER:'VOLCANIC BADLANDS', MIRAGE:'TWILIGHT PLAINS', VENUS:'VOLCANIC BADLANDS', PLUTO:'ICE SHELF' };
 function showPlanetSurface() {
   surfaceBiome = biomeForDestination[selectedDestination] || 'TWILIGHT PLAINS';
   if (activeSurface) scene.remove(activeSurface.group);
@@ -133,7 +133,7 @@ surfaceAction.addEventListener('click', () => {
     view = 'flight'; scene.fog = null; surfaceAction.classList.remove('visible');
     worldLabel.textContent = 'STARSHIP · ' + selectedDestination + ' ORBIT';
     controlHint.textContent = 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER';
-  } else if (view === 'flight' && ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9) showPlanetSurface();
+  } else if (view === 'flight' && ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9 && !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:')) showPlanetSurface();
 });
 const fpsLabel = document.querySelector('#fps')!;
 const worldLabel = document.querySelector('#world-label')!;
@@ -195,7 +195,7 @@ buildShipButton.addEventListener('click', () => {
 });
 launchShipButton.addEventListener('click', () => { if (!shipBuilt || !ship) return; setView('flight'); });
 const destinationReadout = document.querySelector<HTMLDivElement>('#destination-readout')!;
-const destinationTypes: Record<string, string> = { MERCURY:'ROCKY PLANET',VENUS:'VOLCANIC CLOUD WORLD',EARTH:'OCEAN PLANET',MARS:'ARID PLANET',JUPITER:'GAS GIANT',SATURN:'RINGED GAS GIANT',URANUS:'ICE GIANT',NEPTUNE:'ICE GIANT',LUNA:'EARTH MOON',PHOBOS:'MARTIAN MOON',EUROPA:'OCEAN MOON',TITAN:'HYDROCARBON MOON',ENCELADUS:'GEYSER MOON',PLUTO:'DWARF PLANET','TRAPPIST-1E':'EXOPLANET · TEMPERATE','KEPLER-186F':'EXOPLANET · ROCKY',PYROXIS:'EXOPLANET · VOLCANIC',CRYON:'EXOPLANET · ICE',VESPER:'EXOPLANET · TWILIGHT' };
+const destinationTypes: Record<string, string> = { 'SYSTEM: ALPHA CENTAURI':'STAR SYSTEM · 3 PLANETARY ORBITS','SYSTEM: TRAPPIST':'STAR SYSTEM · RED DWARF','SYSTEM: KEPLER':'STAR SYSTEM · DEEP FRONTIER','GALAXY: ANDROMEDA':'GALAXY · LOCAL GROUP','GALAXY: TRIANGULUM':'GALAXY · SPIRAL FRONTIER','GALAXY: SOMBRERO':'GALAXY · DISTANT SPIRAL', 'RIGEL-4':'EXOPLANET · ROCKY', 'NOVA PRIME':'EXOPLANET · TEMPERATE', 'AURELIA':'EXOPLANET · TEMPERATE', 'THALASSA':'EXOPLANET · OCEAN', 'CINDER':'EXOPLANET · VOLCANIC', 'MIRAGE':'EXOPLANET · TWILIGHT', MERCURY:'ROCKY PLANET',VENUS:'VOLCANIC CLOUD WORLD',EARTH:'OCEAN PLANET',MARS:'ARID PLANET',JUPITER:'GAS GIANT',SATURN:'RINGED GAS GIANT',URANUS:'ICE GIANT',NEPTUNE:'ICE GIANT',LUNA:'EARTH MOON',PHOBOS:'MARTIAN MOON',EUROPA:'OCEAN MOON',TITAN:'HYDROCARBON MOON',ENCELADUS:'GEYSER MOON',PLUTO:'DWARF PLANET','TRAPPIST-1E':'EXOPLANET · TEMPERATE','KEPLER-186F':'EXOPLANET · ROCKY',PYROXIS:'EXOPLANET · VOLCANIC',CRYON:'EXOPLANET · ICE',VESPER:'EXOPLANET · TWILIGHT' };
 atlas.destinations.forEach((planet, name) => {
   const button = document.createElement('button');
   button.innerHTML = name + '<small>' + (destinationTypes[name] || 'CELESTIAL BODY') + '</small>';
