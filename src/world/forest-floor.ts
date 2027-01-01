@@ -32,32 +32,28 @@ function placements(count: number, step: number, minHeight: number, maxHeight: n
 
 function createGrassGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
-  const uvs: number[] = [];
   for (let blade = 0; blade < 5; blade++) {
     const angle = blade * Math.PI * 0.4;
     const dx = Math.cos(angle), dz = Math.sin(angle);
     const width = 0.055 + (blade % 2) * 0.018;
     const height = 0.42 + (blade % 3) * 0.13;
-    const base = positions.length / 3;
+    const left: THREE.Vector3[] = [];
+    const right: THREE.Vector3[] = [];
     for (let segment = 0; segment <= 3; segment++) {
       const t = segment / 3;
       const half = width * (1 - t) * 0.5;
       const bend = t * t * 0.16;
       const cx = dx * bend, cz = dz * bend;
-      positions.push(cx - dz * half, height * t, cz + dx * half);
-      positions.push(cx + dz * half, height * t, cz - dx * half);
-      uvs.push(0, t, 1, t);
+      left.push(new THREE.Vector3(cx - dz * half, height * t, cz + dx * half));
+      right.push(new THREE.Vector3(cx + dz * half, height * t, cz - dx * half));
     }
     for (let segment = 0; segment < 3; segment++) {
-      const a = base + segment * 2;
-      positions.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      const a = left[segment], b = right[segment], c = left[segment + 1], d = right[segment + 1];
+      positions.push(a.x,a.y,a.z, b.x,b.y,b.z, c.x,c.y,c.z, b.x,b.y,b.z, d.x,d.y,d.z, c.x,c.y,c.z);
     }
   }
   const geometry = new THREE.BufferGeometry();
-  const vertexPositions: number[] = [];
-  // Expand indexed blade strips into triangles for a compact, valid BufferGeometry.
-  for (let i = 0; i < positions.length; i += 3) vertexPositions.push(positions[i], positions[i + 1], positions[i + 2]);
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertexPositions, 3));
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -108,9 +104,7 @@ function makeInstanced(
     dummy.scale.setScalar(point.scale);
     dummy.updateMatrix();
     mesh.setMatrixAt(index, dummy.matrix);
-    if (mesh.instanceColor === null) {
-      mesh.setColorAt(index, new THREE.Color().setHSL(0.25 + hash(point.x, point.z) * 0.12, 0.28, 0.24 + hash(point.z, point.x) * 0.16));
-    }
+    mesh.setColorAt(index, new THREE.Color().setHSL(0.25 + hash(point.x, point.z) * 0.12, 0.28, 0.24 + hash(point.z, point.x) * 0.16));
   });
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
