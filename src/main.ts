@@ -3,6 +3,7 @@ import { createTerrain, createWater, createFoliage, heightAt } from './world/ter
 import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
 import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRadius, type PlanetBiome } from './world/planet-surface';
+import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSearchIntel } from './game/ship-blueprints';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -106,7 +107,10 @@ function cargoCapacityForClass(kind: ShipClass = shipClass) { return kind === 'S
 function rareCargoUsed() { return inventory.xenocrystal + inventory.isotope + inventory.biofibre; }
 function cargoUsed() { return rareCargoUsed() + inventory.fuelCanister * 8; }
 function hasRareCargoSpace(amount = 1) { return cargoUsed() + amount <= cargoCapacityForClass(); }
-const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
+let required: Partial<typeof inventory> = { ...getShipBlueprint(STARTER_BLUEPRINT_ID).materials };
+let selectedBlueprintId = STARTER_BLUEPRINT_ID;
+let activeBlueprintId = STARTER_BLUEPRINT_ID;
+const workshopDeposits: Record<string, Partial<typeof inventory>> = {};
 let temporalEra = 'PRESENT';
 let timelineBranch = 'PRIME';
 let temporalAnomaly: THREE.Group | null = null;
@@ -135,6 +139,9 @@ type OmniverseSave = {
   completedExpeditions?: string[];
   shipClass?: ShipClass;
   infrastructure?: Partial<Record<InfrastructureKind, number>>;
+  selectedBlueprintId?: string;
+  activeBlueprintId?: string;
+  workshopDeposits?: Record<string, Partial<typeof inventory>>;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -146,6 +153,10 @@ try {
   saveSnapshot = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') as Partial<OmniverseSave>;
 } catch { saveSnapshot = {}; }
 if (saveSnapshot.inventory) Object.assign(inventory, saveSnapshot.inventory);
+selectedBlueprintId = saveSnapshot.selectedBlueprintId || STARTER_BLUEPRINT_ID;
+activeBlueprintId = saveSnapshot.activeBlueprintId || selectedBlueprintId;
+if (saveSnapshot.workshopDeposits) Object.assign(workshopDeposits, saveSnapshot.workshopDeposits);
+required = { ...getShipBlueprint(selectedBlueprintId).materials };
 researchPoints = Number(saveSnapshot.researchPoints) || 0;
 civilizationTier = THREE.MathUtils.clamp(Number(saveSnapshot.civilizationTier) || 0, 0, 10);
 if (saveSnapshot.infrastructure) Object.assign(infrastructure, saveSnapshot.infrastructure);
@@ -190,7 +201,8 @@ function saveGame() {
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
       collectedEarth,
       collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
-      shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity
+      shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity,
+      selectedBlueprintId, activeBlueprintId, workshopDeposits
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
 }
@@ -342,10 +354,14 @@ const civilizationData = [
 const destinationList = document.querySelector<HTMLDivElement>('#destination-list')!;
 const inventoryReadout = document.querySelector<HTMLDivElement>('#inventory-readout')!;
 const shipStatus = document.querySelector<HTMLDivElement>('#ship-status')!;
+const blueprintSelector = document.createElement('div'); blueprintSelector.className = 'blueprint-list';
+const blueprintDetails = document.createElement('div'); blueprintDetails.className = 'blueprint-details';
+const submitMaterialsButton = document.createElement('button'); submitMaterialsButton.className = 'ship-action secondary'; submitMaterialsButton.type = 'button'; submitMaterialsButton.textContent = 'SUBMIT MATERIALS TO ENGINEERS';
 const buildShipButton = document.querySelector<HTMLButtonElement>('#build-ship')!;
 const launchShipButton = document.querySelector<HTMLButtonElement>('#launch-ship')!;
 const shipClassSelector = document.createElement('div');
 shipClassSelector.className = 'ship-class-select';
+shipClassSelector.style.display = 'none';
 shipClassSelector.setAttribute('aria-label', 'Starship class');
 const shipClassButtons = {} as Record<ShipClass, HTMLButtonElement>;
 const shipClassDescriptions: Record<ShipClass, string> = { EXPLORER: 'BALANCED · LONG-RANGE · 40 CARGO', SCOUT: 'FAST · AGILE · 24 CARGO', HAULER: 'HEAVY · STABLE · 72 CARGO' };
@@ -381,6 +397,9 @@ for (const kind of ['EXPLORER', 'SCOUT', 'HAULER'] as ShipClass[]) {
   });
   shipClassButtons[kind] = button; shipClassSelector.append(button);
 }
+buildShipButton.parentElement?.insertBefore(blueprintSelector, inventoryReadout.nextSibling);
+buildShipButton.parentElement?.insertBefore(blueprintDetails, blueprintSelector.nextSibling);
+buildShipButton.parentElement?.insertBefore(submitMaterialsButton, buildShipButton);
 buildShipButton.parentElement?.insertBefore(shipClassSelector, buildShipButton);
 buildShipButton.parentElement?.insertBefore(refitButton, buildShipButton.nextSibling);
 const upgradeList = document.createElement('div');
@@ -465,21 +484,82 @@ refuelButton.addEventListener('click', () => {
 });
 document.querySelector('#shipyard')!.append(refuelButton);
 
+function getSelectedBlueprint() { return getShipBlueprint(selectedBlueprintId); }
+function refreshBlueprintCatalog() {
+  blueprintSelector.innerHTML = '';
+  const available = SHIP_BLUEPRINTS.filter(blueprint => blueprint.tier <= civilizationTier + 1);
+  for (const blueprint of available) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'blueprint-option' + (blueprint.id === selectedBlueprintId ? ' selected' : '');
+    button.innerHTML = '<strong>' + blueprint.name + '</strong><small>' + blueprint.family + ' · TIER ' + blueprint.tier + '</small>';
+    button.addEventListener('click', () => {
+      if (shipBuilt) return;
+      selectedBlueprintId = blueprint.id;
+      required = { ...blueprint.materials };
+      shipClass = blueprint.hull;
+      selectedRefitClass = shipClass;
+      saveGame();
+      refreshShipyard();
+    });
+    blueprintSelector.append(button);
+  }
+  const locked = SHIP_BLUEPRINTS.length - available.length;
+  const note = document.createElement('small');
+  note.className = 'blueprint-locked-note';
+  note.textContent = locked ? locked + ' advanced designs unlock as civilization technology advances.' : 'All current blueprint variants discovered.';
+  blueprintSelector.append(note);
+}
+function refreshBlueprintDetails() {
+  const blueprint = getSelectedBlueprint();
+  const deposited = workshopDeposits[blueprint.id] || {};
+  const rows = Object.entries(blueprint.materials).map(([key, amount]) => {
+    const material = key as keyof typeof inventory;
+    const submitted = deposited[material] || 0;
+    const remaining = Math.max(0, amount - submitted);
+    const available = inventory[material] || 0;
+    return key.toUpperCase() + ' · ' + submitted + '/' + amount + ' SUBMITTED · ' + remaining + ' NEEDED' + (remaining ? ' · ' + getMaterialSearchIntel(material as Parameters<typeof getMaterialSearchIntel>[0]) : '');
+  });
+  blueprintDetails.textContent = blueprint.name + ' · ' + blueprint.description + '\nSPEED ' + blueprint.speed + ' · FUEL ' + blueprint.fuel + ' · CARGO ' + blueprint.cargo + ' · DURABILITY ' + blueprint.durability + ' · RANGE ' + blueprint.range + 'x\n' + rows.join('\n') + '\nRegional guidance only: explore the indicated broad area; no exact deposit coordinates are provided.';
+  const allSubmitted = Object.entries(blueprint.materials).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= amount);
+  const canSubmit = Object.entries(blueprint.materials).some(([key, amount]) => (inventory[key as keyof typeof inventory] || 0) > 0 && (deposited[key as keyof typeof inventory] || 0) < amount);
+  submitMaterialsButton.disabled = shipBuilt || !canSubmit;
+  submitMaterialsButton.textContent = allSubmitted ? 'ALL MATERIALS SUBMITTED · ENGINEERS READY' : 'SUBMIT AVAILABLE MATERIALS TO ENGINEERS';
+  buildShipButton.disabled = shipBuilt || !allSubmitted;
+  buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : allSubmitted ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
+}
+submitMaterialsButton.addEventListener('click', () => {
+  if (shipBuilt) return;
+  const blueprint = getSelectedBlueprint();
+  const deposited = workshopDeposits[blueprint.id] ||= {};
+  for (const [key, amount] of Object.entries(blueprint.materials)) {
+    const material = key as keyof typeof inventory;
+    const remaining = Math.max(0, amount - (deposited[material] || 0));
+    const submitted = Math.min(inventory[material] || 0, remaining);
+    inventory[material] -= submitted;
+    deposited[material] = (deposited[material] || 0) + submitted;
+  }
+  refreshShipyard();
+  saveGame();
+});
 function refreshShipyard() {
+  refreshBlueprintCatalog();
+  refreshBlueprintDetails();
   inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre} · FUEL CANISTERS ${inventory.fuelCanister} · CARGO ${cargoUsed()}/${cargoCapacityForClass()}`;
-  const ready = (Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key]);
+  const deposited = workshopDeposits[selectedBlueprintId] || {};
+  const ready = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= (amount || 0));
   for (const kind of Object.keys(shipClassButtons) as ShipClass[]) {
     shipClassButtons[kind].classList.toggle('selected', (shipBuilt ? selectedRefitClass : shipClass) === kind);
     shipClassButtons[kind].disabled = false;
   }
   buildShipButton.disabled = !ready || shipBuilt;
-  buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'CONSTRUCT STARSHIP' : 'GATHER REQUIRED MATERIALS';
+  buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
   launchShipButton.disabled = !shipBuilt;
   refuelButton.disabled = !shipBuilt || view !== 'earth' || inventory.energyCell < 1 || shipFuel >= maxShipFuel;
   refuelButton.textContent = !shipBuilt ? 'REFUELING LOCKED · CONSTRUCT STARSHIP' : view !== 'earth' ? 'REFUEL AT EARTH SHIPYARD' : shipFuel >= maxShipFuel ? 'FUEL TANK FULL' : 'REFUEL +20 · 1 ENERGY CELL · CURRENT ' + Math.round(shipFuel) + '/' + maxShipFuel;
   fuelCanisterButton.disabled = !shipBuilt || view !== 'earth' || !canAfford({ alloy: 3, polymer: 4, energyCell: 1 }) || !hasRareCargoSpace(8);
   fuelCanisterButton.textContent = !shipBuilt ? 'RESERVE FUEL LOCKED · CONSTRUCT SHIP' : view !== 'earth' ? 'CRAFT RESERVE CANISTERS AT EARTH' : !hasRareCargoSpace(8) ? 'CARGO HOLD FULL · NO CANISTER SPACE' : 'CRAFT FUEL CANISTER · +25 FUEL · 8 CARGO';
-  shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' · RESERVE ' + inventory.fuelCanister + ' CANISTERS' : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+  shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + getShipBlueprint(activeBlueprintId).name + ' · ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' · RESERVE ' + inventory.fuelCanister + ' CANISTERS' : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refitButton.hidden = !shipBuilt;
   refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || selectedRefitClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[selectedRefitClass]);
   refitButton.textContent = shipBuilt ? 'REFIT TO ' + selectedRefitClass + ' · ' + formatCost(refitCosts[selectedRefitClass]) : 'REFIT UNAVAILABLE';
@@ -493,6 +573,8 @@ function createStarship() {
   shipBuilt = true;
   ship = new THREE.Group();
   ship.userData.shipClass = shipClass;
+  ship.userData.blueprintId = activeBlueprintId;
+  ship.userData.blueprintName = getShipBlueprint(activeBlueprintId).name;
   const hullGeometry = shipClass === 'SCOUT' ? new THREE.ConeGeometry(0.92, 5.6, 10) : shipClass === 'HAULER' ? new THREE.BoxGeometry(5.6, 1.55, 2.65) : new THREE.CapsuleGeometry(1.05, 4.8, 6, 12);
   const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: shipClass === 'SCOUT' ? 0x7ca6c5 : shipClass === 'HAULER' ? 0x9b866a : 0x9aaeb9, metalness: 0.78, roughness: 0.28 }));
   hull.rotation.z = shipClass === 'SCOUT' ? -Math.PI / 2 : shipClass === 'HAULER' ? 0 : Math.PI / 2;
@@ -555,8 +637,11 @@ function createStarship() {
   refreshShipyard();
 }
 buildShipButton.addEventListener('click', () => {
-  if (shipBuilt || !(Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key])) return;
-  payCost(required);
+  const deposited = workshopDeposits[selectedBlueprintId] || {};
+  const ready = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= (amount || 0));
+  if (shipBuilt || !ready) return;
+  activeBlueprintId = selectedBlueprintId;
+  shipClass = getSelectedBlueprint().hull;
   createStarship();
   saveGame();
 });
