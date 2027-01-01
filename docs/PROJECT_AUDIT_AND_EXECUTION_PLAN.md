@@ -44,7 +44,7 @@ This document is the execution source of truth for the active Three.js branch. T
 
 ## 2. Corrected last task — orbital station
 - [x] Reconcile station placement with the Earth takeoff orbital lane. The takeoff target is Earth position + 38 world units; the animation loop had been resetting the station to +12. Corrected the loop to +38 in commit `14b0e8c`.
-- [x] Add deterministic automated tests for station service rules: docking thresholds, refuelling, repair eligibility/cost thresholds, cargo storage capacity, retrieval limits and research conversion.
+- [x] Add deterministic automated tests for station construction gates/costs and service rules: docking thresholds, refuelling, repair eligibility/cost thresholds, cargo storage capacity, retrieval limits and research conversion.
 - [ ] Validate docking/undocking transitions, service gating, station visibility and save/restore in browser E2E.
 - [ ] Verify station guidance and controls at Android touch viewport sizes.
 
