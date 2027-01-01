@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 /**
  * Replaces the procedural placeholder ground maps with a real, photoscanned
@@ -50,6 +51,34 @@ export async function applyPolyHavenForestGround(
     // Keep the existing procedural material if the player is offline or the
     // public asset host is unavailable.
     console.warn('[Earth] Photoscanned ground maps unavailable; using fallback.', error);
+    return false;
+  }
+}
+
+
+export const POLYHAVEN_FOREST_HDRI =
+  'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/autumn_forest_01_1k.hdr';
+
+/**
+ * Loads a small real-world HDR capture into PMREM for image-based lighting.
+ * The existing sky dome remains the visible background; this environment map
+ * supplies reflections and ambient image-based lighting to PBR materials.
+ */
+export async function applyPolyHavenForestLighting(
+  scene: THREE.Scene,
+  renderer: THREE.WebGLRenderer
+): Promise<boolean> {
+  try {
+    const hdr = await new RGBELoader().loadAsync(POLYHAVEN_FOREST_HDRI);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const environment = pmrem.fromEquirectangular(hdr).texture;
+    scene.environment = environment;
+    scene.environmentIntensity = 0.72;
+    hdr.dispose();
+    pmrem.dispose();
+    return true;
+  } catch (error) {
+    console.warn('[Earth] HDR environment unavailable; using analytic lighting.', error);
     return false;
   }
 }
