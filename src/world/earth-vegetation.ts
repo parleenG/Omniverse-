@@ -170,7 +170,7 @@ export async function addAuthoredEarthTreeLod(
 
   if (totalPlaced > 0) {
     foliageGroup.traverse((object) => {
-      if (!(object instanceof THREE.InstancedMesh)) return;
+      if (!(object instanceof THREE.InstancedMesh) || !object.name.startsWith('Far LOD')) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       materials.forEach((material) => setDistanceLod(material, 'far', EARTH_TREE_NEAR_LOD_DISTANCE));
     });
