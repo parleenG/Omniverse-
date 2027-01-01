@@ -74,4 +74,11 @@ export function createWater(scene:THREE.Group){
   });
   const water=new THREE.Mesh(geo,material);water.position.set(8,1.25,-30);water.name='Frontier lake';water.receiveShadow=true;scene.add(water);return water;
 }
+
+/** Scrolls the existing lake normal map using absolute elapsed time; no new draw calls or per-frame geometry rebuilds. */
+export function updateWater(water: THREE.Mesh, elapsedSeconds: number): void {
+  if (!(water.material instanceof THREE.MeshPhysicalMaterial) || !water.material.normalMap) return;
+  const time = Number.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
+  water.material.normalMap.offset.set((time * 0.006) % 1, (time * 0.0028) % 1);
+}
 export function createFoliage(scene:THREE.Group){const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.25,3.2,6),new THREE.MeshStandardMaterial({color:0x594332,roughness:1}),420),leaf=new THREE.InstancedMesh(new THREE.ConeGeometry(1.45,5.2,7),new THREE.MeshStandardMaterial({color:0x315b43,roughness:.92}),420),o=new THREE.Object3D();let n=0;for(let x=-190;x<190&&n<420;x+=9)for(let z=-190;z<190&&n<420;z+=9){const px=x+(hash(x,z)-.5)*7,pz=z+(hash(z,x)-.5)*7,h=heightAt(px,pz);if(h<2||Math.abs(px+pz*.22)<30||hash(px,pz)<.28)continue;const s=.65+hash(pz,px)*.9;o.position.set(px,h+1.5*s,pz);o.scale.setScalar(s);o.rotation.y=hash(px+3,pz)*Math.PI*2;o.updateMatrix();trunk.setMatrixAt(n,o.matrix);trunk.setColorAt(n,new THREE.Color().setHSL(.075+hash(px,pz)*.035,.28,.22+hash(pz,px)*.12));o.position.y=h+4.1*s;o.updateMatrix();leaf.setMatrixAt(n,o.matrix);leaf.setColorAt(n,new THREE.Color().setHSL(.27+hash(px+7,pz)*.1,.34+hash(pz,px+9)*.28,.2+hash(px,pz+11)*.2));n++}trunk.count=leaf.count=n;trunk.castShadow=leaf.castShadow=true;scene.add(trunk,leaf)}
