@@ -25,18 +25,14 @@ export async function applyPolyHavenForestGround(
 ): Promise<boolean> {
   const loader = new THREE.TextureLoader();
   try {
-    const [albedo, normal, roughness, rockAlbedo, rockRoughness] = await Promise.all([
+    const [albedo, normal, roughness] = await Promise.all([
       loader.loadAsync(POLYHAVEN_FOREST_GROUND_ASSETS[0]),
       loader.loadAsync(POLYHAVEN_FOREST_GROUND_ASSETS[1]),
-      loader.loadAsync(POLYHAVEN_FOREST_GROUND_ASSETS[2]),
-      loader.loadAsync(POLYHAVEN_ROCK_GROUND_ASSETS[0]),
-      loader.loadAsync(POLYHAVEN_ROCK_GROUND_ASSETS[1])
+      loader.loadAsync(POLYHAVEN_FOREST_GROUND_ASSETS[2])
     ]);
-
-    for (const texture of [albedo, normal, roughness, rockAlbedo, rockRoughness]) {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.repeat.set(texture === rockAlbedo || texture === rockRoughness ? 0.35 : 52.5, texture === rockAlbedo || texture === rockRoughness ? 0.35 : 52.5);
+    for (const texture of [albedo, normal, roughness]) {
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(52.5, 52.5);
       texture.anisotropy = Math.max(1, anisotropy);
       texture.generateMipmaps = true;
       texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -44,29 +40,45 @@ export async function applyPolyHavenForestGround(
     albedo.colorSpace = THREE.SRGBColorSpace;
     normal.colorSpace = THREE.NoColorSpace;
     roughness.colorSpace = THREE.NoColorSpace;
-    rockAlbedo.colorSpace = THREE.SRGBColorSpace;
-    rockRoughness.colorSpace = THREE.NoColorSpace;
-
     material.map = albedo;
     material.normalMap = normal;
     material.normalScale.set(0.72, 0.72);
     material.roughnessMap = roughness;
     material.roughness = 1;
-    material.userData.earthRockAlbedo = rockAlbedo;
-    material.userData.earthRockRoughness = rockRoughness;
-    const rockAlbedoUniform = material.userData.earthRockAlbedoUniform as { value: THREE.Texture } | undefined;
-    const rockRoughnessUniform = material.userData.earthRockRoughnessUniform as { value: THREE.Texture } | undefined;
-    if (rockAlbedoUniform) rockAlbedoUniform.value = rockAlbedo;
-    if (rockRoughnessUniform) rockRoughnessUniform.value = rockRoughness;
+    material.userData.visualAssetSource = 'Poly Haven / Forest Ground 01 / CC0';
     material.needsUpdate = true;
-    material.userData.visualAssetSource = 'Poly Haven / Forest Ground 01 + Rock Ground / CC0';
-    return true;
   } catch (error) {
-    // Keep the existing procedural material if the player is offline or the
-    // public asset host is unavailable.
-    console.warn('[Earth] Photoscanned ground maps unavailable; using fallback.', error);
+    console.warn('[Earth] Forest ground PBR maps unavailable; using procedural fallback.', error);
     return false;
   }
+
+  // Rock maps are an optional second layer: a failed rock download must not
+  // discard the successfully loaded forest-ground PBR set.
+  try {
+    const [rockAlbedo, rockRoughness] = await Promise.all([
+      loader.loadAsync(POLYHAVEN_ROCK_GROUND_ASSETS[0]),
+      loader.loadAsync(POLYHAVEN_ROCK_GROUND_ASSETS[1])
+    ]);
+    for (const texture of [rockAlbedo, rockRoughness]) {
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = Math.max(1, anisotropy);
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+    }
+    rockAlbedo.colorSpace = THREE.SRGBColorSpace;
+    rockRoughness.colorSpace = THREE.NoColorSpace;
+    material.userData.earthRockAlbedo = rockAlbedo;
+    material.userData.earthRockRoughness = rockRoughness;
+    const albedoUniform = material.userData.earthRockAlbedoUniform as { value: THREE.Texture } | undefined;
+    const roughnessUniform = material.userData.earthRockRoughnessUniform as { value: THREE.Texture } | undefined;
+    if (albedoUniform) albedoUniform.value = rockAlbedo;
+    if (roughnessUniform) roughnessUniform.value = rockRoughness;
+    material.userData.visualAssetSource = 'Poly Haven / Forest Ground 01 + Rock Ground / CC0';
+    material.needsUpdate = true;
+  } catch (error) {
+    console.warn('[Earth] Rock overlay unavailable; retaining forest-ground PBR.', error);
+  }
+  return true;
 }
 
 
