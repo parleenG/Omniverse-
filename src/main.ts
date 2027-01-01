@@ -332,7 +332,7 @@ function refreshStationPanel() {
 }
 stationDockButton.addEventListener('click', () => {
   if (!ship || !orbitalStation || !stationBuilt || view !== 'flight' || ship.position.distanceTo(orbitalStation.position) > 16) return;
-  stationDocked = true; shipVelocity.set(0, 0, 0);
+  stationDocked = true; stationNavButton.disabled = false; shipVelocity.set(0, 0, 0);
   ship.position.copy(orbitalStation.position).add(new THREE.Vector3(0, 0, 9));
   stationPanel.classList.remove('hidden');
   document.querySelectorAll('.panel').forEach(panel => { if (panel !== stationPanel) panel.classList.add('hidden'); });
@@ -369,7 +369,7 @@ stationResearchButton.addEventListener('click', () => {
   refreshCivilization(); refreshStationPanel(); saveGame();
 });
 document.querySelector<HTMLButtonElement>('#station-undock')!.addEventListener('click', () => {
-  stationDocked = false; stationPanel.classList.add('hidden'); shipVelocity.set(0, 0, 0);
+  stationDocked = false; stationNavButton.disabled = true; stationPanel.classList.add('hidden'); shipVelocity.set(0, 0, 0);
   refreshStationPanel();
 });
 const bindHold = (button: HTMLButtonElement, setter: (held: boolean) => void) => {
