@@ -90,7 +90,7 @@ let maxShipFuel = 100;
 let shipEngineTier = 0;
 let fuelTankTier = 0;
 let scannerTier = 0;
-const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0 };
+const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0, xenocrystal: 0, isotope: 0, biofibre: 0 };
 const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
 let temporalEra = 'PRESENT';
 let timelineBranch = 'PRIME';
@@ -271,9 +271,9 @@ upgradeButtons.engine.className = upgradeButtons.tank.className = upgradeButtons
 upgradeList.append(upgradeButtons.engine, upgradeButtons.tank, upgradeButtons.scanner);
 document.querySelector('#shipyard')!.append(upgradeList);
 const upgradeCosts = {
-  engine: [{ alloy: 8, crystal: 4 }, { alloy: 14, crystal: 8 }, { alloy: 22, crystal: 14 }],
-  tank: [{ alloy: 6, polymer: 10, energyCell: 3 }, { alloy: 12, polymer: 16, energyCell: 6 }, { alloy: 18, polymer: 24, energyCell: 10 }],
-  scanner: [{ crystal: 5, energyCell: 4, polymer: 4 }, { crystal: 9, energyCell: 7, polymer: 8 }, { crystal: 14, energyCell: 11, polymer: 12 }]
+  engine: [{ alloy: 8, crystal: 4 }, { alloy: 14, crystal: 8 }, { isotope: 6, xenocrystal: 4 }],
+  tank: [{ alloy: 6, polymer: 10, energyCell: 3 }, { alloy: 12, polymer: 16, energyCell: 6 }, { isotope: 8, biofibre: 6, energyCell: 8 }],
+  scanner: [{ crystal: 5, energyCell: 4, polymer: 4 }, { crystal: 9, energyCell: 7, polymer: 8 }, { xenocrystal: 8, isotope: 4, biofibre: 3 }]
 };
 function canAfford(cost: Partial<typeof inventory>) {
   return (Object.keys(cost) as (keyof typeof inventory)[]).every(key => inventory[key] >= (cost[key] || 0));
@@ -309,7 +309,7 @@ upgradeButtons.tank.addEventListener('click', () => buyUpgrade('tank'));
 upgradeButtons.scanner.addEventListener('click', () => buyUpgrade('scanner'));
 
 function refreshShipyard() {
-  inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY CELLS ${inventory.energyCell}/${required.energyCell}`;
+  inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre}`;
   const ready = (Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key]);
   buildShipButton.disabled = !ready || shipBuilt;
   buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'CONSTRUCT STARSHIP' : 'GATHER REQUIRED MATERIALS';
@@ -522,13 +522,16 @@ function animate() {
           node.userData.collected = true;
           node.visible = false;
           researchPoints += 2;
-          if (node.userData.resource === 'isotope') shipFuel = Math.min(maxShipFuel, shipFuel + 12);
+          const rareResource = node.userData.resource as 'xenocrystal' | 'isotope' | 'biofibre';
+          inventory[rareResource]++;
+          if (rareResource === 'isotope') shipFuel = Math.min(maxShipFuel, shipFuel + 12);
           refreshCivilization();
+          refreshShipyard();
           const resourceNodes = activeSurface.group.children.filter(child => !!child.userData.resource);
           const nodeIndex = resourceNodes.indexOf(node);
           if (nodeIndex >= 0) { collectedSurface[selectedDestination] ||= []; collectedSurface[selectedDestination].push(nodeIndex); }
           saveGame();
-          document.querySelector('#landing-readout')!.textContent = 'RESOURCE SECURED: ' + node.userData.resource.toUpperCase() + ' · +2 RESEARCH' + (node.userData.resource === 'isotope' ? ' · FUEL +12' : '');
+          document.querySelector('#landing-readout')!.textContent = 'RESOURCE SECURED: ' + node.userData.resource.toUpperCase() + ' · +2 RESEARCH · ' + rareResource.toUpperCase() + ' +1' + (rareResource === 'isotope' ? ' · FUEL +12' : '');
         }
       }
     } else if (view === 'earth') {
