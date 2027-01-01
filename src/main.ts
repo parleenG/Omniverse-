@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createTerrain, createWater, createFoliage, heightAt, updateWater } from './world/terrain';
+import { createTerrain, createWater, createFoliage, heightAt, updateWater, updateFoliageWind } from './world/terrain';
 import { createEarthSkyDome } from './world/earth-sky';
 import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
@@ -50,7 +50,7 @@ earthWorld.name = 'EARTH FRONTIER';
 scene.add(earthWorld);
 createTerrain(earthWorld);
 const earthWater = createWater(earthWorld);
-createFoliage(earthWorld);
+const earthFoliage = createFoliage(earthWorld);
 earthWorld.add(createEarthSkyDome());
 
 const player = new THREE.Group();
@@ -1331,6 +1331,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.04);
   elapsed += dt;
   updateWater(earthWater, elapsed);
+  updateFoliageWind(earthFoliage, elapsed);
   if (activePlanetaryVisuals && view === 'surface') activePlanetaryVisuals.update(dt);
   productionClock += dt;
   if (constructionRemaining > 0) {
