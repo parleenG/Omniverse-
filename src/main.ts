@@ -1404,7 +1404,7 @@ function animate() {
         if (pickup.visible && pickup.position.distanceTo(player.position) < 2.1 + scannerTier * 0.9) {
           const key = pickup.userData.resource as keyof typeof inventory;
           inventory[key]++;
-          recordFirstExpeditionEvent({ type: 'EARTH_RESOURCE_COLLECTED' });
+          if (key === 'alloy' || key === 'crystal' || key === 'polymer' || key === 'energyCell') recordFirstExpeditionEvent({ type: 'EARTH_RESOURCE_COLLECTED', material: key });
           researchPoints += 1; refreshCivilization(); refreshInfrastructure();
           collectedEarth.push(pickups.indexOf(pickup));
           pickup.visible = false;
