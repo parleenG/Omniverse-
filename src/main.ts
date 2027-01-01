@@ -592,6 +592,7 @@ window.addEventListener('beforeunload', saveGame);
 
 const desiredPosition = new THREE.Vector3();
 const desiredTarget = new THREE.Vector3();
+const flightAtmosphereFog = new THREE.FogExp2(0x86b9d8, 0.001);
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
@@ -712,6 +713,18 @@ function animate() {
       const liveDestination = atlas.destinations.get(selectedDestination);
       if (liveDestination) destinationTarget.copy(liveDestination.position);
       const remaining = ship.position.distanceTo(destinationTarget);
+      const atmosphericWorlds: Record<string, number> = {
+        EARTH: 0x78a9d1, MARS: 0xc87955, VENUS: 0xd9a16a, MERCURY: 0xb5a18b,
+        MOON: 0x9b9ca5, LUNA: 0x9b9ca5, EUROPA: 0x9ccbd9, TITAN: 0xd19a62,
+        ENCELADUS: 0xa8dce8, PLUTO: 0x8eabc3
+      };
+      const atmosphereRange = destinationRadius * 4.5;
+      const atmosphereBlend = 1 - THREE.MathUtils.clamp((remaining - destinationRadius * 1.15) / Math.max(1, atmosphereRange - destinationRadius * 1.15), 0, 1);
+      if (atmosphereBlend > 0.015 && !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:')) {
+        flightAtmosphereFog.color.setHex(atmosphericWorlds[selectedDestination] || 0x8a9eb8);
+        flightAtmosphereFog.density = 0.00035 + atmosphereBlend * 0.0065;
+        scene.fog = flightAtmosphereFog;
+      } else scene.fog = null;
       const nonLandable = selectedDestination.startsWith('SYSTEM:') || selectedDestination.startsWith('GALAXY:') || ['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination);
       const canLand = remaining < destinationRadius + 9 && !nonLandable;
       surfaceAction.classList.toggle('visible', canLand);
