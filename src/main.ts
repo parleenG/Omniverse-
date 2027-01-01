@@ -322,7 +322,7 @@ advanceCiv.addEventListener('click', () => {
       const angle = civilizationTier * 2.399;
       const latitude = Math.sin(civilizationTier * 1.7) * 0.55;
       const normal = new THREE.Vector3(Math.cos(latitude) * Math.cos(angle), Math.sin(latitude), Math.cos(latitude) * Math.sin(angle));
-      structure.position.copy(normal).multiplyScalar(activeSurface.radius + 0.45);
+      structure.position.copy(normal).multiplyScalar(samplePlanetSurfaceRadius(selectedDestination, surfaceBiome, normal, activeSurface.radius) + 0.45);
       structure.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
       activeSurface.group.add(structure);
     } else {
