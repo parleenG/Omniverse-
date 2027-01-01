@@ -67,7 +67,7 @@ This document is the execution source of truth for the active Three.js branch. T
 ### Phase B — Complete the single-player campaign loop
 **Goal:** Give the player a coherent reason to explore and progress.
 
-- [x] Add a persistent first-expedition objective tracker covering the exact starter material mix, engineer construction, manual launch, planetary landing, rare-sample collection and return to Earth. A richer voiced/interactive tutorial with contextual control prompts remains open.
+- [x] Add a persistent first-expedition objective tracker covering the exact starter material mix, engineer construction, manual launch, planetary landing, rare-sample collection and return to Earth. Stage-aware engineer guidance now reinforces each objective; a richer voiced tutorial, contextual control highlights and skip/replay controls remain open.
 - [ ] Build a mission/contract runtime for exploration, surveying, delivery, station construction and story events.
 - [ ] Integrate quest objectives with actual collection, landing, dialogue, construction and timeline events.
 - [ ] Add authored NPC engineer dialogue and station service feedback (local deterministic content; no remote LLM dependency).
