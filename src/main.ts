@@ -17,7 +17,6 @@ const mobileGPU = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const qualityCap = mobileGPU ? 1.25 : 1.75;
 let renderScale = Math.min(devicePixelRatio, qualityCap);
 let qualitySampleTime = 0;
-let qualityFrameCount = 0;
 const renderer = new THREE.WebGLRenderer({ antialias: !mobileGPU, powerPreference: 'high-performance', stencil: false, depth: true });
 renderer.setPixelRatio(renderScale);
 renderer.setSize(innerWidth, innerHeight);
@@ -603,7 +602,6 @@ function animate() {
     const measuredFps = frames / fpsTime;
     fpsLabel.textContent = `${Math.round(measuredFps)} FPS`;
     qualitySampleTime += fpsTime;
-    qualityFrameCount++;
     if (qualitySampleTime >= 3 && mobileGPU) {
       const targetScale = measuredFps < 38 ? Math.max(0.75, renderScale - 0.12) : measuredFps > 55 ? Math.min(qualityCap, renderScale + 0.05) : renderScale;
       if (Math.abs(targetScale - renderScale) >= 0.04) {
