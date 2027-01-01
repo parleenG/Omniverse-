@@ -58,7 +58,8 @@ This document is the execution source of truth for the active Three.js branch. T
 - [x] Add layered Earth terrain albedo, procedural normal detail and per-instance foliage/bark color variation.
 - [x] Add a lightweight atmospheric sky dome with horizon/zenith gradient and solar scattering.
 - [x] Add a detailed lake surface with generated wave-normal detail, geometric ripples and physical water response.
-- [ ] Finish Earth into a high-detail environment: animated cloud/weather presentation and cinematic lighting.
+- [x] Add a separately animated procedural orbital cloud deck to the Earth atlas model.
+- [ ] Finish Earth into a high-detail environment: surface weather systems, cloud-shadow approximation and cinematic lighting.
 - [x] Add animated procedural turbulent accretion-disk shading to the black-hole visual.
 - [x] Add a radial band-and-gap shader for Saturn's ring system.
 - [x] Add three animated procedural nebula cloud layers and separate near/mid/distant starfield depth layers with subtle parallax.
