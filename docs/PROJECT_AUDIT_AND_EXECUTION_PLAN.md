@@ -56,7 +56,8 @@ This document is the execution source of truth for the active Three.js branch. T
 - [x] Add a reusable Fresnel atmosphere shell and procedural animated cloud deck to planetary surface scenes.
 - [x] Replace flat-only atlas planet colors with generated, mipmapped albedo textures; add banded procedural variation for gas giants and differentiated Earth/rocky-world palettes.
 - [x] Add layered Earth terrain albedo, procedural normal detail and per-instance foliage/bark color variation.
-- [ ] Finish Earth into a high-detail environment: realistic ocean response, cloud/weather presentation, atmospheric sky and cinematic lighting.
+- [x] Add a lightweight atmospheric sky dome with horizon/zenith gradient and solar scattering.
+- [ ] Finish Earth into a high-detail environment: realistic ocean response, animated cloud/weather presentation and cinematic lighting.
 - [ ] Upgrade the celestial atlas with high-detail planet surface maps, gas-giant cloud bands, rings, moons, starfield depth, nebula volume and improved black-hole/wormhole effects.
 - [x] Add biome-cached PBR normal/roughness maps, higher-density spherical terrain chunks and clearcoat variation for icy/volcanic planetary surfaces.
 - [ ] Finish every explorable spherical world with richer authored rock/ice/volcanic formations, vegetation and atmospheric color grading.
