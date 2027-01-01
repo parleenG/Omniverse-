@@ -610,8 +610,8 @@ function refreshShipyard() {
     shipClassButtons[kind].classList.toggle('selected', (shipBuilt ? selectedRefitClass : shipClass) === kind);
     shipClassButtons[kind].disabled = false;
   }
-  buildShipButton.disabled = !ready || shipBuilt;
-  buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
+  buildShipButton.disabled = !ready || shipBuilt || constructionRemaining > 0;
+  buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : constructionRemaining > 0 ? 'ENGINEERS BUILDING · ' + Math.ceil(constructionRemaining) + ' SEC' : ready ? 'START CONSTRUCTION' : 'MATERIALS NOT YET SUBMITTED';
   launchShipButton.disabled = !shipBuilt;
   refuelButton.disabled = !shipBuilt || view !== 'earth' || inventory.energyCell < 1 || shipFuel >= maxShipFuel;
   refuelButton.textContent = !shipBuilt ? 'REFUELING LOCKED · CONSTRUCT STARSHIP' : view !== 'earth' ? 'REFUEL AT EARTH SHIPYARD' : shipFuel >= maxShipFuel ? 'FUEL TANK FULL' : 'REFUEL +20 · 1 ENERGY CELL · CURRENT ' + Math.round(shipFuel) + '/' + maxShipFuel;
