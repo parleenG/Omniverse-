@@ -401,6 +401,7 @@ function animate() {
       const nonLandable = selectedDestination.startsWith('SYSTEM:') || selectedDestination.startsWith('GALAXY:') || ['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination);
       const canLand = remaining < destinationRadius + 9 && !nonLandable;
       surfaceAction.classList.toggle('visible', canLand);
+      if (canLand) surfaceAction.textContent = 'LAND ON WORLD';
       shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · ' + (canLand ? 'LANDING WINDOW AVAILABLE' : 'KEEP PILOTING');
     }
     if (view === 'earth') sun.position.set(-90 + Math.sin(elapsed * 0.018) * 90, 80 + Math.cos(elapsed * 0.018) * 45, 70);
