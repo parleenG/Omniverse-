@@ -554,14 +554,15 @@ function getSelectedBlueprint() { return getShipBlueprint(selectedBlueprintId); 
 function refreshBlueprintCatalog() {
   blueprintSelector.innerHTML = '';
   const available = SHIP_BLUEPRINTS.filter(blueprint => blueprint.tier <= civilizationTier + 1);
-  for (const blueprint of available) {
+  for (const blueprint of SHIP_BLUEPRINTS) {
+    const unlocked = blueprint.tier <= civilizationTier + 1;
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'blueprint-option' + (blueprint.id === selectedBlueprintId ? ' selected' : '');
-    button.disabled = shipBuilt;
-    button.innerHTML = '<strong>' + blueprint.name + '</strong><small>' + blueprint.family + ' · TIER ' + blueprint.tier + '</small>';
+    button.className = 'blueprint-option' + (blueprint.id === selectedBlueprintId ? ' selected' : '') + (!unlocked ? ' locked' : '');
+    button.disabled = shipBuilt || !unlocked;
+    button.innerHTML = '<strong>' + blueprint.name + '</strong><small>' + (unlocked ? blueprint.family + ' · TIER ' + blueprint.tier : 'LOCKED · UNLOCK TYPE ' + Math.max(0, blueprint.tier - 1)) + '</small>';
     button.addEventListener('click', () => {
-      if (shipBuilt) return;
+      if (shipBuilt || !unlocked) return;
       selectedBlueprintId = blueprint.id;
       shipConfiguration = { speed: 0, fuel: 0, cargo: 0, durability: 0 };
       for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].value = '0';
@@ -576,7 +577,7 @@ function refreshBlueprintCatalog() {
   const locked = SHIP_BLUEPRINTS.length - available.length;
   const note = document.createElement('small');
   note.className = 'blueprint-locked-note';
-  note.textContent = locked ? locked + ' advanced designs unlock as civilization technology advances.' : 'All current blueprint variants discovered.';
+  note.textContent = locked ? locked + ' of ' + SHIP_BLUEPRINTS.length + ' designs locked. Advance civilization technology to unlock them.' : 'All current blueprint variants discovered.';
   blueprintSelector.append(note);
 }
 function refreshBlueprintDetails() {
