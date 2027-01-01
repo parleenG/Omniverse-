@@ -24,7 +24,7 @@ All 18 dedicated files now exist. System 01 is fully documented from the current
 
 | Order | System | Dedicated document | Status |
 |---:|---|---|---|
-| 01 | Earth environment: terrain, water, foliage, sky and lighting | [01-earth-environment.md](01-earth-environment.md) | Documented; lake animation and instanced foliage wind added, CI passed |
+| 01 | Earth environment: terrain, water, foliage, sky and lighting | [01-earth-environment.md](01-earth-environment.md) | Active; lake flow, depth tint, animated shoreline foam and instanced foliage wind implemented; latest CI pending |
 | 02 | Planetary surfaces, biomes, resources and local atmosphere | [02-planetary-surfaces.md](02-planetary-surfaces.md) | Scaffold; audit after System 01 |
 | 03 | Celestial atlas: stars, planets, moons, nebulae, black holes and wormholes | [03-celestial-atlas.md](03-celestial-atlas.md) | Scaffold; audit when active |
 | 04 | Renderer: materials, lighting, shadows, post-processing and quality tiers | [04-renderer-and-quality.md](04-renderer-and-quality.md) | Scaffold; audit when active |
