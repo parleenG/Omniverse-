@@ -95,6 +95,7 @@ Current focused automated tests:
 - `tests/earth-sky.test.mjs` verifies the sky dome is a Mesh with ShaderMaterial, expected name, disabled depth writing, disabled frustum culling and sun-direction shader input.
 - `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset and invalid-time handling.
 - `tests/earth-foliage.test.mjs` verifies bounded instancing, shader wind injection, uniform updates and invalid-time handling.
+- CI run `53126627011` completed successfully for the foliage-wind test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
 Current validation limitations:
 - There is no dedicated Node test for CanvasTexture ground albedo/normal generation, because those functions require browser Canvas APIs.
