@@ -63,23 +63,44 @@ export function createWater(scene:THREE.Group){
   normalMap.wrapS=normalMap.wrapT=THREE.RepeatWrapping;normalMap.repeat.set(5,3);normalMap.generateMipmaps=true;normalMap.minFilter=THREE.LinearMipmapLinearFilter;normalMap.needsUpdate=true;
   const geo=new THREE.PlaneGeometry(300,90,128,48);geo.rotateX(-Math.PI/2);
   const positions=geo.attributes.position as THREE.BufferAttribute;
+  const uv=geo.attributes.uv as THREE.BufferAttribute;
+  const shallow=new THREE.Color(0x78b7ae),deep=new THREE.Color(0x164c68),vertexColor=new THREE.Color(),colors:number[]=[];
   for(let i=0;i<positions.count;i++){
-    const x=positions.getX(i),z=positions.getZ(i);
+    const x=positions.getX(i),z=positions.getZ(i),u=uv.getX(i),v=uv.getY(i);
     positions.setY(i,Math.sin(x*.055+z*.031)*.045+Math.cos(z*.09-x*.018)*.025);
+    const edgeDistance=Math.min(u,1-u,v,1-v);
+    const shelf=1-THREE.MathUtils.smoothstep(edgeDistance,.018,.22);
+    vertexColor.copy(deep).lerp(shallow,shelf*.92);
+    colors.push(vertexColor.r,vertexColor.g,vertexColor.b);
   }
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geo.computeVertexNormals();
   const material=new THREE.MeshPhysicalMaterial({
-    color:0x347f91,metalness:.08,roughness:.14,normalMap,normalScale:new THREE.Vector2(.32,.32),
-    transparent:true,opacity:.88,clearcoat:1,clearcoatRoughness:.07,ior:1.333,reflectivity:.86
+    color:0xffffff,vertexColors:true,metalness:.08,roughness:.14,normalMap,normalScale:new THREE.Vector2(.32,.32),
+    transparent:true,opacity:.9,clearcoat:1,clearcoatRoughness:.07,ior:1.333,reflectivity:.86
   });
+  material.userData.waterTime=0;
+  material.onBeforeCompile=(shader)=>{
+    shader.uniforms.uWaterTime={value:material.userData.waterTime as number};
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform float uWaterTime;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float shoreEdge=min(min(vUv.x,1.0-vUv.x),min(vUv.y,1.0-vUv.y));
+      float shoreNoise=sin(vUv.x*190.0+uWaterTime*.7)*sin(vUv.y*145.0-uWaterTime*.5);
+      float shoreFoam=(1.0-smoothstep(.006,.032,shoreEdge))*smoothstep(-.2,.5,shoreNoise);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.86,.82),shoreFoam*.42);`);
+    material.userData.waterTimeUniform=shader.uniforms.uWaterTime;
+  };
   const water=new THREE.Mesh(geo,material);water.position.set(8,1.25,-30);water.name='Frontier lake';water.receiveShadow=true;scene.add(water);return water;
 }
 
-/** Scrolls the existing lake normal map using absolute elapsed time; no new draw calls or per-frame geometry rebuilds. */
+/** Updates lake surface flow and shader shoreline detail without rebuilding geometry or adding draw calls. */
 export function updateWater(water: THREE.Mesh, elapsedSeconds: number): void {
   if (!(water.material instanceof THREE.MeshPhysicalMaterial) || !water.material.normalMap) return;
   const time = Number.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
   water.material.normalMap.offset.set((time * 0.006) % 1, (time * 0.0028) % 1);
+  water.material.userData.waterTime=time;
+  const uniform=water.material.userData.waterTimeUniform as {value:number}|undefined;
+  if(uniform)uniform.value=time;
 }
 export function createFoliage(scene:THREE.Group):THREE.InstancedMesh{
   const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.25,3.2,6),new THREE.MeshStandardMaterial({color:0x594332,roughness:1}),420);
