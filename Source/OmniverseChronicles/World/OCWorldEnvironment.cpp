@@ -38,7 +38,7 @@ AOCWorldEnvironment::AOCWorldEnvironment()
     SkyLight->SetMobility(EComponentMobility::Movable);
     SkyLight->SourceType = ESkyLightSourceType::SLS_CapturedScene;
     SkyLight->bRealTimeCapture = false;
-    SkyLight->SetIntensity(0.8f);
+    SkyLight->SetIntensity(DayAmbientIntensity);
 
     HeightFog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("HeightFog"));
     HeightFog->SetupAttachment(SceneRoot);
@@ -106,8 +106,19 @@ void AOCWorldEnvironment::UpdateSun()
     {
         const float Night = 1.0f - Daylight;
         MoonLight->SetWorldRotation(FRotator(-SolarPitch - 180.0f, 145.0f, 0.0f));
-        MoonLight->SetIntensity(0.22f * Night);
+        MoonLight->SetIntensity(MoonlightIntensity * Night);
         MoonLight->SetVisibility(Night > 0.02f);
+    }
+
+    // Keep ambient fill in step with the solar cycle without enabling the
+    // expensive real-time sky capture path on mobile hardware.
+    if (SkyLight)
+    {
+        SkyLight->SetIntensity(FMath::Lerp(NightAmbientIntensity, DayAmbientIntensity, Daylight));
+        SkyLight->SetLightColor(FLinearColor::LerpUsingHSV(
+            FLinearColor(0.30f, 0.37f, 0.55f),
+            FLinearColor(1.0f, 0.96f, 0.88f),
+            Daylight));
     }
 }
 
