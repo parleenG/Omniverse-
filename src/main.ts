@@ -553,7 +553,11 @@ refuelButton.addEventListener('click', () => {
 document.querySelector('#shipyard')!.append(refuelButton);
 
 function getSelectedBlueprint() { return getShipBlueprint(selectedBlueprintId); }
+let lastBlueprintCatalogKey = '';
 function refreshBlueprintCatalog() {
+  const catalogKey = civilizationTier + ':' + shipBuilt + ':' + blueprintSearch.value.trim().toLowerCase() + ':' + selectedBlueprintId;
+  if (catalogKey === lastBlueprintCatalogKey) return;
+  lastBlueprintCatalogKey = catalogKey;
   blueprintSelector.innerHTML = '';
   const available = SHIP_BLUEPRINTS.filter(blueprint => blueprint.tier <= civilizationTier + 1);
   const query = blueprintSearch.value.trim().toLowerCase();
