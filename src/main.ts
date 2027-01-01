@@ -108,11 +108,32 @@ let suitTier = 0;
 let suitIntegrity = 100;
 let hazardTick = 0;
 const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0, xenocrystal: 0, isotope: 0, biofibre: 0, fuelCanister: 0 };
-function cargoCapacityForClass(kind: ShipClass = shipClass) { return kind === 'SCOUT' ? 24 : kind === 'HAULER' ? 72 : 40; }
+function cargoCapacityForClass(_kind: ShipClass = shipClass) { return configuredStats(shipBuilt ? activeBlueprintId : selectedBlueprintId, shipConfiguration).cargo; }
 function rareCargoUsed() { return inventory.xenocrystal + inventory.isotope + inventory.biofibre; }
 function cargoUsed() { return rareCargoUsed() + inventory.fuelCanister * 8; }
 function hasRareCargoSpace(amount = 1) { return cargoUsed() + amount <= cargoCapacityForClass(); }
-let required: Partial<typeof inventory> = { ...getShipBlueprint(STARTER_BLUEPRINT_ID).materials };
+type ShipConfiguration = { speed: 0 | 1 | 2; fuel: 0 | 1 | 2; cargo: 0 | 1 | 2; durability: 0 | 1 | 2 };
+let shipConfiguration: ShipConfiguration = { speed: 0, fuel: 0, cargo: 0, durability: 0 };
+function configuredRequirements(blueprintId: string, config: ShipConfiguration): Partial<typeof inventory> {
+  const result: Partial<typeof inventory> = { ...getShipBlueprint(blueprintId).materials };
+  const add = (key: keyof typeof inventory, amount: number) => { result[key] = (result[key] || 0) + amount; };
+  add('alloy', config.speed * 6 + config.fuel * 4 + config.cargo * 8 + config.durability * 10);
+  add('crystal', config.speed * 4 + config.durability * 2);
+  add('polymer', config.fuel * 6 + config.cargo * 8 + config.durability * 6);
+  add('energyCell', config.speed * 2 + config.fuel * 3);
+  return result;
+}
+function configuredStats(blueprintId: string, config: ShipConfiguration) {
+  const blueprint = getShipBlueprint(blueprintId);
+  return {
+    speed: Math.round(blueprint.speed * (1 + config.speed * 0.12)),
+    fuel: Math.round(blueprint.fuel * (1 + config.fuel * 0.25)),
+    cargo: Math.round(blueprint.cargo * (1 + config.cargo * 0.2)),
+    durability: Math.round(blueprint.durability * (1 + config.durability * 0.2)),
+    range: Number((blueprint.range * (1 + config.fuel * 0.12 + config.speed * 0.04)).toFixed(2))
+  };
+}
+let required: Partial<typeof inventory> = configuredRequirements(STARTER_BLUEPRINT_ID, shipConfiguration);
 let selectedBlueprintId = STARTER_BLUEPRINT_ID;
 let activeBlueprintId = STARTER_BLUEPRINT_ID;
 const workshopDeposits: Record<string, Partial<typeof inventory>> = {};
@@ -147,6 +168,7 @@ type OmniverseSave = {
   selectedBlueprintId?: string;
   activeBlueprintId?: string;
   workshopDeposits?: Record<string, Partial<typeof inventory>>;
+  shipConfiguration?: ShipConfiguration;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -160,8 +182,10 @@ try {
 if (saveSnapshot.inventory) Object.assign(inventory, saveSnapshot.inventory);
 selectedBlueprintId = saveSnapshot.selectedBlueprintId || STARTER_BLUEPRINT_ID;
 activeBlueprintId = saveSnapshot.activeBlueprintId || selectedBlueprintId;
+if (saveSnapshot.shipConfiguration) shipConfiguration = { ...shipConfiguration, ...saveSnapshot.shipConfiguration };
+shipConfiguration = { speed: THREE.MathUtils.clamp(shipConfiguration.speed, 0, 2) as 0 | 1 | 2, fuel: THREE.MathUtils.clamp(shipConfiguration.fuel, 0, 2) as 0 | 1 | 2, cargo: THREE.MathUtils.clamp(shipConfiguration.cargo, 0, 2) as 0 | 1 | 2, durability: THREE.MathUtils.clamp(shipConfiguration.durability, 0, 2) as 0 | 1 | 2 };
 if (saveSnapshot.workshopDeposits) Object.assign(workshopDeposits, saveSnapshot.workshopDeposits);
-required = { ...getShipBlueprint(selectedBlueprintId).materials };
+required = configuredRequirements(selectedBlueprintId, shipConfiguration);
 researchPoints = Number(saveSnapshot.researchPoints) || 0;
 civilizationTier = THREE.MathUtils.clamp(Number(saveSnapshot.civilizationTier) || 0, 0, 10);
 if (saveSnapshot.infrastructure) Object.assign(infrastructure, saveSnapshot.infrastructure);
@@ -179,7 +203,7 @@ fuelTankTier = THREE.MathUtils.clamp(Number(saveSnapshot.fuelTankTier) || 0, 0, 
 scannerTier = THREE.MathUtils.clamp(Number(saveSnapshot.scannerTier) || 0, 0, 3);
 suitTier = THREE.MathUtils.clamp(Number(saveSnapshot.suitTier) || 0, 0, 3);
 suitIntegrity = THREE.MathUtils.clamp(Number(saveSnapshot.suitIntegrity ?? 100), 0, 100);
-maxShipFuel = 100 + fuelTankTier * 25;
+maxShipFuel = configuredStats(shipBuilt ? activeBlueprintId : selectedBlueprintId, shipConfiguration).fuel + fuelTankTier * 25;
 shipFuel = THREE.MathUtils.clamp(Number(saveSnapshot.shipFuel ?? maxShipFuel), 0, maxShipFuel);
 for (let tier = 1; tier <= civilizationTier; tier++) {
   const structure = createCivilizationStructure(tier);
@@ -207,7 +231,7 @@ function saveGame() {
       collectedEarth,
       collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
       shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity,
-      selectedBlueprintId, activeBlueprintId, workshopDeposits
+      selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
 }
@@ -362,6 +386,22 @@ const destinationList = document.querySelector<HTMLDivElement>('#destination-lis
 const inventoryReadout = document.querySelector<HTMLDivElement>('#inventory-readout')!;
 const shipStatus = document.querySelector<HTMLDivElement>('#ship-status')!;
 const blueprintSelector = document.createElement('div'); blueprintSelector.className = 'blueprint-list';
+const configurationPanel = document.createElement('div'); configurationPanel.className = 'blueprint-config';
+const configurationSelects = {} as Record<keyof ShipConfiguration, HTMLSelectElement>;
+for (const [key, label] of [['speed','SPEED'],['fuel','FUEL'],['cargo','CARGO'],['durability','HULL DURABILITY']] as const) {
+  const wrapper = document.createElement('label'); wrapper.textContent = label;
+  const select = document.createElement('select');
+  [['STANDARD',0],['ENHANCED',1],['EXTREME',2]].forEach(([name,value]) => { const option = document.createElement('option'); option.textContent = String(name); option.value = String(value); select.append(option); });
+  select.value = String(shipConfiguration[key]);
+  select.addEventListener('change', () => {
+    const deposits = workshopDeposits[selectedBlueprintId] || {};
+    if (Object.values(deposits).some(value => (value || 0) > 0)) { select.value = String(shipConfiguration[key]); return; }
+    shipConfiguration[key] = Number(select.value) as 0 | 1 | 2;
+    required = configuredRequirements(selectedBlueprintId, shipConfiguration);
+    saveGame(); refreshShipyard();
+  });
+  configurationSelects[key] = select; wrapper.append(select); configurationPanel.append(wrapper);
+}
 const blueprintDetails = document.createElement('div'); blueprintDetails.className = 'blueprint-details';
 const submitMaterialsButton = document.createElement('button'); submitMaterialsButton.className = 'ship-action secondary'; submitMaterialsButton.type = 'button'; submitMaterialsButton.textContent = 'SUBMIT MATERIALS TO ENGINEERS';
 const buildShipButton = document.querySelector<HTMLButtonElement>('#build-ship')!;
@@ -405,7 +445,8 @@ for (const kind of ['EXPLORER', 'SCOUT', 'HAULER'] as ShipClass[]) {
   shipClassButtons[kind] = button; shipClassSelector.append(button);
 }
 buildShipButton.parentElement?.insertBefore(blueprintSelector, inventoryReadout.nextSibling);
-buildShipButton.parentElement?.insertBefore(blueprintDetails, blueprintSelector.nextSibling);
+buildShipButton.parentElement?.insertBefore(configurationPanel, blueprintSelector.nextSibling);
+buildShipButton.parentElement?.insertBefore(blueprintDetails, configurationPanel.nextSibling);
 buildShipButton.parentElement?.insertBefore(submitMaterialsButton, buildShipButton);
 buildShipButton.parentElement?.insertBefore(shipClassSelector, buildShipButton);
 buildShipButton.parentElement?.insertBefore(refitButton, buildShipButton.nextSibling);
@@ -451,7 +492,7 @@ function buyUpgrade(kind: keyof typeof upgradeButtons) {
   if (!shipBuilt || !cost || !canAfford(cost)) return;
   payCost(cost);
   if (kind === 'engine') shipEngineTier++;
-  if (kind === 'tank') { fuelTankTier++; maxShipFuel = 100 + fuelTankTier * 25; shipFuel = Math.min(maxShipFuel, shipFuel + 25); }
+  if (kind === 'tank') { fuelTankTier++; maxShipFuel = configuredStats(activeBlueprintId, shipConfiguration).fuel + fuelTankTier * 25; shipFuel = Math.min(maxShipFuel, shipFuel + 25); }
   if (kind === 'scanner') scannerTier++;
   if (kind === 'suit') { suitTier++; suitIntegrity = 100; }
   refreshShipyard(); saveGame();
@@ -503,7 +544,9 @@ function refreshBlueprintCatalog() {
     button.addEventListener('click', () => {
       if (shipBuilt) return;
       selectedBlueprintId = blueprint.id;
-      required = { ...blueprint.materials };
+      shipConfiguration = { speed: 0, fuel: 0, cargo: 0, durability: 0 };
+      for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].value = '0';
+      required = configuredRequirements(blueprint.id, shipConfiguration);
       shipClass = blueprint.hull;
       selectedRefitClass = shipClass;
       saveGame();
@@ -520,16 +563,17 @@ function refreshBlueprintCatalog() {
 function refreshBlueprintDetails() {
   const blueprint = getSelectedBlueprint();
   const deposited = workshopDeposits[blueprint.id] || {};
-  const rows = Object.entries(blueprint.materials).map(([key, amount]) => {
+  const rows = Object.entries(required).map(([key, amount]) => {
     const material = key as keyof typeof inventory;
     const submitted = deposited[material] || 0;
     const remaining = Math.max(0, amount - submitted);
-    const available = inventory[material] || 0;
     return key.toUpperCase() + ' · ' + submitted + '/' + amount + ' SUBMITTED · ' + remaining + ' NEEDED' + (remaining ? ' · ' + getMaterialSearchIntel(material as Parameters<typeof getMaterialSearchIntel>[0]) : '');
   });
-  blueprintDetails.textContent = blueprint.name + ' · ' + blueprint.description + '\nSPEED ' + blueprint.speed + ' · FUEL ' + blueprint.fuel + ' · CARGO ' + blueprint.cargo + ' · DURABILITY ' + blueprint.durability + ' · RANGE ' + blueprint.range + 'x\n' + rows.join('\n') + '\nRegional guidance only: explore the indicated broad area; no exact deposit coordinates are provided.';
-  const allSubmitted = Object.entries(blueprint.materials).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= amount);
-  const canSubmit = Object.entries(blueprint.materials).some(([key, amount]) => (inventory[key as keyof typeof inventory] || 0) > 0 && (deposited[key as keyof typeof inventory] || 0) < amount);
+  const stats = configuredStats(blueprint.id, shipConfiguration);
+  blueprintDetails.textContent = blueprint.name + ' · ' + blueprint.description + '\nSPEED ' + stats.speed + ' · FUEL ' + stats.fuel + ' · CARGO ' + stats.cargo + ' · DURABILITY ' + stats.durability + ' · RANGE ' + stats.range + 'x\n' + rows.join('\n') + '\nRegional guidance only: explore the indicated broad area; no exact deposit coordinates are provided.';
+  for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].disabled = shipBuilt || Object.values(deposited).some(value => (value || 0) > 0);
+  const allSubmitted = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= amount);
+  const canSubmit = Object.entries(required).some(([key, amount]) => (inventory[key as keyof typeof inventory] || 0) > 0 && (deposited[key as keyof typeof inventory] || 0) < amount);
   submitMaterialsButton.disabled = shipBuilt || !canSubmit;
   submitMaterialsButton.textContent = allSubmitted ? 'ALL MATERIALS SUBMITTED · ENGINEERS READY' : 'SUBMIT AVAILABLE MATERIALS TO ENGINEERS';
   buildShipButton.disabled = shipBuilt || !allSubmitted;
@@ -539,7 +583,7 @@ submitMaterialsButton.addEventListener('click', () => {
   if (shipBuilt) return;
   const blueprint = getSelectedBlueprint();
   const deposited = workshopDeposits[blueprint.id] ||= {};
-  for (const [key, amount] of Object.entries(blueprint.materials)) {
+  for (const [key, amount] of Object.entries(required)) {
     const material = key as keyof typeof inventory;
     const remaining = Math.max(0, amount - (deposited[material] || 0));
     const submitted = Math.min(inventory[material] || 0, remaining);
@@ -582,6 +626,7 @@ function createStarship() {
   ship.userData.shipClass = shipClass;
   ship.userData.blueprintId = activeBlueprintId;
   ship.userData.blueprintName = getShipBlueprint(activeBlueprintId).name;
+  ship.userData.blueprintStats = configuredStats(activeBlueprintId, shipConfiguration);
   const hullGeometry = shipClass === 'SCOUT' ? new THREE.ConeGeometry(0.92, 5.6, 10) : shipClass === 'HAULER' ? new THREE.BoxGeometry(5.6, 1.55, 2.65) : new THREE.CapsuleGeometry(1.05, 4.8, 6, 12);
   const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: shipClass === 'SCOUT' ? 0x7ca6c5 : shipClass === 'HAULER' ? 0x9b866a : 0x9aaeb9, metalness: 0.78, roughness: 0.28 }));
   hull.rotation.z = shipClass === 'SCOUT' ? -Math.PI / 2 : shipClass === 'HAULER' ? 0 : Math.PI / 2;
@@ -649,6 +694,8 @@ buildShipButton.addEventListener('click', () => {
   if (shipBuilt || !ready) return;
   activeBlueprintId = selectedBlueprintId;
   shipClass = getSelectedBlueprint().hull;
+  maxShipFuel = configuredStats(activeBlueprintId, shipConfiguration).fuel + fuelTankTier * 25;
+  shipFuel = maxShipFuel;
   createStarship();
   saveGame();
 });
@@ -1075,13 +1122,15 @@ function animate() {
         const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
         const cargoAccelerationFactor = 1 - cargoLoad * 0.22;
         shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * cargoAccelerationFactor * boostFactor * dt);
-        shipFuel = Math.max(0, shipFuel - dt * (boosting ? 1.55 : 0.16));
+        shipFuel = Math.max(0, shipFuel - dt * (boosting ? 1.55 : 0.16) * configurationBurn);
       }
       shipVelocity.multiplyScalar(Math.exp(-0.035 * dt));
       const classSpeed = shipClass === 'SCOUT' ? 1.25 : shipClass === 'HAULER' ? 0.82 : 1;
       const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
       const cargoSpeedFactor = 1 - cargoLoad * 0.12;
-      const maxSpeed = ((boosting ? 88 : 48) + civilizationTier * 4 + shipEngineTier * 12) * classSpeed * cargoSpeedFactor;
+      const designStats = configuredStats(activeBlueprintId, shipConfiguration);
+      const configurationBurn = 1 + shipConfiguration.speed * 0.18;
+      const maxSpeed = (designStats.speed + civilizationTier * 4 + shipEngineTier * 12) * (boosting ? 1.45 : 1) * classSpeed * cargoSpeedFactor;
       shipVelocity.clampLength(0, maxSpeed);
       ship.position.addScaledVector(shipVelocity, dt);
       ship.rotation.y = controls.yaw - Math.PI / 2;
