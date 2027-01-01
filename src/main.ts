@@ -1360,9 +1360,9 @@ function animate() {
       const braking = brakeHeld || controls.braking;
       const designStats = configuredStats(activeBlueprintId, shipConfiguration);
       const configurationBurn = 1 + shipConfiguration.speed * 0.18;
-      if (braking) {
+      if (!stationDocked && braking) {
         shipVelocity.multiplyScalar(Math.exp(-4.8 * dt));
-      } else if (thrust.lengthSq() > 0.001 && shipFuel > 0) {
+      } else if (!stationDocked && thrust.lengthSq() > 0.001 && shipFuel > 0) {
         const boostFactor = boosting ? 2.7 : 1;
         const classAcceleration = shipClass === 'SCOUT' ? 1.35 : shipClass === 'HAULER' ? 0.78 : 1;
         const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
