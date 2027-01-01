@@ -56,7 +56,7 @@ This document is the execution source of truth for the active Three.js branch. T
 - [ ] Extract station economy/service rules into testable pure functions.
 - [ ] Add unit tests for station module prerequisites, resource costs, fuel cap, repair gating, cargo capacity and sample conversion.
 - [x] Add deterministic catalogue tests for all 120 blueprint variants, unique IDs, material requirements, progression/stat bounds and broad-region material intel. Full workshop deposit/timer/fleet-switch restoration tests remain open.
-- [ ] Audit save schema/versioning, missing-field defaults and quota/private-mode behavior.
+- [x] Validate restored inventory, workshop deposits, station modules/storage, infrastructure, collection indices, blueprint identifiers, ship configurations, fleet records and timeline enums; add sanitization tests. Save schema migration/versioning and visible quota/private-mode recovery UX remain open.
 - [x] Guard active localStorage reads/writes against malformed JSON and restricted-storage exceptions; add unit tests for corrupt/missing saves and unavailable storage.
 - [ ] Fix coordinate-space inconsistencies between atlas, Earth surface, ship, station and destination navigation.
 - [x] Add a single test command and CI test job; retain typecheck and production build. The current Node-native command runs the `.mjs` tests; legacy `.ts` tests have unresolved `.js`/`.ts` import mapping and remain outside this command pending a proper TypeScript test runner.
@@ -67,14 +67,14 @@ This document is the execution source of truth for the active Three.js branch. T
 ### Phase B — Complete the single-player campaign loop
 **Goal:** Give the player a coherent reason to explore and progress.
 
-- [ ] Add a first-session tutorial that teaches collection, blueprint selection, material deposits, ship construction and manual launch.
+- [x] Add a persistent first-expedition objective tracker covering the exact starter material mix, engineer construction, manual launch, planetary landing, rare-sample collection and return to Earth. A richer voiced/interactive tutorial with contextual control prompts remains open.
 - [ ] Build a mission/contract runtime for exploration, surveying, delivery, station construction and story events.
 - [ ] Integrate quest objectives with actual collection, landing, dialogue, construction and timeline events.
 - [ ] Add authored NPC engineer dialogue and station service feedback (local deterministic content; no remote LLM dependency).
 - [ ] Add a campaign journal, active objective tracker and clear reward feedback.
 - [ ] Add world-specific resource respawn/renewal rules and clear regional search intel (area/direction only, never exact deposit coordinates).
 - [ ] Add progression gates that ensure the player can reach the materials needed for the next ship without soft-locking.
-- [ ] Add save/load coverage for campaign state, objective progress, NPC flags, fleet, station and timeline choices.
+- [x] Persist and normalize first-expedition objective progress alongside fleet, station and timeline state. Broader campaign/NPC/quest graph persistence remains open.
 
 **Exit gate:** A new player can complete a guided first expedition, return, upgrade, unlock a new destination and continue the campaign after reload.
 
