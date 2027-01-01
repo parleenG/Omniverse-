@@ -21,7 +21,6 @@ export async function load(url, context, nextLoad) {
       compilerOptions: {
         target: ts.ScriptTarget.ES2022,
         module: ts.ModuleKind.ESNext,
-        importsNotUsedAsValues: ts.ImportsNotUsedAsValues.Remove,
         verbatimModuleSyntax: false
       },
       fileName: url
