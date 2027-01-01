@@ -257,10 +257,34 @@ export function createMultiverseAtlas(): MultiverseAtlas {
   blackHole.position.set(-48, 5, -32);
   const voidSphere = new THREE.Mesh(new THREE.SphereGeometry(6.8, 48, 32), new THREE.MeshBasicMaterial({ color: 0x010207 }));
   blackHole.add(voidSphere);
-  const disk = new THREE.Mesh(
-    new THREE.TorusGeometry(10.5, 1.35, 12, 128),
-    new THREE.MeshBasicMaterial({ color: 0xff7b37, transparent: true, opacity: 0.82 })
-  );
+  const diskMaterial = new THREE.ShaderMaterial({
+    uniforms: { diskTime: { value: 0 } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: `
+      uniform float diskTime;
+      varying vec2 vUv;
+      void main() {
+        float turbulence = sin(vUv.x * 74.0 + diskTime * 1.4 + sin(vUv.y * 31.0)) * 0.5 + 0.5;
+        float filaments = sin(vUv.x * 190.0 - diskTime * 2.1 + turbulence * 3.0) * 0.5 + 0.5;
+        float innerHeat = smoothstep(0.0, 1.0, 1.0 - abs(vUv.y - 0.5) * 1.7);
+        vec3 outer = vec3(0.52, 0.075, 0.018);
+        vec3 middle = vec3(1.0, 0.27, 0.045);
+        vec3 hot = vec3(1.0, 0.83, 0.48);
+        vec3 color = mix(outer, middle, turbulence);
+        color = mix(color, hot, innerHeat * filaments * 0.68);
+        float alpha = (0.32 + turbulence * 0.48) * smoothstep(0.0, 0.13, innerHeat);
+        gl_FragColor = vec4(color, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending
+  });
+  const disk = new THREE.Mesh(new THREE.TorusGeometry(10.5, 1.35, 16, 160), diskMaterial);
   disk.rotation.x = Math.PI * 0.38;
   blackHole.add(disk);
   const diskInner = new THREE.Mesh(new THREE.TorusGeometry(8.4, 0.42, 8, 128), new THREE.MeshBasicMaterial({ color: 0xffd69a, transparent: true, opacity: 0.9 }));
@@ -310,6 +334,7 @@ export function createMultiverseAtlas(): MultiverseAtlas {
       });
       blackHole.rotation.y = time * 0.045;
       disk.rotation.z = time * 0.12;
+      diskMaterial.uniforms.diskTime.value = time;
       portal.rotation.z = Math.sin(time * 0.7) * 0.08;
       portal.children.forEach((child, index) => { if (index > 1) child.rotation.z = time * (0.12 + index * 0.04); });
       stars.rotation.y = time * 0.0015;
