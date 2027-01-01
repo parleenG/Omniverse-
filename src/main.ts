@@ -16,6 +16,7 @@ import { advanceWorkshopConstruction, canDepositWorkshopMaterials, depositWorksh
 import './style.css';
 import { applyPolyHavenForestLighting } from './world/photoreal-ground.ts';
 import { addAuthoredEarthTreeLod } from './world/earth-vegetation.ts';
+import { createForestFloorScatter } from './world/forest-floor.ts';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const scene = new THREE.Scene();
@@ -57,6 +58,7 @@ createTerrain(earthWorld, earthQuality);
 const earthWater = createWater(earthWorld);
 const earthTerrain = earthWorld.getObjectByName('EARTH TERRAIN CULLING CELLS') as THREE.Group;
 const earthFoliage = createFoliage(earthWorld, earthQuality);
+createForestFloorScatter(earthFoliage, earthQuality);
 void addAuthoredEarthTreeLod(earthFoliage, earthQuality);
 const earthSky = createEarthSkyDome();
 earthWorld.add(earthSky);
