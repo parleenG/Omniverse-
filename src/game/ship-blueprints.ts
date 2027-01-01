@@ -37,7 +37,7 @@ const blueprints: ShipBlueprint[] = foundations.flatMap((base, familyIndex) =>
     const materials = Object.fromEntries(Object.entries(base.base).map(([key, value]) => [key, Math.ceil(value * multiplier)])) as ShipBlueprint['materials'];
     return {
       id: base.name.toLowerCase() + '-' + String(variant + 1).padStart(2, '0'),
-      name: variant === 0 ? base.name : base.name + ' ' + ['MK-II', 'MK-III', 'NOVA', 'APEX', 'VANGUARD'][((variant - 1) % 5)],
+      name: variant === 0 ? base.name : base.name + ' ' + ['MK-II', 'MK-III', 'NOVA', 'APEX', 'VANGUARD', 'ECLIPSE', 'ASCENDANT', 'QUANTUM', 'OMEGA'][variant - 1],
       family: base.family,
       hull: base.hull,
       tier,
