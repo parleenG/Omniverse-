@@ -3,6 +3,7 @@ import * as THREE from 'three';
 export interface MultiverseAtlas {
   group: THREE.Group;
   update: (time: number) => void;
+  destinations: Map<string, THREE.Group>;
 }
 
 const planetSpecs = [
@@ -13,7 +14,18 @@ const planetSpecs = [
   { name: 'JUPITER', radius: 5.1, distance: 57, color: 0xc69b75, roughness: 0.88 },
   { name: 'SATURN', radius: 4.25, distance: 80, color: 0xd7c18f, roughness: 0.86 },
   { name: 'URANUS', radius: 3.05, distance: 101, color: 0x82c8ce, roughness: 0.78 },
-  { name: 'NEPTUNE', radius: 2.95, distance: 120, color: 0x4269c9, roughness: 0.78 }
+  { name: 'NEPTUNE', radius: 2.95, distance: 120, color: 0x4269c9, roughness: 0.78 },
+  { name: 'LUNA', radius: 0.58, distance: 137, color: 0xaaa99f, roughness: 1 },
+  { name: 'PHOBOS', radius: 0.24, distance: 145, color: 0x756e68, roughness: 1 },
+  { name: 'EUROPA', radius: 0.82, distance: 153, color: 0xb8c6bd, roughness: 0.94 },
+  { name: 'TITAN', radius: 1.05, distance: 162, color: 0xc68d4e, roughness: 0.96 },
+  { name: 'ENCELADUS', radius: 0.48, distance: 171, color: 0xe1e8e9, roughness: 0.88 },
+  { name: 'PLUTO', radius: 0.72, distance: 180, color: 0xc7b5a4, roughness: 0.98 },
+  { name: 'TRAPPIST-1E', radius: 1.22, distance: 195, color: 0x8b9b75, roughness: 0.86 },
+  { name: 'KEPLER-186F', radius: 1.36, distance: 211, color: 0x8d6f54, roughness: 0.9 },
+  { name: 'PYROXIS', radius: 1.48, distance: 229, color: 0xb54d2e, roughness: 0.92 },
+  { name: 'CRYON', radius: 1.31, distance: 248, color: 0x9ac9db, roughness: 0.84 },
+  { name: 'VESPER', radius: 1.62, distance: 269, color: 0x8e6cb0, roughness: 0.9 }
 ];
 
 function makePlanet(spec: typeof planetSpecs[number]) {
@@ -80,12 +92,14 @@ export function createMultiverseAtlas(): MultiverseAtlas {
   group.add(sunlight);
 
   const planets: THREE.Group[] = [];
+  const destinations = new Map<string, THREE.Group>();
   for (const spec of planetSpecs) {
     const orbit = new THREE.Mesh(new THREE.RingGeometry(spec.distance - 0.035, spec.distance + 0.035, 128), new THREE.MeshBasicMaterial({ color: 0x91b4c4, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
     orbit.rotation.x = -Math.PI / 2;
     group.add(orbit);
     const planet = makePlanet(spec);
     planets.push(planet);
+    destinations.set(spec.name, planet);
     group.add(planet);
   }
 
@@ -132,6 +146,7 @@ export function createMultiverseAtlas(): MultiverseAtlas {
 
   return {
     group,
+    destinations,
     update: (time: number) => {
       planets.forEach((planet, index) => {
         planet.rotation.y += 0.0008 + index * 0.00015;
