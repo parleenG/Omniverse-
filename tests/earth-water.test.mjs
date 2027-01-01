@@ -13,7 +13,8 @@ test('Earth lake uses a physical water material with a repeating normal map', ()
   assert.equal(water.material.normalMap.wrapS, THREE.RepeatWrapping);
   assert.equal(water.material.normalMap.wrapT, THREE.RepeatWrapping);
   assert.equal(scene.children.includes(water), true);
-  assert.ok(water.material.envMap instanceof THREE.CubeTexture);
+  assert.ok(water.userData.reflectionCapture.target.texture instanceof THREE.CubeTexture);
+  assert.equal(water.material.envMap, null);
   assert.equal(water.material.envMapIntensity, 0.58);
   assert.equal(water.userData.reflectionCapture.intervalFrames, 90);
   assert.equal(water.userData.reflectionCapture.target.width, 64);
@@ -65,5 +66,6 @@ test('Earth lake refreshes local reflections on a throttled frame interval', () 
   updateWater(water, 90, {}, scene);
   assert.equal(captures, 1);
   assert.equal(water.visible, true);
+  assert.equal(water.material.envMap, state.target.texture);
   assert.equal(state.frame, 0);
 });
