@@ -23,6 +23,59 @@ export function getStationModule(id: StationModuleId): StationModuleDefinition {
   return STATION_MODULES.find(module => module.id === id)!;
 }
 
+export interface StationCargo {
+  xenocrystal: number;
+  isotope: number;
+  biofibre: number;
+}
+
+export function canDockAtStation(distance: number, speed: number, maxDistance = 16, maxSpeed = 4): boolean {
+  return Number.isFinite(distance) && Number.isFinite(speed) && distance >= 0 && speed >= 0 && distance <= maxDistance && speed <= maxSpeed;
+}
+
+export function calculateStationRefuel(currentFuel: number, maxFuel: number, energyCells: number): { fuel: number; energyCells: number; changed: boolean } {
+  if (maxFuel <= 0 || energyCells < 2 || currentFuel >= maxFuel) {
+    return { fuel: currentFuel, energyCells, changed: false };
+  }
+  const fuel = Math.min(maxFuel, currentFuel + 50);
+  return { fuel, energyCells: energyCells - 2, changed: fuel > currentFuel };
+}
+
+export function depositStationCargo(inventory: StationCargo, storage: StationCargo): { inventory: StationCargo; storage: StationCargo; transferred: number } {
+  const nextInventory = { ...inventory };
+  const nextStorage = { ...storage };
+  let transferred = 0;
+  for (const key of ['xenocrystal', 'isotope', 'biofibre'] as const) {
+    transferred += nextInventory[key];
+    nextStorage[key] += nextInventory[key];
+    nextInventory[key] = 0;
+  }
+  return { inventory: nextInventory, storage: nextStorage, transferred };
+}
+
+export function withdrawStationCargo(inventory: StationCargo, storage: StationCargo, availableCapacity: number): { inventory: StationCargo; storage: StationCargo; transferred: number } {
+  const nextInventory = { ...inventory };
+  const nextStorage = { ...storage };
+  let room = Math.max(0, Math.floor(availableCapacity));
+  let transferred = 0;
+  for (const key of ['xenocrystal', 'isotope', 'biofibre'] as const) {
+    const amount = Math.min(room, Math.max(0, nextStorage[key]));
+    nextInventory[key] += amount;
+    nextStorage[key] -= amount;
+    room -= amount;
+    transferred += amount;
+  }
+  return { inventory: nextInventory, storage: nextStorage, transferred };
+}
+
+export function analyseStationSamples(storage: StationCargo): { storage: StationCargo; researchAwarded: number } | null {
+  if (storage.xenocrystal < 2 || storage.isotope < 2) return null;
+  return {
+    storage: { ...storage, xenocrystal: storage.xenocrystal - 2, isotope: storage.isotope - 2 },
+    researchAwarded: 8
+  };
+}
+
 export function createOrbitalStation(modules: StationModuleCounts): THREE.Group {
   const root = new THREE.Group();
   root.name = 'PLAYER ORBITAL STATION';
