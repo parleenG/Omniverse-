@@ -46,6 +46,29 @@ player.add(body, head);
 player.position.set(0, heightAt(0, 0), 0);
 earthWorld.add(player);
 
+const pickupSpecs = [
+  { key: 'alloy' as const, color: 0xb8c3c9, count: 18 },
+  { key: 'crystal' as const, color: 0x69d9e9, count: 10 },
+  { key: 'polymer' as const, color: 0x9acb76, count: 14 },
+  { key: 'energyCell' as const, color: 0xf5bd58, count: 8 }
+];
+pickupSpecs.forEach((spec, typeIndex) => {
+  for (let i = 0; i < spec.count; i++) {
+    const pickup = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), new THREE.MeshStandardMaterial({ color: spec.color, emissive: spec.color, emissiveIntensity: 0.32, roughness: 0.34, metalness: 0.35 }));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.025, 6, 24), new THREE.MeshBasicMaterial({ color: spec.color, transparent: true, opacity: 0.7 }));
+    halo.rotation.x = Math.PI / 2;
+    pickup.add(core, halo);
+    const angle = (i / spec.count) * Math.PI * 2 + typeIndex * 1.17;
+    const radius = 9 + (i % 5) * 5 + typeIndex * 3;
+    pickup.position.set(Math.cos(angle) * radius, heightAt(Math.cos(angle) * radius, Math.sin(angle) * radius) + 0.7, Math.sin(angle) * radius);
+    pickup.userData.resource = spec.key;
+    pickup.userData.phase = i * 0.7;
+    earthWorld.add(pickup);
+    pickups.push(pickup);
+  }
+});
+
 const atlas = createMultiverseAtlas();
 scene.add(atlas.group);
 atlas.group.visible = false;
@@ -54,7 +77,12 @@ const clock = new THREE.Clock();
 let elapsed = 0;
 let frames = 0;
 let fpsTime = 0;
-let view: 'earth' | 'cosmos' | 'portal' | 'blackhole' = 'earth';
+let view: 'earth' | 'cosmos' | 'portal' | 'blackhole' | 'flight' = 'earth';
+let shipBuilt = false;
+let ship: THREE.Group | null = null;
+const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0 };
+const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
+const pickups: THREE.Group[] = [];
 let temporalEra = 'PRESENT';
 let selectedDestination = 'EARTH';
 let closeApproach = false;
@@ -80,6 +108,45 @@ const civilizationData = [
   ['X', 'OMNIPOTENT HYPOTHESIS', 'Purely fictional endpoint: a civilization with effectively unlimited control over all realities.']
 ];
 const destinationList = document.querySelector<HTMLDivElement>('#destination-list')!;
+const inventoryReadout = document.querySelector<HTMLDivElement>('#inventory-readout')!;
+const shipStatus = document.querySelector<HTMLDivElement>('#ship-status')!;
+const buildShipButton = document.querySelector<HTMLButtonElement>('#build-ship')!;
+const launchShipButton = document.querySelector<HTMLButtonElement>('#launch-ship')!;
+function refreshShipyard() {
+  inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY CELLS ${inventory.energyCell}/${required.energyCell}`;
+  const ready = (Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key]);
+  buildShipButton.disabled = !ready || shipBuilt;
+  buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'CONSTRUCT STARSHIP' : 'GATHER REQUIRED MATERIALS';
+  launchShipButton.disabled = !shipBuilt;
+  shipStatus.textContent = shipBuilt ? 'STARSHIP: READY FOR LAUNCH' : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+}
+refreshShipyard();
+buildShipButton.addEventListener('click', () => {
+  if (shipBuilt || !(Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key])) return;
+  shipBuilt = true;
+  ship = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, 4.8, 6, 12), new THREE.MeshStandardMaterial({ color: 0x9aaeb9, metalness: 0.78, roughness: 0.28 }));
+  hull.rotation.z = Math.PI / 2;
+  hull.castShadow = true;
+  ship.add(hull);
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0x48b9d4, metalness: 0.2, roughness: 0.12, transmission: 0.22, transparent: true, opacity: 0.88 }));
+  cockpit.position.set(2.3, 0.55, 0);
+  ship.add(cockpit);
+  for (const side of [-1, 1]) {
+    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.7, 2.2, 16), new THREE.MeshStandardMaterial({ color: 0x354c5c, metalness: 0.8, roughness: 0.3 }));
+    engine.rotation.z = Math.PI / 2;
+    engine.position.set(-2.2, 0, side * 1.1);
+    ship.add(engine);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 10), new THREE.MeshBasicMaterial({ color: 0x51dfff }));
+    glow.position.set(-3.35, 0, side * 1.1);
+    ship.add(glow);
+  }
+  ship.position.set(player.position.x, player.position.y + 2.2, player.position.z - 5);
+  earthWorld.add(ship);
+  player.visible = false;
+  refreshShipyard();
+});
+launchShipButton.addEventListener('click', () => { if (!shipBuilt || !ship) return; setView('flight'); });
 const destinationReadout = document.querySelector<HTMLDivElement>('#destination-readout')!;
 const destinationTypes: Record<string, string> = { MERCURY:'ROCKY PLANET',VENUS:'VOLCANIC CLOUD WORLD',EARTH:'OCEAN PLANET',MARS:'ARID PLANET',JUPITER:'GAS GIANT',SATURN:'RINGED GAS GIANT',URANUS:'ICE GIANT',NEPTUNE:'ICE GIANT',LUNA:'EARTH MOON',PHOBOS:'MARTIAN MOON',EUROPA:'OCEAN MOON',TITAN:'HYDROCARBON MOON',ENCELADUS:'GEYSER MOON',PLUTO:'DWARF PLANET','TRAPPIST-1E':'EXOPLANET · TEMPERATE','KEPLER-186F':'EXOPLANET · ROCKY',PYROXIS:'EXOPLANET · VOLCANIC',CRYON:'EXOPLANET · ICE',VESPER:'EXOPLANET · TWILIGHT' };
 atlas.destinations.forEach((planet, name) => {
@@ -92,9 +159,9 @@ atlas.destinations.forEach((planet, name) => {
     const mesh = planet.children[0] as THREE.Mesh;
     destinationRadius = (mesh.geometry as THREE.SphereGeometry).parameters.radius;
     destinationList.querySelectorAll('button').forEach(item => item.classList.toggle('selected', item === button));
-    destinationReadout.textContent = 'NAV LOCK: ' + name + ' · CLOSE APPROACH INITIATED';
+    destinationReadout.textContent = shipBuilt ? 'FLIGHT PLAN: ' + name + ' · NAVIGATION LOCKED — PILOT THE SHIP' : 'DESTINATION LOCKED: ' + name + ' · BUILD A STARSHIP TO TRAVEL';
     document.querySelector('#destinations')?.classList.add('hidden');
-    setView('cosmos');
+    if (shipBuilt) setView('flight'); else setView('cosmos');
   });
   destinationList.append(button);
 });
@@ -109,14 +176,17 @@ civilizationData.forEach(([level, name, description]) => {
 function setView(next: typeof view) {
   view = next;
   const isEarth = next === 'earth';
-  earthWorld.visible = isEarth;
+  const isFlight = next === 'flight';
+  earthWorld.visible = isEarth || isFlight;
   atlas.group.visible = !isEarth;
+  player.visible = isEarth;
+  if (ship) ship.visible = isFlight || isEarth;
   scene.fog = isEarth ? fog : null;
   const navButtons = document.querySelectorAll<HTMLButtonElement>('[data-view]');
   navButtons.forEach(button => button.classList.toggle('active', button.dataset.view === next || (next === 'portal' && button.dataset.view === 'portal') || (next === 'blackhole' && button.dataset.view === 'blackhole')));
-  controlHint.textContent = isEarth ? 'DRAG TO LOOK · LEFT STICK TO MOVE' : closeApproach && next === 'cosmos' ? 'CELESTIAL CLOSE APPROACH · DRAG TO ORBIT' : 'EXPLORE THE CELESTIAL ATLAS';
+  controlHint.textContent = isEarth ? 'COLLECT GLOWING RESOURCES · LEFT STICK TO MOVE' : isFlight ? 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER' : closeApproach && next === 'cosmos' ? 'CELESTIAL CLOSE APPROACH · DRAG TO ORBIT' : 'EXPLORE THE CELESTIAL ATLAS';
   lookHint.textContent = isEarth ? 'TOUCH TO LOOK' : 'DRAG TO ORBIT';
-  worldLabel.textContent = isEarth ? 'EARTH · FRONTIER BIOME' : next === 'portal' ? 'WORMHOLE · CHRONO GATE' : next === 'blackhole' ? 'SINGULARITY · EVENT HORIZON' : closeApproach ? selectedDestination + ' · CELESTIAL APPROACH' : 'LOCAL GROUP · CELESTIAL ATLAS';
+  worldLabel.textContent = isEarth ? 'EARTH · FRONTIER BIOME' : isFlight ? 'STARSHIP · DEEP SPACE FLIGHT' : next === 'portal' ? 'WORMHOLE · CHRONO GATE' : next === 'blackhole' ? 'SINGULARITY · EVENT HORIZON' : closeApproach ? selectedDestination + ' · CELESTIAL APPROACH' : 'LOCAL GROUP · CELESTIAL ATLAS';
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button => {
@@ -169,20 +239,39 @@ function animate() {
     frames = 0; fpsTime = 0;
   }
 
-  if (view === 'earth') {
+  if (view === 'earth' || view === 'flight') {
     const input = controls.getMovement();
     const forward = new THREE.Vector3(-Math.sin(controls.yaw), 0, -Math.cos(controls.yaw));
     const right = new THREE.Vector3(Math.cos(controls.yaw), 0, -Math.sin(controls.yaw));
     const velocity = forward.multiplyScalar(input.y).add(right.multiplyScalar(input.x));
-    player.position.addScaledVector(velocity, dt * 10);
-    player.position.y = heightAt(player.position.x, player.position.z);
-    player.rotation.y = controls.yaw;
-    desiredTarget.set(player.position.x, player.position.y + 1.5, player.position.z);
-    desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 8.5, desiredTarget.y + 3.2 + controls.pitch * 4, desiredTarget.z + Math.cos(controls.yaw) * 8.5);
-    sun.position.set(-90 + Math.sin(elapsed * 0.018) * 90, 80 + Math.cos(elapsed * 0.018) * 45, 70);
+    if (view === 'earth') {
+      player.position.addScaledVector(velocity, dt * 10);
+      player.position.y = heightAt(player.position.x, player.position.z);
+      player.rotation.y = controls.yaw;
+      for (const pickup of pickups) {
+        pickup.rotation.y += dt * 0.8;
+        pickup.position.y += Math.sin(elapsed * 1.8 + pickup.userData.phase) * dt * 0.12;
+        if (pickup.visible && pickup.position.distanceTo(player.position) < 2.1) {
+          const key = pickup.userData.resource as keyof typeof inventory;
+          inventory[key]++;
+          pickup.visible = false;
+          refreshShipyard();
+        }
+      }
+      desiredTarget.set(player.position.x, player.position.y + 1.5, player.position.z);
+      desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 8.5, desiredTarget.y + 3.2 + controls.pitch * 4, desiredTarget.z + Math.cos(controls.yaw) * 8.5);
+    } else if (ship) {
+      ship.position.addScaledVector(velocity, dt * 22);
+      ship.position.y = Math.max(4, ship.position.y + input.y * dt * 7);
+      ship.rotation.y = controls.yaw;
+      ship.rotation.x = -input.y * 0.12;
+      desiredTarget.copy(ship.position);
+      desiredPosition.set(ship.position.x + Math.sin(controls.yaw) * 12, ship.position.y + 4 + controls.pitch * 5, ship.position.z + Math.cos(controls.yaw) * 12);
+    }
+    if (view === 'earth') sun.position.set(-90 + Math.sin(elapsed * 0.018) * 90, 80 + Math.cos(elapsed * 0.018) * 45, 70);
     sun.intensity = 1.25 + (Math.sin(elapsed * 0.018) + 1) * 0.9;
     hemi.intensity = 0.85 + (Math.sin(elapsed * 0.018) + 1) * 0.4;
-    if (temporalEra !== 'PARADOX') {
+    if (view === 'earth' && temporalEra !== 'PARADOX') {
       const phase = (Math.sin(elapsed * 0.018) + 1) * 0.5;
       fog.color.setRGB(0.12 + phase * 0.48, 0.2 + phase * 0.5, 0.25 + phase * 0.53);
       scene.background = fog.color;
