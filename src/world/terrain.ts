@@ -159,12 +159,22 @@ function createBroadleafCanopyGeometry(): THREE.BufferGeometry {
     geometry.translate(x, y, z);
     return geometry;
   });
-  const merged = THREE.BufferGeometryUtils?.mergeGeometries?.(parts, false);
-  if (merged) return merged;
-  // GeometryUtils is not required for the fallback; a single irregular
-  // icosphere still avoids the old primitive cone silhouette.
-  parts.slice(1).forEach((geometry) => geometry.dispose());
-  return parts[0];
+  const positions: number[] = [];
+  const normals: number[] = [];
+  for (const geometry of parts) {
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    for (let i = 0; i < position.count; i++) {
+      positions.push(position.getX(i), position.getY(i), position.getZ(i));
+      normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+    }
+    geometry.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  merged.computeBoundingSphere();
+  return merged;
 }
 
 function createBranchingTrunkGeometry(): THREE.BufferGeometry {
