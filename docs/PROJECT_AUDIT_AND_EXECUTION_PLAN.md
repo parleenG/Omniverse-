@@ -61,7 +61,8 @@ This document is the execution source of truth for the active Three.js branch. T
 - [ ] Upgrade the celestial atlas with high-detail planet surface maps, gas-giant cloud bands, rings, moons, starfield depth, nebula volume and improved black-hole/wormhole effects.
 - [x] Add biome-cached PBR normal/roughness maps, higher-density spherical terrain chunks and clearcoat variation for icy/volcanic planetary surfaces.
 - [ ] Finish every explorable spherical world with richer authored rock/ice/volcanic formations, vegetation and atmospheric color grading.
-- [ ] Build high-detail ship and station visual families, including cockpit interiors, engine effects, material response and scale-consistent detail.
+- [x] Upgrade current spacecraft hull clearcoat, cockpit glazing, framed canopy, metallic engine casings, nozzle rings and additive exhaust plume visuals.
+- [ ] Build out high-detail ship families and interiors, including distinct cockpit layouts, landing gear, thrusters, paneling and station asset detail.
 - [ ] Add a coherent lighting, shadow, reflection and post-processing stack using WebGL-compatible mobile paths.
 - [ ] Establish mobile/desktop visual quality tiers, shader fallbacks, LOD budgets and repeatable frame-time measurements.
 - [ ] Inspect the actual rendered scene on Android before describing the result as photorealistic; use original or properly licensed assets only.
