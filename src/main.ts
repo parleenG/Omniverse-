@@ -47,6 +47,7 @@ player.add(body, head);
 player.position.set(0, heightAt(0, 0), 0);
 earthWorld.add(player);
 
+const pickups: THREE.Group[] = [];
 const pickupSpecs = [
   { key: 'alloy' as const, color: 0xb8c3c9, count: 18 },
   { key: 'crystal' as const, color: 0x69d9e9, count: 10 },
@@ -83,7 +84,6 @@ let shipBuilt = false;
 let ship: THREE.Group | null = null;
 const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0 };
 const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
-const pickups: THREE.Group[] = [];
 let temporalEra = 'PRESENT';
 let timelineBranch = 'PRIME';
 let temporalAnomaly: THREE.Group | null = null;
