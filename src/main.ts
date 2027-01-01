@@ -242,6 +242,13 @@ civilizationData.forEach(([level, name, description]) => {
 
 function setView(next: typeof view) {
   view = next;
+  if (next !== 'surface' && activeSurface) activeSurface.group.visible = false;
+  if (next === 'earth') {
+    if (activeSurface) { scene.remove(activeSurface.group); activeSurface = null; }
+    earthWorld.add(player);
+    player.position.set(0, heightAt(0, 0), 0);
+    player.rotation.set(0, 0, 0);
+  }
   const isEarth = next === 'earth';
   const isFlight = next === 'flight';
   const isSurface = next === 'surface';
@@ -339,7 +346,7 @@ function animate() {
       desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 8.5, desiredTarget.y + 3.2 + controls.pitch * 4, desiredTarget.z + Math.cos(controls.yaw) * 8.5);
     } else if (ship) {
       atlas.update(elapsed);
-      ship.position.addScaledVector(velocity, dt * 22);
+      ship.position.addScaledVector(velocity, dt * (22 + civilizationTier * 3));
       ship.position.y = Math.max(4, ship.position.y + input.y * dt * 7);
       ship.rotation.y = controls.yaw;
       ship.rotation.x = -input.y * 0.12;
