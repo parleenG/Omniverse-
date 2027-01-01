@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --experimental-strip-types --test tests/*.test.mjs && npm run test:legacy",
-    "test:legacy": "node --experimental-strip-types --experimental-loader ./tests/ts-extension-loader.mjs --test tests/*.test.ts tests/*/*.test.ts"
+    "test:legacy": "node --experimental-loader ./tests/ts-extension-loader.mjs --test tests/*.test.ts tests/*/*.test.ts"
   },
   "dependencies": {
     "three": "^0.182.0"
