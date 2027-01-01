@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createTerrain, createWater, createFoliage, heightAt } from './world/terrain';
 import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
-import { createPlanetSurface, type PlanetBiome } from './world/planet-surface';
+import { createPlanetSurface, createCivilizationStructure, type PlanetBiome } from './world/planet-surface';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -226,6 +226,18 @@ function refreshCivilization() {
 advanceCiv.addEventListener('click', () => {
   if (civilizationTier < 10 && researchPoints >= civilizationCosts[civilizationTier + 1]) {
     civilizationTier++;
+    const structure = createCivilizationStructure(civilizationTier);
+    if (activeSurface) {
+      const angle = civilizationTier * 2.399;
+      const latitude = Math.sin(civilizationTier * 1.7) * 0.55;
+      const normal = new THREE.Vector3(Math.cos(latitude) * Math.cos(angle), Math.sin(latitude), Math.cos(latitude) * Math.sin(angle));
+      structure.position.copy(normal).multiplyScalar(activeSurface.radius + 0.45);
+      structure.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      activeSurface.group.add(structure);
+    } else {
+      structure.position.set(5 + civilizationTier * 1.8, heightAt(5 + civilizationTier * 1.8, 4), 4);
+      earthWorld.add(structure);
+    }
     refreshCivilization();
     document.querySelector('#timeline-readout')!.textContent = 'CIVILIZATION ADVANCED TO TYPE ' + civilizationTier + ' · NEW FRONTIERS UNLOCKED';
   }
