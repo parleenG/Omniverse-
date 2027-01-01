@@ -6,7 +6,9 @@ import {
   calculateStationRefuel,
   depositStationCargo,
   withdrawStationCargo,
-  analyseStationSamples
+  analyseStationSamples,
+  canBuildStationModule,
+  purchaseStationModule
 } from '../src/game/orbital-station.ts';
 
 test('docking requires both a safe range and a safe speed', () => {
@@ -69,4 +71,25 @@ test('science lab consumes the required samples and awards research only when af
   });
   assert.equal(analyseStationSamples({ xenocrystal: 1, isotope: 9, biofibre: 0 }), null);
   assert.equal(analyseStationSamples({ xenocrystal: 9, isotope: 1, biofibre: 0 }), null);
+});
+
+
+test('station module construction enforces ship, Earth, one-time and command-core gates', () => {
+  const modules = { CORE: 0, FUEL_DEPOT: 0, REPAIR_BAY: 0, CARGO_VAULT: 0, SCIENCE_LAB: 0 };
+  const inventory = { alloy: 100, crystal: 100, polymer: 100, energyCell: 100, xenocrystal: 100, isotope: 100, biofibre: 100 };
+  assert.equal(canBuildStationModule('CORE', modules, inventory, false, true), false);
+  assert.equal(canBuildStationModule('CORE', modules, inventory, true, false), false);
+  assert.equal(canBuildStationModule('FUEL_DEPOT', modules, inventory, true, true), false);
+  assert.equal(canBuildStationModule('CORE', modules, inventory, true, true), true);
+});
+
+test('station module purchase charges exact materials and installs only one module', () => {
+  const modules = { CORE: 0, FUEL_DEPOT: 0, REPAIR_BAY: 0, CARGO_VAULT: 0, SCIENCE_LAB: 0 };
+  const inventory = { alloy: 20, crystal: 12, polymer: 14, energyCell: 8, xenocrystal: 0, isotope: 0, biofibre: 0 };
+  const result = purchaseStationModule('CORE', modules, inventory, true, true);
+  assert.ok(result);
+  assert.deepEqual(result.modules, { CORE: 1, FUEL_DEPOT: 0, REPAIR_BAY: 0, CARGO_VAULT: 0, SCIENCE_LAB: 0 });
+  assert.deepEqual(result.inventory, { alloy: 0, crystal: 0, polymer: 0, energyCell: 0, xenocrystal: 0, isotope: 0, biofibre: 0 });
+  assert.equal(purchaseStationModule('CORE', result.modules, result.inventory, true, true), null);
+  assert.equal(purchaseStationModule('SCIENCE_LAB', result.modules, result.inventory, true, true), null);
 });
