@@ -5,7 +5,8 @@ import { createFoliage, updateFoliageWind } from '../src/world/terrain.ts';
 import {
   EARTH_TREE_MODEL_URL,
   EARTH_TREE_ASSET_LICENSE,
-  EARTH_TREE_NEAR_LOD_DISTANCE
+  EARTH_TREE_NEAR_LOD_DISTANCE,
+  EARTH_TREE_SPECIES
 } from '../src/world/earth-vegetation.ts';
 
 test('Earth vegetation uses instanced branching trunks and clustered canopy far LOD', () => {
@@ -52,4 +53,20 @@ test('authored near LOD uses a lightweight CC0 tree model with a bounded transit
   assert.equal(EARTH_TREE_ASSET_LICENSE, 'CC0 1.0 Universal');
   assert.equal(new URL(EARTH_TREE_MODEL_URL).hostname, 'cdn.3dassets.dev');
   assert.ok(EARTH_TREE_NEAR_LOD_DISTANCE >= 40 && EARTH_TREE_NEAR_LOD_DISTANCE <= 100);
+});
+
+test('authored near LOD covers four CC0 woodland species within the 180-tree mobile budget', () => {
+  assert.equal(EARTH_TREE_SPECIES.length, 4);
+  assert.equal(EARTH_TREE_SPECIES.reduce((sum, species) => sum + species.count, 0), 180);
+  assert.deepEqual(EARTH_TREE_SPECIES.map((species) => species.name), [
+    'Ash · old',
+    'Rowan · old',
+    'Norway spruce · mature',
+    'Hazel · mature'
+  ]);
+  for (const species of EARTH_TREE_SPECIES) {
+    assert.equal(new URL(species.url).hostname, 'cdn.3dassets.dev');
+    assert.equal(new URL(species.source).hostname, '3dassets.dev');
+    assert.ok(species.min > 0 && species.max > species.min);
+  }
 });
