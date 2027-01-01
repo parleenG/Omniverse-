@@ -54,9 +54,10 @@ Related but separately owned:
 - Trees are rendered as two InstancedMesh batches: trunks and conical foliage.
 - Placement is deterministic from the local hash/noise functions and terrain height.
 - Per-instance color variation is applied to trunk and leaf instances.
-- Current capacity is bounded at 420 trees.
+- Leaf instances use a low-amplitude vertex-shader wind sway, driven by one elapsed-time uniform. The trunk batch remains stationary.
+- Current capacity is bounded at 420 trees; foliage remains two instanced batches rather than hundreds of individual meshes.
 
-**Known gap:** Foliage is stylized low-poly geometry. There is no wind animation, species/biome distribution, ground scatter system or distance-based impostor pipeline yet.
+**Known gap:** Foliage is stylized low-poly geometry. Wind is a subtle vertex displacement, not a full branch/leaf rig or physically simulated wind field. There is no species/biome distribution, ground scatter system or distance-based impostor pipeline yet.
 
 ### 3.4 Sky and lighting
 
@@ -93,6 +94,7 @@ The active render loop is in `src/main.ts`. Any new animated Earth visual must b
 Current focused automated tests:
 - `tests/earth-sky.test.mjs` verifies the sky dome is a Mesh with ShaderMaterial, expected name, disabled depth writing, disabled frustum culling and sun-direction shader input.
 - `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset and invalid-time handling.
+- `tests/earth-foliage.test.mjs` verifies bounded instancing, shader wind injection, uniform updates and invalid-time handling.
 
 Current validation limitations:
 - There is no dedicated Node test for CanvasTexture ground albedo/normal generation, because those functions require browser Canvas APIs.
@@ -122,7 +124,7 @@ The Earth environment is not yet photorealistic. The next focused implementation
 
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
 2. Improve water depth/shoreline treatment and reflection approximation within mobile GPU limits.
-3. Add controlled wind motion to foliage without converting instanced foliage into per-object draw calls.
+3. [x] Add low-amplitude shader wind to instanced foliage without increasing its draw-call count.
 4. Add weather presentation with layered cloud/shadow cues and local atmospheric grading; keep weather simulation ownership documented separately.
 5. Improve terrain material breakup and biome transitions while retaining bounded texture memory.
 6. Establish low/medium/high quality profiles for terrain density, shadow maps, anisotropy and foliage draw cost.
