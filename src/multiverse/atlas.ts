@@ -193,7 +193,37 @@ export function createMultiverseAtlas(): MultiverseAtlas {
   starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
   starGeometry.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
   const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ size: 0.72, vertexColors: true, sizeAttenuation: true, transparent: true, opacity: 0.94 }));
+  stars.name = 'STARFIELD · MID DISTANCE';
   group.add(stars);
+
+  const createStarDepthLayer = (name: string, count: number, minRadius: number, maxRadius: number, size: number, opacity: number) => {
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const radius = minRadius + Math.random() * (maxRadius - minRadius);
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = radius * Math.cos(phi);
+      positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+      const temperature = Math.random();
+      const brightness = 0.48 + Math.random() * 0.52;
+      colors[i * 3] = (0.62 + temperature * 0.38) * brightness;
+      colors[i * 3 + 1] = (0.7 + temperature * 0.26) * brightness;
+      colors[i * 3 + 2] = (0.84 + temperature * 0.16) * brightness;
+    }
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const layer = new THREE.Points(geometry, new THREE.PointsMaterial({
+      size, vertexColors: true, sizeAttenuation: true, transparent: true, opacity, depthWrite: false
+    }));
+    layer.name = name;
+    group.add(layer);
+    return layer;
+  };
+  const distantStars = createStarDepthLayer('STARFIELD · DISTANT', 5200, 440, 760, 0.48, 0.72);
+  const nearStars = createStarDepthLayer('STARFIELD · NEAR', 1250, 95, 210, 0.9, 0.5);
 
   const sun = new THREE.Mesh(new THREE.SphereGeometry(7, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
   sun.position.set(0, 0, 0);
@@ -434,6 +464,10 @@ export function createMultiverseAtlas(): MultiverseAtlas {
       portal.rotation.z = Math.sin(time * 0.7) * 0.08;
       portal.children.forEach((child, index) => { if (index > 1) child.rotation.z = time * (0.12 + index * 0.04); });
       stars.rotation.y = time * 0.0015;
+      distantStars.rotation.y = -time * 0.00042;
+      distantStars.rotation.x = Math.sin(time * 0.025) * 0.008;
+      nearStars.rotation.y = time * 0.0028;
+      nearStars.rotation.x = Math.sin(time * 0.04) * 0.012;
     }
   };
 }
