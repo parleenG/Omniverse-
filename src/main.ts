@@ -310,7 +310,7 @@ refitButton.className = 'ship-action secondary';
 refitButton.type = 'button';
 refitButton.addEventListener('click', () => {
   const cost = refitCosts[shipClass];
-  if (!shipBuilt || !ship || !canAfford(cost)) return;
+  if (!shipBuilt || !ship || view !== 'earth' || !canAfford(cost)) return;
   payCost(cost);
   const previousPosition = ship.position.clone();
   const previousRotation = ship.rotation.clone();
@@ -403,7 +403,7 @@ function refreshShipyard() {
   launchShipButton.disabled = !shipBuilt;
   shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refitButton.hidden = !shipBuilt;
-  refitButton.disabled = !shipBuilt || !ship || shipClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[shipClass]);
+  refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || shipClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[shipClass]);
   refitButton.textContent = shipBuilt ? 'REFIT TO ' + shipClass + ' · ' + formatCost(refitCosts[shipClass]) : 'REFIT UNAVAILABLE';
   refreshUpgrades();
 }
