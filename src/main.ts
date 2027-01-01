@@ -141,6 +141,7 @@ let required: Partial<typeof inventory> = configuredRequirements(STARTER_BLUEPRI
 let selectedBlueprintId = STARTER_BLUEPRINT_ID;
 let activeBlueprintId = STARTER_BLUEPRINT_ID;
 const workshopDeposits: Record<string, Partial<typeof inventory>> = {};
+const blueprintConfigurations: Record<string, ShipConfiguration> = {};
 let temporalEra = 'PRESENT';
 let timelineBranch = 'PRIME';
 let temporalAnomaly: THREE.Group | null = null;
@@ -175,6 +176,7 @@ type OmniverseSave = {
   activeBlueprintId?: string;
   workshopDeposits?: Record<string, Partial<typeof inventory>>;
   shipConfiguration?: ShipConfiguration;
+  blueprintConfigurations?: Record<string, ShipConfiguration>;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -191,6 +193,8 @@ activeBlueprintId = saveSnapshot.activeBlueprintId || selectedBlueprintId;
 if (saveSnapshot.shipConfiguration) shipConfiguration = { ...shipConfiguration, ...saveSnapshot.shipConfiguration };
 shipConfiguration = { speed: THREE.MathUtils.clamp(shipConfiguration.speed, 0, 2) as 0 | 1 | 2, fuel: THREE.MathUtils.clamp(shipConfiguration.fuel, 0, 2) as 0 | 1 | 2, cargo: THREE.MathUtils.clamp(shipConfiguration.cargo, 0, 2) as 0 | 1 | 2, durability: THREE.MathUtils.clamp(shipConfiguration.durability, 0, 2) as 0 | 1 | 2 };
 if (saveSnapshot.workshopDeposits) Object.assign(workshopDeposits, saveSnapshot.workshopDeposits);
+if (saveSnapshot.blueprintConfigurations) Object.assign(blueprintConfigurations, saveSnapshot.blueprintConfigurations);
+blueprintConfigurations[selectedBlueprintId] ||= { ...shipConfiguration };
 required = configuredRequirements(selectedBlueprintId, shipConfiguration);
 researchPoints = Number(saveSnapshot.researchPoints) || 0;
 civilizationTier = THREE.MathUtils.clamp(Number(saveSnapshot.civilizationTier) || 0, 0, 10);
@@ -241,7 +245,7 @@ function saveGame() {
       collectedEarth,
       collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
       shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity, hullIntegrity,
-      selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, constructionRemaining
+      selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, blueprintConfigurations, constructionRemaining
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
 }
@@ -408,6 +412,7 @@ for (const [key, label] of [['speed','SPEED'],['fuel','FUEL'],['cargo','CARGO'],
     const deposits = workshopDeposits[selectedBlueprintId] || {};
     if (Object.values(deposits).some(value => (value || 0) > 0)) { select.value = String(shipConfiguration[key]); return; }
     shipConfiguration[key] = Number(select.value) as 0 | 1 | 2;
+    blueprintConfigurations[selectedBlueprintId] = { ...shipConfiguration };
     required = configuredRequirements(selectedBlueprintId, shipConfiguration);
     saveGame(); refreshShipyard();
   });
@@ -586,8 +591,9 @@ function refreshBlueprintCatalog() {
     button.addEventListener('click', () => {
       if (shipBuilt || !unlocked) return;
       selectedBlueprintId = blueprint.id;
-      shipConfiguration = { speed: 0, fuel: 0, cargo: 0, durability: 0 };
-      for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].value = '0';
+      shipConfiguration = { ...(blueprintConfigurations[blueprint.id] || { speed: 0, fuel: 0, cargo: 0, durability: 0 }) };
+      blueprintConfigurations[blueprint.id] = { ...shipConfiguration };
+      for (const key of Object.keys(configurationSelects) as (keyof ShipConfiguration)[]) configurationSelects[key].value = String(shipConfiguration[key]);
       required = configuredRequirements(blueprint.id, shipConfiguration);
       shipClass = blueprint.hull;
       selectedRefitClass = shipClass;
