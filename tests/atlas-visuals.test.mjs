@@ -50,6 +50,21 @@ test('black hole accretion disk uses an animated procedural shader', () => {
 });
 
 
+test('Earth atlas cloud deck uses an animated procedural cloud shader', () => {
+  const atlas = createMultiverseAtlas();
+  const earth = atlas.destinations.get('EARTH');
+  assert.ok(earth);
+  let cloudMaterial;
+  earth.traverse(object => {
+    if (object instanceof THREE.Mesh && object.name === 'EARTH · ANIMATED CLOUD DECK') cloudMaterial = object.material;
+  });
+  assert.ok(cloudMaterial instanceof THREE.ShaderMaterial);
+  assert.ok(cloudMaterial.uniforms.cloudTime);
+  assert.ok(cloudMaterial.fragmentShader.includes('coverage'));
+  atlas.update(6);
+  assert.equal(cloudMaterial.uniforms.cloudTime.value, 6);
+});
+
 test('wormhole event horizon uses an animated radial-flow shader', () => {
   const atlas = createMultiverseAtlas();
   let portalMaterial;
