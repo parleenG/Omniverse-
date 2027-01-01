@@ -1579,6 +1579,7 @@ function animate() {
   } else stationDockButton.hidden = true;
   renderer.render(scene, camera);
 }
+refreshFirstExpeditionObjective();
 animate();
 setTimeout(() => loading.classList.add('done'), 700);
 setTimeout(() => loading.remove(), 1600);
