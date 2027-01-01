@@ -63,3 +63,41 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
   }
   return { group: root, radius, biome };
 }
+
+export function createCivilizationStructure(tier: number) {
+  const root = new THREE.Group();
+  root.name = 'CIVILIZATION INFRASTRUCTURE · TYPE ' + tier;
+  const metal = new THREE.MeshStandardMaterial({ color: 0x7897a6, metalness: 0.82, roughness: 0.28 });
+  const glow = new THREE.MeshStandardMaterial({ color: 0x64e8dc, emissive: 0x36cfc0, emissiveIntensity: 1.2, metalness: 0.35, roughness: 0.2 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x46545b, metalness: 0.3, roughness: 0.82 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.8, 0.45, 12), stone);
+  base.position.y = 0.22; root.add(base);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 2.4 + tier * 0.28, 10), metal);
+  core.position.y = 1.5 + tier * 0.14; root.add(core);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.9 + tier * 0.045, 16, 12), glow);
+  dome.position.y = 2.9 + tier * 0.2; root.add(dome);
+  const count = Math.min(4 + tier * 2, 22);
+  for (let i = 0; i < count; i++) {
+    const angle = i / count * Math.PI * 2;
+    const radius = 2.2 + (i % 3) * 0.55;
+    const height = 0.8 + (i % 4) * 0.55 + tier * 0.12;
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.18, height, 0.18), tier >= 5 ? glow : metal);
+    pylon.position.set(Math.cos(angle) * radius, height / 2, Math.sin(angle) * radius);
+    pylon.rotation.y = -angle;
+    root.add(pylon);
+  }
+  if (tier >= 2) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.6 + tier * 0.12, 0.08, 8, 48), glow);
+    ring.rotation.x = Math.PI / 2.8; ring.position.y = 2.2 + tier * 0.18; root.add(ring);
+  }
+  if (tier >= 4) {
+    const array = new THREE.Mesh(new THREE.BoxGeometry(7 + tier, 0.08, 1.5), new THREE.MeshStandardMaterial({ color: 0x234f73, metalness: 0.65, roughness: 0.22 }));
+    array.position.set(0, 0.7 + tier * 0.12, 4.2); root.add(array);
+  }
+  if (tier >= 7) {
+    const crown = new THREE.Mesh(new THREE.TorusKnotGeometry(2.1, 0.12, 96, 8, 2, 5), glow);
+    crown.position.y = 4.2 + tier * 0.2; root.add(crown);
+  }
+  root.scale.setScalar(0.72 + tier * 0.055);
+  return root;
+}
