@@ -327,7 +327,25 @@ function animate() {
     const forward = new THREE.Vector3(-Math.sin(controls.yaw), 0, -Math.cos(controls.yaw));
     const right = new THREE.Vector3(Math.cos(controls.yaw), 0, -Math.sin(controls.yaw));
     const velocity = forward.multiplyScalar(input.y).add(right.multiplyScalar(input.x));
-    if (view === 'earth') {
+    if (view === 'surface' && activeSurface) {
+      surfaceLongitude += input.x * dt * 0.75;
+      surfaceLatitude = THREE.MathUtils.clamp(surfaceLatitude + input.y * dt * 0.55, -1.35, 1.35);
+      const normal = new THREE.Vector3(Math.cos(surfaceLatitude) * Math.cos(surfaceLongitude), Math.sin(surfaceLatitude), Math.cos(surfaceLatitude) * Math.sin(surfaceLongitude));
+      player.position.copy(normal).multiplyScalar(activeSurface.radius + 1.05);
+      player.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      desiredTarget.copy(player.position);
+      desiredPosition.copy(player.position).add(normal.clone().multiplyScalar(8));
+      desiredPosition.add(new THREE.Vector3(-Math.sin(surfaceLongitude), 0, Math.cos(surfaceLongitude)).multiplyScalar(5 + controls.pitch * 3));
+      for (const node of activeSurface.group.children) {
+        if (node.userData.resource && !node.userData.collected && node.position.distanceTo(player.position) < 2.1) {
+          node.userData.collected = true;
+          node.visible = false;
+          researchPoints += 2;
+          refreshCivilization();
+          document.querySelector('#landing-readout')!.textContent = 'RESOURCE SECURED: ' + node.userData.resource.toUpperCase() + ' · +2 RESEARCH';
+        }
+      }
+    } else if (view === 'earth') {
       player.position.addScaledVector(velocity, dt * 10);
       player.position.y = heightAt(player.position.x, player.position.z);
       player.rotation.y = controls.yaw;
@@ -353,7 +371,10 @@ function animate() {
       desiredTarget.copy(ship.position);
       desiredPosition.set(ship.position.x + Math.sin(controls.yaw) * 12, ship.position.y + 4 + controls.pitch * 5, ship.position.z + Math.cos(controls.yaw) * 12);
       const remaining = ship.position.distanceTo(destinationTarget);
-      shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · KEEP PILOTING';
+      const nonLandable = selectedDestination.startsWith('SYSTEM:') || selectedDestination.startsWith('GALAXY:') || ['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination);
+      const canLand = remaining < destinationRadius + 9 && !nonLandable;
+      surfaceAction.classList.toggle('visible', canLand);
+      shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · ' + (canLand ? 'LANDING WINDOW AVAILABLE' : 'KEEP PILOTING');
     }
     if (view === 'earth') sun.position.set(-90 + Math.sin(elapsed * 0.018) * 90, 80 + Math.cos(elapsed * 0.018) * 45, 70);
     sun.intensity = 1.25 + (Math.sin(elapsed * 0.018) + 1) * 0.9;
