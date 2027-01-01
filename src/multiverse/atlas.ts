@@ -330,6 +330,76 @@ export function createMultiverseAtlas(): MultiverseAtlas {
   }
   group.add(portal);
 
+  // Layered, animated nebula billboards add volumetric-looking color structure without
+  // the fill-rate cost of true volumetric ray marching on mobile WebGL.
+  const nebulaTimeUniforms: THREE.IUniform[] = [];
+  const nebulaLayers = [
+    { colorA: 0x45206f, colorB: 0x9d5be8, opacity: 0.42, scale: 1, offset: 0 },
+    { colorA: 0x123c69, colorB: 0x4eadd0, opacity: 0.24, scale: 0.78, offset: 2.4 },
+    { colorA: 0x6a2e58, colorB: 0xd28ac0, opacity: 0.18, scale: 1.24, offset: 5.1 }
+  ];
+  for (const layer of nebulaLayers) {
+    const uniforms = {
+      nebulaTime: { value: 0 },
+      nebulaColorA: { value: new THREE.Color(layer.colorA) },
+      nebulaColorB: { value: new THREE.Color(layer.colorB) },
+      nebulaOpacity: { value: layer.opacity },
+      nebulaScale: { value: layer.scale },
+      nebulaOffset: { value: layer.offset }
+    };
+    nebulaTimeUniforms.push(uniforms.nebulaTime);
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float nebulaTime;
+        uniform vec3 nebulaColorA;
+        uniform vec3 nebulaColorB;
+        uniform float nebulaOpacity;
+        uniform float nebulaScale;
+        uniform float nebulaOffset;
+        varying vec2 vUv;
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7)) + nebulaOffset) * 43758.5453);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                     mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        void main() {
+          vec2 p = (vUv - 0.5) * vec2(3.1, 2.0) * nebulaScale;
+          float n1 = noise(p * 3.0 + vec2(nebulaTime * 0.018, -nebulaTime * 0.012));
+          float n2 = noise(p * 6.5 - vec2(nebulaTime * 0.011, nebulaTime * 0.016));
+          float n3 = noise(p * 13.0 + nebulaOffset);
+          float cloud = n1 * 0.55 + n2 * 0.3 + n3 * 0.15;
+          float radial = 1.0 - smoothstep(0.18, 0.78, length((vUv - 0.5) * vec2(1.0, 1.35)));
+          float density = smoothstep(0.34, 0.78, cloud) * radial;
+          float filaments = smoothstep(0.48, 0.86, n2 * 0.62 + n3 * 0.38);
+          vec3 color = mix(nebulaColorA, nebulaColorB, clamp(cloud * 0.82 + filaments * 0.28, 0.0, 1.0));
+          gl_FragColor = vec4(color, density * nebulaOpacity);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending
+    });
+    const cloudLayer = new THREE.Mesh(new THREE.PlaneGeometry(116 * layer.scale, 76 * layer.scale), material);
+    cloudLayer.position.set(95 + layer.offset * 0.35, layer.offset * 0.18, -65 - layer.offset * 0.4);
+    cloudLayer.rotation.y = 0.55 + layer.offset * 0.025;
+    cloudLayer.rotation.z = layer.offset * 0.012;
+    cloudLayer.renderOrder = -2;
+    group.add(cloudLayer);
+  }
+
   const nebulaGeometry = new THREE.BufferGeometry();
   const nebulaPositions = new Float32Array(1800 * 3);
   for (let i = 0; i < 1800; i++) {
@@ -360,6 +430,7 @@ export function createMultiverseAtlas(): MultiverseAtlas {
       blackHole.rotation.y = time * 0.045;
       disk.rotation.z = time * 0.12;
       diskMaterial.uniforms.diskTime.value = time;
+      nebulaTimeUniforms.forEach(uniform => { uniform.value = time; });
       portal.rotation.z = Math.sin(time * 0.7) * 0.08;
       portal.children.forEach((child, index) => { if (index > 1) child.rotation.z = time * (0.12 + index * 0.04); });
       stars.rotation.y = time * 0.0015;
