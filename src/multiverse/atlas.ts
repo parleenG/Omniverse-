@@ -126,7 +126,32 @@ function makePlanet(spec: typeof planetSpecs[number]) {
   if (spec.name === 'SATURN') {
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(spec.radius * 1.35, spec.radius * 2.25, 96),
-      new THREE.MeshStandardMaterial({ color: 0xc9b58e, side: THREE.DoubleSide, transparent: true, opacity: 0.78, roughness: 0.9 })
+      new THREE.ShaderMaterial({
+        uniforms: {
+          ringColorA: { value: new THREE.Color(0x9d8664) },
+          ringColorB: { value: new THREE.Color(0xe0d0ae) }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+        `,
+        fragmentShader: `
+          uniform vec3 ringColorA;
+          uniform vec3 ringColorB;
+          varying vec2 vUv;
+          void main() {
+            float radial = length(vUv - vec2(0.5));
+            float bands = sin(radial * 620.0 + sin(atan(vUv.y - 0.5, vUv.x - 0.5) * 8.0) * 2.0);
+            float gaps = smoothstep(0.12, 0.42, abs(bands));
+            float alpha = smoothstep(0.08, 0.16, radial) * (1.0 - smoothstep(0.43, 0.5, radial)) * (0.42 + gaps * 0.42);
+            vec3 color = mix(ringColorA, ringColorB, gaps);
+            gl_FragColor = vec4(color, alpha);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
     );
     ring.rotation.x = -Math.PI / 2.35;
     group.add(ring);
