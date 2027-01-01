@@ -7,7 +7,7 @@ import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSea
 import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
 import { createBlueprintPreview } from './game/ship-preview';
 import { createOrbitalStation, STATION_MODULES, canDockAtStation, canRepairAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
-import { readJsonSave, writeJsonSave } from './game/local-save';
+import { readJsonSave, readStorageString, writeJsonSave } from './game/local-save';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -96,7 +96,7 @@ let view: 'earth' | 'cosmos' | 'portal' | 'blackhole' | 'flight' | 'surface' = '
 let shipBuilt = false;
 let constructionRemaining = 0;
 type ShipClass = 'EXPLORER' | 'SCOUT' | 'HAULER';
-let shipClass: ShipClass = (localStorage.getItem('omniverse-ship-class') as ShipClass) || 'EXPLORER';
+let shipClass: ShipClass = (readStorageString('omniverse-ship-class') as ShipClass) || 'EXPLORER';
 let selectedRefitClass: ShipClass = shipClass;
 if (!['EXPLORER', 'SCOUT', 'HAULER'].includes(shipClass)) shipClass = 'EXPLORER';
 let ship: THREE.Group | null = null;
