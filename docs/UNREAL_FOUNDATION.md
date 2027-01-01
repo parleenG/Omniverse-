@@ -81,3 +81,9 @@ These are gameplay directions, not all completed features. The current subsystem
 ## Visual, physics, and story direction
 
 See [`VISUAL_PHYSICS_STORY_DESIGN.md`](VISUAL_PHYSICS_STORY_DESIGN.md) for the rendering tiers, optional desktop hardware ray tracing strategy, Chaos physics acceptance criteria, proposed story campaign, and candidate exploration systems. Android is configured for landscape orientation; 16:9 is the reference composition while viewport framing remains adaptive to device aspect ratios.
+
+### Day/night lighting pass
+
+- `AOCWorldEnvironment` now owns separate movable sun and moon directional lights. The sun follows the existing time-of-day curve; a restrained cool moon fill fades in as daylight falls and can be disabled independently for lower mobile scalability tiers.
+- The moon is not registered as an atmosphere sun light, avoiding a second atmosphere-sun contribution. The current pass is a lighting foundation, not a physically accurate lunar ephemeris or a validated night-sky presentation.
+- Runtime appearance, exposure stability, shadow cost, and Android GPU performance still require an Unreal Editor build and device profiling.
