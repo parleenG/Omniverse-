@@ -15,9 +15,9 @@ export function depositWorkshopMaterials<T extends MaterialAmounts>(
     const available = typeof nextInventory[key] === 'number' && Number.isFinite(nextInventory[key]) ? Math.max(0, nextInventory[key]) : 0;
     const amount = Math.min(available, Math.max(0, needed - alreadySubmitted));
     if (amount <= 0) continue;
-    nextInventory[key] = available - amount;
-    deposits[key] = alreadySubmitted + amount;
-    submitted[key] = amount;
+    nextInventory[key] = (available - amount) as T[keyof T];
+    deposits[key] = (alreadySubmitted + amount) as T[keyof T];
+    submitted[key] = amount as T[keyof T];
   }
   return { inventory: nextInventory, deposits, submitted };
 }
