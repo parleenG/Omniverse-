@@ -306,6 +306,72 @@ brakeButton.className = 'flight-control brake';
 brakeButton.textContent = 'BRAKE';
 flightControls.append(flightReadout, stationDockButton, boostButton, brakeButton, transferFuelButton);
 document.querySelector('#hud')!.append(flightControls);
+const stationPanel = document.querySelector<HTMLElement>('#orbital-station')!;
+const stationStatusReadout = document.querySelector<HTMLElement>('#station-status')!;
+const stationModuleReadout = document.querySelector<HTMLElement>('#station-module-readout')!;
+const stationRefuelButton = document.querySelector<HTMLButtonElement>('#station-refuel')!;
+const stationRepairButton = document.querySelector<HTMLButtonElement>('#station-repair')!;
+const stationDepositButton = document.querySelector<HTMLButtonElement>('#station-deposit')!;
+const stationWithdrawButton = document.querySelector<HTMLButtonElement>('#station-withdraw')!;
+const stationResearchButton = document.querySelector<HTMLButtonElement>('#station-research')!;
+function refreshStationPanel() {
+  const moduleNames = STATION_MODULES.filter(module => stationModules[module.id] > 0).map(module => module.name);
+  stationStatusReadout.textContent = stationDocked ? 'DOCKED · ' + (ship ? getShipBlueprint(String(ship.userData.blueprintId || activeBlueprintId)).name : 'STARSHIP') + ' · FUEL ' + Math.round(shipFuel) + '/' + maxShipFuel + ' · HULL ' + Math.round(hullIntegrity) + '%' : 'STATION SERVICES REQUIRE DOCKING';
+  stationModuleReadout.textContent = 'ONLINE MODULES: ' + (moduleNames.join(' · ') || 'NONE') + '\nSTORED SAMPLES: XENO ' + stationStorage.xenocrystal + ' · ISOTOPE ' + stationStorage.isotope + ' · BIOFIBRE ' + stationStorage.biofibre;
+  stationRefuelButton.disabled = !stationDocked || stationModules.FUEL_DEPOT < 1 || inventory.energyCell < 2 || shipFuel >= maxShipFuel;
+  stationRefuelButton.textContent = stationModules.FUEL_DEPOT < 1 ? 'FUEL DEPOT NOT INSTALLED' : 'REFUEL +50 · 2 ENERGY CELLS · ' + Math.round(shipFuel) + '/' + maxShipFuel;
+  stationRepairButton.disabled = !stationDocked || stationModules.REPAIR_BAY < 1 || (hullIntegrity >= 100 && suitIntegrity >= 100) || !canAfford({ alloy: 4, polymer: 3 });
+  stationRepairButton.textContent = stationModules.REPAIR_BAY < 1 ? 'REPAIR BAY NOT INSTALLED' : 'REPAIR HULL + SUIT · 4 ALLOY + 3 POLYMER';
+  stationDepositButton.disabled = !stationDocked || stationModules.CARGO_VAULT < 1 || rareCargoUsed() < 1;
+  stationDepositButton.textContent = stationModules.CARGO_VAULT < 1 ? 'CARGO VAULT NOT INSTALLED' : 'STORE ALL RARE CARGO · ' + rareCargoUsed() + ' UNITS';
+  const stored = stationStorage.xenocrystal + stationStorage.isotope + stationStorage.biofibre;
+  stationWithdrawButton.disabled = !stationDocked || stationModules.CARGO_VAULT < 1 || stored < 1 || !hasRareCargoSpace();
+  stationWithdrawButton.textContent = stationModules.CARGO_VAULT < 1 ? 'CARGO VAULT NOT INSTALLED' : 'RETRIEVE SAMPLES · ' + stored + ' STORED';
+  stationResearchButton.disabled = !stationDocked || stationModules.SCIENCE_LAB < 1 || stationStorage.xenocrystal < 2 || stationStorage.isotope < 2;
+  stationResearchButton.textContent = stationModules.SCIENCE_LAB < 1 ? 'SCIENCE LAB NOT INSTALLED' : 'ANALYSE 2 XENO + 2 ISOTOPE · +8 RESEARCH';
+}
+stationDockButton.addEventListener('click', () => {
+  if (!ship || !orbitalStation || !stationBuilt || view !== 'flight' || ship.position.distanceTo(orbitalStation.position) > 16) return;
+  stationDocked = true; shipVelocity.set(0, 0, 0);
+  ship.position.copy(orbitalStation.position).add(new THREE.Vector3(0, 0, 9));
+  stationPanel.classList.remove('hidden');
+  document.querySelectorAll('.panel').forEach(panel => { if (panel !== stationPanel) panel.classList.add('hidden'); });
+  refreshStationPanel();
+});
+stationRefuelButton.addEventListener('click', () => {
+  if (!stationDocked || stationModules.FUEL_DEPOT < 1 || inventory.energyCell < 2 || shipFuel >= maxShipFuel) return;
+  inventory.energyCell -= 2; shipFuel = Math.min(maxShipFuel, shipFuel + 50);
+  refreshStationPanel(); refreshShipyard(); saveGame();
+});
+stationRepairButton.addEventListener('click', () => {
+  const cost = { alloy: 4, polymer: 3 };
+  if (!stationDocked || stationModules.REPAIR_BAY < 1 || (hullIntegrity >= 100 && suitIntegrity >= 100) || !canAfford(cost)) return;
+  payCost(cost); hullIntegrity = 100; suitIntegrity = 100;
+  refreshStationPanel(); refreshShipyard(); saveGame();
+});
+stationDepositButton.addEventListener('click', () => {
+  if (!stationDocked || stationModules.CARGO_VAULT < 1 || rareCargoUsed() < 1) return;
+  stationStorage.xenocrystal += inventory.xenocrystal; stationStorage.isotope += inventory.isotope; stationStorage.biofibre += inventory.biofibre;
+  inventory.xenocrystal = 0; inventory.isotope = 0; inventory.biofibre = 0;
+  refreshStationPanel(); refreshShipyard(); saveGame();
+});
+stationWithdrawButton.addEventListener('click', () => {
+  if (!stationDocked || stationModules.CARGO_VAULT < 1) return;
+  let room = Math.max(0, cargoCapacityForClass() - cargoUsed());
+  for (const key of ['xenocrystal', 'isotope', 'biofibre'] as const) {
+    const amount = Math.min(room, stationStorage[key]); inventory[key] += amount; stationStorage[key] -= amount; room -= amount;
+  }
+  refreshStationPanel(); refreshShipyard(); saveGame();
+});
+stationResearchButton.addEventListener('click', () => {
+  if (!stationDocked || stationModules.SCIENCE_LAB < 1 || stationStorage.xenocrystal < 2 || stationStorage.isotope < 2) return;
+  stationStorage.xenocrystal -= 2; stationStorage.isotope -= 2; researchPoints += 8;
+  refreshCivilization(); refreshStationPanel(); saveGame();
+});
+document.querySelector<HTMLButtonElement>('#station-undock')!.addEventListener('click', () => {
+  stationDocked = false; stationPanel.classList.add('hidden'); shipVelocity.set(0, 0, 0);
+  refreshStationPanel();
+});
 const bindHold = (button: HTMLButtonElement, setter: (held: boolean) => void) => {
   button.addEventListener('pointerdown', event => {
     event.preventDefault();
@@ -440,6 +506,7 @@ const stationWorkshopPanel = document.createElement('div'); stationWorkshopPanel
 const stationWorkshopTitle = document.createElement('strong'); stationWorkshopTitle.textContent = 'ORBITAL STATION CONSTRUCTION';
 const stationWorkshopStatus = document.createElement('div'); stationWorkshopStatus.className = 'station-workshop-status';
 const stationModuleButtons = new Map<StationModuleId, HTMLButtonElement>();
+const stationNavButton = document.querySelector<HTMLButtonElement>('#station-nav')!;
 stationWorkshopPanel.append(stationWorkshopTitle, stationWorkshopStatus);
 for (const module of STATION_MODULES) {
   const button = document.createElement('button'); button.type = 'button'; button.className = 'ship-action secondary';
@@ -703,6 +770,8 @@ function refreshShipyard() {
 }
 refreshShipyard();
 function refreshStationWorkshop() {
+  stationNavButton.hidden = !stationBuilt;
+  stationNavButton.disabled = !stationBuilt || !stationDocked;
   stationWorkshopStatus.textContent = stationBuilt ? 'ORBITAL OUTPOST ACTIVE · ' + Object.entries(stationModules).filter(([id,count]) => id !== 'CORE' && count > 0).length + '/4 SERVICE MODULES ONLINE' : 'BUILD THE COMMAND CORE TO ESTABLISH YOUR FIRST ORBITAL OUTPOST.';
   for (const module of STATION_MODULES) {
     const button = stationModuleButtons.get(module.id)!;
@@ -1005,9 +1074,11 @@ document.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach(button => {
   button.addEventListener('click', () => {
     const id = button.dataset.panel!;
     const panel = document.getElementById(id)!;
+    if (id === 'orbital-station' && !stationDocked) return;
     panel.classList.toggle('hidden');
     document.querySelectorAll('.panel').forEach(other => { if (other !== panel) other.classList.add('hidden'); });
     refreshBlueprintPreview();
+    if (id === 'orbital-station') refreshStationPanel();
   });
 });
 document.querySelectorAll<HTMLButtonElement>('.close-panel').forEach(button => button.addEventListener('click', () => { button.closest('.panel')?.classList.add('hidden'); refreshBlueprintPreview(); }));
@@ -1386,6 +1457,7 @@ function animate() {
   }
   camera.position.lerp(desiredPosition, 1 - Math.pow(0.001, dt));
   camera.lookAt(desiredTarget);
+  if (stationDocked) shipVelocity.set(0, 0, 0);
   if (blueprintPreview?.visible) blueprintPreview.rotation.y += dt * 0.42;
   if (orbitalStation && stationBuilt) {
     const earth = atlas.destinations.get('EARTH');
