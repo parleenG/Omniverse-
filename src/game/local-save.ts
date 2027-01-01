@@ -178,6 +178,7 @@ export function chooseVersionedSave<T extends object & { schemaVersion?: number 
   expectedVersion: number
 ): { snapshot: Partial<T>; migrated: boolean } {
   if (current.schemaVersion === expectedVersion) return { snapshot: current, migrated: false };
+  if (typeof current.schemaVersion === 'number' && current.schemaVersion > expectedVersion) return { snapshot: {}, migrated: false };
   if (Object.keys(legacy).length > 0) return { snapshot: legacy, migrated: true };
   if (Object.keys(current).length > 0 && current.schemaVersion === undefined) {
     return { snapshot: current, migrated: true };
