@@ -364,7 +364,7 @@ function refreshStationPanel() {
   stationResearchButton.textContent = stationModules.SCIENCE_LAB < 1 ? 'SCIENCE LAB NOT INSTALLED' : 'ANALYSE 2 XENO + 2 ISOTOPE · +8 RESEARCH';
 }
 stationDockButton.addEventListener('click', () => {
-  if (!ship || !orbitalStation || !stationBuilt || view !== 'flight' || ship.position.distanceTo(orbitalStation.position) > 16) return;
+  if (!ship || !orbitalStation || !stationBuilt || view !== 'flight' || ship.position.distanceTo(orbitalStation.position) > 16 || shipVelocity.length() > 4) return;
   stationDocked = true; stationNavButton.disabled = false; shipVelocity.set(0, 0, 0);
   ship.position.copy(orbitalStation.position).add(new THREE.Vector3(0, 0, 9));
   stationPanel.classList.remove('hidden');
@@ -1552,10 +1552,15 @@ function animate() {
     if (earth) orbitalStation.position.copy(earth.position).add(new THREE.Vector3(0, 12, 0));
     orbitalStation.rotation.y += dt * 0.012;
     if (view === 'flight' && ship) {
-      const stationDistance = ship.position.distanceTo(orbitalStation.position);
+      const stationOffset = orbitalStation.position.clone().sub(ship.position);
+      const stationDistance = stationOffset.length();
+      const stationRight = new THREE.Vector3(Math.cos(controls.yaw), 0, -Math.sin(controls.yaw));
+      const stationSide = stationOffset.dot(stationRight);
+      const stationDirection = Math.abs(stationSide) < 3 ? (stationOffset.y > 0 ? 'ABOVE' : 'BELOW') : stationSide > 0 ? 'RIGHT' : 'LEFT';
+      const dockingSpeedSafe = shipVelocity.length() <= 4;
       stationDockButton.hidden = stationDocked || stationDistance > 36;
-      stationDockButton.disabled = stationDistance > 16;
-      stationDockButton.textContent = stationDistance > 16 ? 'APPROACH ORBITAL STATION · ' + stationDistance.toFixed(0) + ' U' : 'DOCK AT ORBITAL STATION';
+      stationDockButton.disabled = stationDistance > 16 || !dockingSpeedSafe;
+      stationDockButton.textContent = stationDistance > 16 ? 'STATION ' + stationDirection + ' · ' + stationDistance.toFixed(0) + ' U' : !dockingSpeedSafe ? 'BRAKE TO DOCK · ' + shipVelocity.length().toFixed(1) + ' U/S' : 'DOCK AT ORBITAL STATION';
     } else stationDockButton.hidden = true;
   } else stationDockButton.hidden = true;
   renderer.render(scene, camera);
