@@ -34,7 +34,7 @@ Related but separately owned:
 - A 420 × 420 world is split into a 4 × 4 grid of terrain cells.
 - Each cell is a 55-segment plane grid, displaced using `heightAt(x, z)`.
 - Height combines broad noise, ridge structure, local detail and a valley term.
-- The shared ground material retains generated CanvasTexture maps as an immediate/offline fallback, then asynchronously loads the 1K photoscanned Poly Haven **Forest Ground 01** albedo, OpenGL normal and roughness maps (CC0). A second CC0 **Rock Ground** albedo/roughness set is blended into steep slopes by a world-normal mask in the terrain shader. The two PBR sets use bounded 1K textures and mobile anisotropy limits; the rock set does not add another terrain mesh or draw call. Vertex tint continues to grade grass, dry ground and alpine elevation bands.
+- The shared ground material retains generated CanvasTexture maps as an immediate/offline fallback, then asynchronously loads the 1K photoscanned Poly Haven **Forest Ground 01** albedo, OpenGL normal and roughness maps (CC0). A second CC0 **Rock Ground** albedo/roughness set is blended into steep slopes by a world-normal mask in the terrain shader. The two PBR sets use bounded 1K textures and mobile anisotropy limits; the rock set does not add another terrain mesh or draw call. The rock overlay loads independently, so a missing rock asset does not discard the forest-ground maps. Vertex tint continues to grade grass, dry ground and alpine elevation bands.
 - `src/main.ts` also requests Poly Haven's 1K **Autumn Forest 01** HDRI and converts it through `PMREMGenerator` into `scene.environment`, so physical materials receive image-based lighting/reflections. The existing analytic sky dome remains the visible sky. If the HDRI cannot load, analytic lighting remains active.
 - Source manifest: `src/world/photoreal-ground.ts`; focused contract test: `tests/photoreal-ground.test.mjs`.
 - Terrain cells have computed normals/bounds, receive shadows and are frustum-cullable.
@@ -45,13 +45,13 @@ Related but separately owned:
 
 - A 300 × 90 subdivided plane is displaced with low-amplitude geometric waves.
 - A generated 128 × 128 DataTexture supplies wave-normal detail.
-- The physical material uses a water-like IOR (1.333), clearcoat, low roughness, transparency and a blue-green base color. A throttled 64px CubeCamera probe captures the local forest/terrain around the lake every 90 rendered frames and supplies a local reflection map. The Poly Haven HDRI remains the broader environment-lighting fallback between captures. The probe hides the lake during capture to avoid self-reflection and adds six low-resolution scene renders only at the capture interval.
+- The physical material uses a water-like IOR (1.333), clearcoat, low roughness, transparency and a blue-green base color. A throttled 64px CubeCamera probe captures the local forest/terrain around the lake every 90 rendered frames and supplies a local reflection map after its first capture. Until that first capture, the water uses the scene HDRI; the HDRI continues to light other materials. The probe hides the lake during capture to avoid self-reflection and adds six low-resolution scene renders only at the capture interval.
 - The lake is a scene feature named `Frontier lake`.
 - The lake geometry carries a shallow-to-deep vertex-color gradient, transitioning from lighter coastal water to darker central water without another mesh or texture.
 - A lightweight fragment-shader shoreline treatment adds irregular, time-varying foam cues along the lake perimeter. It uses one time uniform and the existing draw call; it is an artistic edge approximation, not a physical shoreline simulation.
-- `updateWater(water, elapsedSeconds)` scrolls the existing repeating normal map and advances the shoreline shader uniform using absolute elapsed time. It does not rebuild geometry or add draw calls.
+- `updateWater(water, elapsedSeconds, renderer, scene)` scrolls the existing repeating normal map, advances the shoreline shader uniform using absolute elapsed time and refreshes the local reflection probe at its bounded frame interval. It does not rebuild geometry or add water meshes.
 - `src/main.ts` retains the returned lake mesh and calls the update from the existing animation loop.
-- CI run `53126479373` completed successfully for the lake animation test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
+- CI run `53133681409` completed successfully for the terrain PBR blend and local water reflection commit: dependency install, TypeScript typecheck, all 68 Node tests and production build passed.
 
 **Known gap:** The geometry itself remains static. The normal-map flow gives a moving surface-detail cue; shoreline foam remains an artistic approximation. The local reflection probe is deliberately low resolution and infrequently refreshed for mobile performance. There is no refraction or physically simulated wave field, and reflection quality/performance still needs inspection on the target Android device.
 
