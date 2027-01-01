@@ -6,7 +6,8 @@ import {
   EARTH_TREE_MODEL_URL,
   EARTH_TREE_ASSET_LICENSE,
   EARTH_TREE_NEAR_LOD_DISTANCE,
-  EARTH_TREE_SPECIES
+  EARTH_TREE_SPECIES,
+  isFarLodTreeBatch
 } from '../src/world/earth-vegetation.ts';
 
 test('Earth vegetation uses instanced branching trunks and clustered canopy far LOD', () => {
@@ -69,4 +70,13 @@ test('authored near LOD covers four CC0 woodland species within the 180-tree mob
     assert.equal(new URL(species.source).hostname, '3dassets.dev');
     assert.ok(species.min > 0 && species.max > species.min);
   }
+});
+
+test('only procedural far-LOD batches receive the far-distance visibility gate', () => {
+  const far = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), 1);
+  far.name = 'Far LOD clustered canopies';
+  const near = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), 1);
+  near.name = 'Ash · old instances';
+  assert.equal(isFarLodTreeBatch(far), true);
+  assert.equal(isFarLodTreeBatch(near), false);
 });
