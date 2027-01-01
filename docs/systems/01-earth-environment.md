@@ -42,7 +42,7 @@ Related but separately owned:
 
 - A 300 × 90 subdivided plane is displaced with low-amplitude geometric waves.
 - A generated 128 × 128 DataTexture supplies wave-normal detail.
-- The physical material uses a water-like IOR (1.333), clearcoat, low roughness, transparency and a blue-green base color.
+- The physical material uses a water-like IOR (1.333), clearcoat, low roughness, transparency and a blue-green base color. A restrained view-angle Fresnel tint approximates sky reflection in the existing fragment pass; it is not a real-time environment capture.
 - The lake is a scene feature named `Frontier lake`.
 - The lake geometry carries a shallow-to-deep vertex-color gradient, transitioning from lighter coastal water to darker central water without another mesh or texture.
 - A lightweight fragment-shader shoreline treatment adds irregular, time-varying foam cues along the lake perimeter. It uses one time uniform and the existing draw call; it is an artistic edge approximation, not a physical shoreline simulation.
@@ -50,7 +50,7 @@ Related but separately owned:
 - `src/main.ts` retains the returned lake mesh and calls the update from the existing animation loop.
 - CI run `53126479373` completed successfully for the lake animation test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
-**Known gap:** The geometry itself remains static. The normal-map flow gives a moving surface-detail cue, but it is not a full simulated wave field and does not yet provide shoreline foam, depth-based color, reflection capture or refraction.
+**Known gap:** The geometry itself remains static. The normal-map flow gives a moving surface-detail cue, while depth tint, shoreline foam and Fresnel reflection are artistic approximations. There is no reflection capture, refraction or physically simulated wave field.
 
 ### 3.3 Foliage
 
@@ -97,7 +97,7 @@ The active render loop is in `src/main.ts`. Any new animated Earth visual must b
 
 Current focused automated tests:
 - `tests/earth-sky.test.mjs` verifies the sky dome is a Mesh with ShaderMaterial, expected name, disabled depth writing, disabled frustum culling and sun-direction shader input.
-- `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset, shallow/deep vertex-color coverage, shoreline shader injection and invalid-time handling.
+- `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset, shallow/deep vertex-color coverage, shoreline/Fresnel shader injection and invalid-time handling.
 - `tests/earth-terrain.test.mjs` verifies deterministic terrain color blending across grass, rock and alpine conditions, plus the cloud-shadow shader injection and update.
 - `tests/earth-quality.test.mjs` verifies low/medium/high budgets and immutable profiles.
 - `tests/earth-foliage.test.mjs` verifies bounded instancing, shader wind injection, uniform updates and invalid-time handling.
