@@ -61,7 +61,9 @@ This document is the execution source of truth for the active Three.js branch. T
 - [ ] Finish Earth into a high-detail environment: animated cloud/weather presentation and cinematic lighting.
 - [x] Add animated procedural turbulent accretion-disk shading to the black-hole visual.
 - [x] Add a radial band-and-gap shader for Saturn's ring system.
-- [ ] Upgrade the celestial atlas with higher-detail planet surface maps, gas-giant cloud bands, rings, moons, starfield depth, nebula volume and improved wormhole effects.
+- [x] Add three animated procedural nebula cloud layers and separate near/mid/distant starfield depth layers with subtle parallax.
+- [x] Replace the flat wormhole center with an animated radial-flow event-horizon shader.
+- [ ] Continue atlas upgrades with higher-detail authored planet maps, animated gas-giant cloud bands and richer moon/system presentation; inspect nebula and portal composition on Android.
 - [x] Add biome-cached PBR normal/roughness maps, higher-density spherical terrain chunks and clearcoat variation for icy/volcanic planetary surfaces.
 - [ ] Finish every explorable spherical world with richer authored rock/ice/volcanic formations, vegetation and atmospheric color grading.
 - [x] Upgrade current spacecraft hull clearcoat, cockpit glazing, framed canopy, metallic engine casings, nozzle rings and additive exhaust plume visuals.
