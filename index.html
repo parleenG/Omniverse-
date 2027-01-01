@@ -19,9 +19,18 @@
       <button class="nav-btn" data-view="portal">WORMHOLE</button>
       <button class="nav-btn" data-view="blackhole">BLACK HOLE</button>
       <button class="nav-btn" data-panel="destinations">DESTINATIONS</button>
+      <button class="nav-btn" data-panel="shipyard">SHIPYARD</button>
       <button class="nav-btn" data-panel="civilizations">CIVILIZATIONS</button>
       <button class="nav-btn" data-panel="timeline">TIME TRAVEL</button>
     </nav>
+    <section id="shipyard" class="panel hidden">
+      <div class="panel-head"><div><small>EARTH-BASED ENGINEERING</small><h2>STARSHIP SHIPYARD</h2></div><button class="close-panel" aria-label="Close">×</button></div>
+      <p class="panel-copy">Explore Earth and collect materials. Combine alloy, rare crystals, polymers and energy cells to construct your first interplanetary ship. Destinations require a ship and a real flight.</p>
+      <div id="inventory-readout" class="ship-readout">SCANNING INVENTORY…</div>
+      <div id="ship-status" class="ship-status"></div>
+      <button id="build-ship" class="ship-action" disabled>GATHER REQUIRED MATERIALS</button>
+      <button id="launch-ship" class="ship-action secondary" disabled>LAUNCH STARSHIP</button>
+    </section>
     <section id="destinations" class="panel hidden">
       <div class="panel-head"><div><small>INTERSTELLAR FLIGHT NETWORK</small><h2>CELESTIAL DESTINATIONS</h2></div><button class="close-panel" aria-label="Close">×</button></div>
       <p class="panel-copy">Select a world to initiate a navigation lock and close-approach flight. Surface landing and local exploration are the next planetary-simulation layer.</p>
