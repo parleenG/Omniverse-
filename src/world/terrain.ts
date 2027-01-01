@@ -6,7 +6,7 @@ export function createTerrain(scene:THREE.Group){
   const worldSize=420,tilesPerAxis=4,tileSize=worldSize/tilesPerAxis,segments=55;
   const texture=groundTexture();texture.repeat.set(1.25,1.25);
   const material=new THREE.MeshStandardMaterial({map:texture,vertexColors:true,roughness:.94});
-  const terrain=new THREE.Group();terrain.name='EARTH TERRAIN STREAMING CELLS';
+  const terrain=new THREE.Group();terrain.name='EARTH TERRAIN CULLING CELLS';
   // Split the frontier into bounded cells so the renderer can frustum-cull terrain
   // outside the third-person camera view instead of submitting one world-sized mesh.
   for(let row=0;row<tilesPerAxis;row++)for(let column=0;column<tilesPerAxis;column++){
