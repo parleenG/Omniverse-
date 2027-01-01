@@ -516,6 +516,7 @@ function triggerParadoxEvent() {
   const title = document.createElement('strong'); title.textContent = 'CHRONO-STORM: THE ECHO OF TOMORROW'; paradoxEvents.append(title);
   const copy = document.createElement('p'); copy.textContent = 'A future signal has appeared in the present. Choose whether to preserve the known timeline or follow the anomaly.'; paradoxEvents.append(copy);
   for (const [label, outcome] of [['ANCHOR THE TIMELINE','ANCHOR'],['FOLLOW THE ECHO','ECHO']]) { const choice = document.createElement('button'); choice.className = 'ship-action'; choice.textContent = label; choice.addEventListener('click', () => { temporalEra = outcome === 'ANCHOR' ? 'PRESENT' : 'PARADOX'; timelineBranch = outcome === 'ANCHOR' ? 'STABLE' : 'ECHO'; researchPoints += outcome === 'ECHO' ? 8 : 3; refreshCivilization(); saveGame();
+      document.querySelectorAll<HTMLButtonElement>('[data-era]').forEach(button => button.classList.toggle('selected', button.dataset.era === temporalEra));
       if (outcome === 'ANCHOR') {
         const terrain = activeSurface?.group.children.find(child => child.name === 'PROCEDURAL BIOME TERRAIN') as THREE.Mesh | undefined;
         if (terrain && terrain.material instanceof THREE.MeshStandardMaterial) terrain.material.color.setHex(0xffffff);
