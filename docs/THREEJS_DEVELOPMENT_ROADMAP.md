@@ -45,3 +45,18 @@ The active `threejs-mobile` branch now contains a first playable planetary-explo
 - Gas giants and non-planetary destinations are intentionally not landable in this prototype.
 
 The GitHub Actions workflow validates dependency installation, TypeScript typechecking and the Vite production build. It does not replace Android-device runtime testing.
+
+
+## January 2027 — planetary fidelity and flight-mechanics pass
+
+The exploration prototype has advanced with another implementation pass:
+
+- **Biome geology:** higher-density spherical terrain now uses seeded multi-frequency elevation, lunar impact basins and raised crater rims, volcanic ridge channels, frozen-ocean fissures and biome-dependent surface coloration.
+- **Surface dressing:** instanced rock formations are distributed over worlds; alien-forest worlds receive instanced trunks and canopies, while volcanic worlds include glowing vent features. Instancing keeps repeated geometry draw calls low for mobile hardware.
+- **Ship handling:** starship movement now uses acceleration, inertial coasting, velocity caps, boost and braking instead of direct position-only movement. Touchscreen BOOST/BRAKE controls and keyboard Shift/Space support are included.
+- **Fuel loop:** thrust consumes fuel, boost consumes it faster, takeoff has a fuel cost, and collecting isotope deposits on a planetary surface restores fuel. Fuel is saved locally with exploration progress.
+- **Transition controls:** flight controls return after takeoff; landing suspends them while the player is on the surface.
+
+### Remaining validation
+
+Automated CI is still the source of truth for TypeScript and production build status after the latest commits. Real Android browser performance, touch ergonomics, camera comfort, and gameplay pacing still require device testing. Surface elevation is procedural and currently does not yet deform the character's exact walking altitude; that is a next-pass physics task.
