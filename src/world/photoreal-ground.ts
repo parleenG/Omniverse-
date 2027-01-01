@@ -7,6 +7,12 @@ import * as THREE from 'three';
  *
  * Asset: Poly Haven "Forest Ground 01" (CC0).
  */
+export const POLYHAVEN_FOREST_GROUND_ASSETS = Object.freeze([
+  'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_diff_1k.jpg',
+  'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_nor_gl_1k.jpg',
+  'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forrest_ground_01/forrest_ground_01_rough_1k.jpg'
+] as const);
+
 export async function applyPolyHavenForestGround(
   material: THREE.MeshStandardMaterial,
   anisotropy = 2
@@ -15,9 +21,9 @@ export async function applyPolyHavenForestGround(
   const loader = new THREE.TextureLoader();
   try {
     const [albedo, normal, roughness] = await Promise.all([
-      loader.loadAsync(root + 'forrest_ground_01_diff_1k.jpg'),
-      loader.loadAsync(root + 'forrest_ground_01_nor_gl_1k.jpg'),
-      loader.loadAsync(root + 'forrest_ground_01_rough_1k.jpg')
+      loader.loadAsync(POLYHAVEN_FOREST_GROUND_ASSETS[0]),
+      loader.loadAsync(POLYHAVEN_FOREST_GROUND_ASSETS[1]),
+      loader.loadAsync(POLYHAVEN_FOREST_GROUND_ASSETS[2])
     ]);
 
     for (const texture of [albedo, normal, roughness]) {
