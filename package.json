@@ -1,19 +1,9 @@
 {
-  "name": "omniverse-chronicles",
-  "version": "1.0.0",
-  "description": "AAA Open-World 3D Third-Person Mobile Game with Multiverse & Simulation-Aware NPCs in 16:9 Landscape",
-  "main": "src/core/main.ts",
-  "scripts": {
-    "build": "tsc",
-    "test": "tsx --test tests/**/*.test.ts",
-    "typecheck": "tsc --noEmit",
-    "dev": "node --watch dist/src/main.js"
-  },
-  "devDependencies": {
-    "@types/node": "^22.0.0",
-    "tsx": "^4.23.18",
-    "typescript": "^5.4.0",
-    "zod": "^4.6.7"
-  },
-  "type": "module"
+  "name": "omniverse-chronicles-threejs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {"dev":"vite --host 0.0.0.0","build":"tsc -b && vite build","typecheck":"tsc --noEmit","preview":"vite preview --host 0.0.0.0"},
+  "dependencies": {"three":"^0.182.0"},
+  "devDependencies": {"@types/three":"^0.182.0","typescript":"^5.7.3","vite":"^6.0.7"}
 }
