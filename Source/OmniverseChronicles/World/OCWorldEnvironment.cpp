@@ -22,6 +22,14 @@ AOCWorldEnvironment::AOCWorldEnvironment()
     SunLight->SetIntensity(SunIntensity);
     SunLight->SetLightColor(FLinearColor(1.0f, 0.91f, 0.76f));
 
+    MoonLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("MoonLight"));
+    MoonLight->SetupAttachment(SceneRoot);
+    MoonLight->SetMobility(EComponentMobility::Movable);
+    MoonLight->SetIntensity(0.0f);
+    MoonLight->SetLightColor(FLinearColor(0.30f, 0.43f, 0.72f));
+    MoonLight->bAtmosphereSunLight = false;
+    MoonLight->SetVisibility(false);
+
     SkyAtmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("SkyAtmosphere"));
     SkyAtmosphere->SetupAttachment(SceneRoot);
 
@@ -89,6 +97,17 @@ void AOCWorldEnvironment::UpdateSun()
             FLinearColor(0.30f, 0.39f, 0.68f),
             FLinearColor(1.0f, 0.91f, 0.76f),
             Daylight));
+    }
+
+    // A restrained cool fill light keeps night scenes readable without
+    // competing with the sun during daylight. It is a separate light so
+    // mobile scalability can disable it independently if required.
+    if (MoonLight)
+    {
+        const float Night = 1.0f - Daylight;
+        MoonLight->SetWorldRotation(FRotator(-SolarPitch - 180.0f, 145.0f, 0.0f));
+        MoonLight->SetIntensity(0.22f * Night);
+        MoonLight->SetVisibility(Night > 0.02f);
     }
 }
 
