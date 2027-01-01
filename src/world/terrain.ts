@@ -175,9 +175,7 @@ export function enableEarthWaterReflections(
     colorSpace: THREE.SRGBColorSpace
   });
   const camera = new THREE.CubeCamera(0.1, 420, target);
-  water.material.envMap = target.texture;
   water.material.envMapIntensity = 0.58;
-  water.material.needsUpdate = true;
   water.userData.reflectionCapture = {
     camera,
     target,
@@ -210,6 +208,10 @@ export function updateWater(
         reflection.camera.position.copy(water.getWorldPosition(new THREE.Vector3()));
         reflection.camera.position.y += 0.18;
         reflection.camera.update(renderer, scene);
+        if (water.material.envMap !== reflection.target.texture) {
+          water.material.envMap = reflection.target.texture;
+          water.material.needsUpdate = true;
+        }
       } finally {
         water.visible = wasVisible;
       }
