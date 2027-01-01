@@ -56,35 +56,48 @@ export function samplePlanetSurfaceRadius(name: string, biome: PlanetBiome, dire
 export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 14) {
   const root = new THREE.Group();
   root.name = name + ' SURFACE';
-  const geometry = new THREE.SphereGeometry(radius, 144, 104);
-  const positions = geometry.attributes.position;
-  const colors: number[] = [];
   const palette = biomePalette[biome][0].map(c => new THREE.Color(c));
   const color = new THREE.Color();
   const seed = name.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const sampleElevation = createElevationSampler(biome, seed);
-  for (let i = 0; i < positions.count; i++) {
-    const direction = new THREE.Vector3(positions.getX(i), positions.getY(i), positions.getZ(i)).normalize();
-    const elevation = sampleElevation(direction);
-    const detail = hash(Math.round(direction.x * 57), Math.round(direction.y * 57), Math.round(direction.z * 57), seed + 13);
-    const ridgeWave = Math.sin(direction.x * 19 + direction.z * 13) * Math.cos(direction.y * 21 - direction.z * 9);
-    const surfaceRadius = radius + elevation;
-    direction.multiplyScalar(surfaceRadius);
-    positions.setXYZ(i, direction.x, direction.y, direction.z);
-    const altitude = THREE.MathUtils.clamp(0.34 + elevation * 0.42 + detail * 0.2, 0, 1);
-    color.copy(palette[0]).lerp(palette[1], Math.min(1, altitude * 1.7));
-    color.lerp(palette[2], Math.max(0, altitude - 0.62) * 1.25);
-    if (biome === 'FROZEN OCEAN' && elevation < -0.22) color.lerp(new THREE.Color(0x123b58), 0.52);
-    if (biome === 'VOLCANIC BADLANDS' && Math.abs(ridgeWave) > 0.84) color.lerp(new THREE.Color(0xff6b35), 0.34);
-    if (biome === 'ALIEN FOREST' && detail > 0.76) color.lerp(new THREE.Color(0x163d31), 0.42);
-    colors.push(color.r, color.g, color.b);
+  const terrainMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: biome === 'FROZEN OCEAN' || biome === 'ICE SHELF' ? 0.62 : 0.94, metalness: 0.02 });
+  // Eight spherical terrain cells receive independent bounds. Three.js can skip cells
+  // outside the camera frustum while the complete planet and its gameplay state remain active.
+  const longitudeChunks = 4;
+  const latitudeChunks = 2;
+  for (let row = 0; row < latitudeChunks; row++) {
+    for (let column = 0; column < longitudeChunks; column++) {
+      const geometry = new THREE.SphereGeometry(
+        radius, 36, 52,
+        column * Math.PI * 2 / longitudeChunks, Math.PI * 2 / longitudeChunks,
+        row * Math.PI / latitudeChunks, Math.PI / latitudeChunks
+      );
+      const positions = geometry.attributes.position;
+      const colors: number[] = [];
+      for (let i = 0; i < positions.count; i++) {
+        const direction = new THREE.Vector3(positions.getX(i), positions.getY(i), positions.getZ(i)).normalize();
+        const elevation = sampleElevation(direction);
+        const detail = hash(Math.round(direction.x * 57), Math.round(direction.y * 57), Math.round(direction.z * 57), seed + 13);
+        const ridgeWave = Math.sin(direction.x * 19 + direction.z * 13) * Math.cos(direction.y * 21 - direction.z * 9);
+        direction.multiplyScalar(radius + elevation);
+        positions.setXYZ(i, direction.x, direction.y, direction.z);
+        const altitude = THREE.MathUtils.clamp(0.34 + elevation * 0.42 + detail * 0.2, 0, 1);
+        color.copy(palette[0]).lerp(palette[1], Math.min(1, altitude * 1.7));
+        color.lerp(palette[2], Math.max(0, altitude - 0.62) * 1.25);
+        if (biome === 'FROZEN OCEAN' && elevation < -0.22) color.lerp(new THREE.Color(0x123b58), 0.52);
+        if (biome === 'VOLCANIC BADLANDS' && Math.abs(ridgeWave) > 0.84) color.lerp(new THREE.Color(0xff6b35), 0.34);
+        if (biome === 'ALIEN FOREST' && detail > 0.76) color.lerp(new THREE.Color(0x163d31), 0.42);
+        colors.push(color.r, color.g, color.b);
+      }
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geometry.computeVertexNormals();
+      const surfaceChunk = new THREE.Mesh(geometry, terrainMaterial);
+      surfaceChunk.name = 'PROCEDURAL BIOME TERRAIN';
+      surfaceChunk.receiveShadow = true;
+      surfaceChunk.frustumCulled = true;
+      root.add(surfaceChunk);
+    }
   }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
-  const surface = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: biome === 'FROZEN OCEAN' || biome === 'ICE SHELF' ? 0.62 : 0.94, metalness: 0.02 }));
-  surface.name = 'PROCEDURAL BIOME TERRAIN';
-  surface.receiveShadow = true;
-  root.add(surface);
 
   if (biome === 'FROZEN OCEAN') {
     const ocean = new THREE.Mesh(
