@@ -18,9 +18,25 @@ export function createEarthTerrainMaterial(texture:THREE.Texture,normalMap:THREE
   material.userData.cloudShadowTime=0;
   material.onBeforeCompile=(shader)=>{
     shader.uniforms.uEarthCloudTime={value:material.userData.cloudShadowTime as number};
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec2 vEarthWorldXZ;');
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvEarthWorldXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform float uEarthCloudTime;\\nvarying vec2 vEarthWorldXZ;');
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec2 vEarthWorldXZ;\\nvarying float vEarthRockBlend;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvEarthWorldXZ=(modelMatrix*vec4(transformed,1.0)).xz;\\nvec3 earthWorldNormal=normalize(mat3(modelMatrix)*normal);\\nvEarthRockBlend=smoothstep(0.28,0.78,1.0-abs(earthWorldNormal.y));');
+    const fallbackRock = new THREE.DataTexture(new Uint8Array([118, 116, 108, 255]), 1, 1, THREE.RGBAFormat);
+    fallbackRock.colorSpace = THREE.SRGBColorSpace;
+    fallbackRock.needsUpdate = true;
+    const fallbackRoughness = new THREE.DataTexture(new Uint8Array([232, 232, 232, 255]), 1, 1, THREE.RGBAFormat);
+    fallbackRoughness.needsUpdate = true;
+    shader.uniforms.uEarthRockMap = { value: (material.userData.earthRockAlbedo as THREE.Texture | undefined) ?? fallbackRock };
+    shader.uniforms.uEarthRockRoughnessMap = { value: (material.userData.earthRockRoughness as THREE.Texture | undefined) ?? fallbackRoughness };
+    material.userData.earthRockAlbedoUniform = shader.uniforms.uEarthRockMap;
+    material.userData.earthRockRoughnessUniform = shader.uniforms.uEarthRockRoughnessMap;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform float uEarthCloudTime;\\nuniform sampler2D uEarthRockMap;\\nuniform sampler2D uEarthRockRoughnessMap;\\nvarying vec2 vEarthWorldXZ;\\nvarying float vEarthRockBlend;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      vec2 earthRockUv=vEarthWorldXZ*0.35;
+      vec4 earthRockSample=texture2D(uEarthRockMap,earthRockUv);
+      diffuseColor.rgb=mix(diffuseColor.rgb,earthRockSample.rgb,vEarthRockBlend*.92);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      float earthRockRoughness=texture2D(uEarthRockRoughnessMap,vEarthWorldXZ*0.35).r;
+      roughnessFactor=mix(roughnessFactor,earthRockRoughness,vEarthRockBlend*.92);`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float cloudShadowPattern=sin(vEarthWorldXZ.x*.013+sin(vEarthWorldXZ.y*.021+uEarthCloudTime*.012))*cos(vEarthWorldXZ.y*.018+sin(vEarthWorldXZ.x*.009-uEarthCloudTime*.008));
       float cloudShadowMask=smoothstep(-.18,.58,cloudShadowPattern);
