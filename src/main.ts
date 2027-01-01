@@ -981,12 +981,16 @@ function animate() {
       } else if (thrust.lengthSq() > 0.001 && shipFuel > 0) {
         const boostFactor = boosting ? 2.7 : 1;
         const classAcceleration = shipClass === 'SCOUT' ? 1.35 : shipClass === 'HAULER' ? 0.78 : 1;
-        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * boostFactor * dt);
+        const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
+        const cargoAccelerationFactor = 1 - cargoLoad * 0.22;
+        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * cargoAccelerationFactor * boostFactor * dt);
         shipFuel = Math.max(0, shipFuel - dt * (boosting ? 1.55 : 0.16));
       }
       shipVelocity.multiplyScalar(Math.exp(-0.035 * dt));
       const classSpeed = shipClass === 'SCOUT' ? 1.25 : shipClass === 'HAULER' ? 0.82 : 1;
-      const maxSpeed = ((boosting ? 88 : 48) + civilizationTier * 4 + shipEngineTier * 12) * classSpeed;
+      const cargoLoad = THREE.MathUtils.clamp(cargoUsed() / cargoCapacityForClass(), 0, 1);
+      const cargoSpeedFactor = 1 - cargoLoad * 0.12;
+      const maxSpeed = ((boosting ? 88 : 48) + civilizationTier * 4 + shipEngineTier * 12) * classSpeed * cargoSpeedFactor;
       shipVelocity.clampLength(0, maxSpeed);
       ship.position.addScaledVector(shipVelocity, dt);
       ship.rotation.y = controls.yaw - Math.PI / 2;
@@ -1030,9 +1034,10 @@ function animate() {
       const approachStatus = landingRange ? (landingSpeedSafe ? 'LANDING WINDOW READY' : 'BRAKE TO ORBITAL SPEED') : 'KEEP PILOTING';
       const estimatedRoundTripFuel = remaining * 2 / 150;
       const fuelMargin = shipFuel + inventory.fuelCanister * 25 - estimatedRoundTripFuel;
+      const cargoLoadPercent = Math.round(cargoUsed() / cargoCapacityForClass() * 100);
       transferFuelButton.disabled = inventory.fuelCanister < 1 || shipFuel >= maxShipFuel;
       transferFuelButton.textContent = inventory.fuelCanister > 0 ? 'TRANSFER CANISTER · +' + Math.min(25, maxShipFuel - shipFuel) + ' FUEL (' + inventory.fuelCanister + ')' : 'NO RESERVE CANISTERS';
-      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S · FUEL ' + Math.round(shipFuel) + '/' + maxShipFuel + ' · RESERVE ' + inventory.fuelCanister + ' · ROUND-TRIP EST. ' + Math.ceil(estimatedRoundTripFuel) + ' · ' + (fuelMargin >= 0 ? 'RETURN FUEL OK' : 'RETURN FUEL SHORT') + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + atmosphereStatus;
+      flightReadout.textContent = 'VELOCITY ' + shipVelocity.length().toFixed(1) + ' U/S · FUEL ' + Math.round(shipFuel) + '/' + maxShipFuel + ' · RESERVE ' + inventory.fuelCanister + ' · ROUND-TRIP EST. ' + Math.ceil(estimatedRoundTripFuel) + ' · ' + (fuelMargin >= 0 ? 'RETURN FUEL OK' : 'RETURN FUEL SHORT') + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' (' + cargoLoadPercent + '% LOAD)' + atmosphereStatus;
       shipStatus.textContent = 'IN FLIGHT · ' + selectedDestination + ' · NAV RANGE ' + remaining.toFixed(1) + ' UNITS · ' + approachStatus;
       }
     }
