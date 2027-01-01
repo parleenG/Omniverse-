@@ -16,7 +16,7 @@ This document covers the **Earth surface environment**. It does not own the sepa
 | File | Responsibility |
 |---|---|
 | `src/main.ts` | Creates `EARTH FRONTIER`, attaches terrain/water/foliage/sky, configures scene renderer and lighting, and owns the main render loop. |
-| `src/world/terrain.ts` | Deterministic height field, generated ground albedo, generated ground normal map, tiled terrain, lake geometry/material and instanced foliage. |
+| `src/world/terrain.ts` | Deterministic height field, generated ground albedo, generated ground normal map, tiled terrain, depth-tinted lake/shader shoreline and instanced foliage. |
 | `src/world/earth-sky.ts` | Lightweight atmospheric sky dome shader and its sun/horizon/zenith color uniforms. |
 | `src/style.css` | Full-screen canvas layout and responsive HUD overlays; not responsible for 3D environment geometry. |
 | `tests/earth-sky.test.mjs` | Node test for the sky dome mesh, shader material and render-state configuration. |
@@ -43,7 +43,9 @@ Related but separately owned:
 - A generated 128 × 128 DataTexture supplies wave-normal detail.
 - The physical material uses a water-like IOR (1.333), clearcoat, low roughness, transparency and a blue-green base color.
 - The lake is a scene feature named `Frontier lake`.
-- `updateWater(water, elapsedSeconds)` scrolls the existing repeating normal map using absolute elapsed time. It does not rebuild geometry or add draw calls.
+- The lake geometry carries a shallow-to-deep vertex-color gradient, transitioning from lighter coastal water to darker central water without another mesh or texture.
+- A lightweight fragment-shader shoreline treatment adds irregular, time-varying foam cues along the lake perimeter. It uses one time uniform and the existing draw call; it is an artistic edge approximation, not a physical shoreline simulation.
+- `updateWater(water, elapsedSeconds)` scrolls the existing repeating normal map and advances the shoreline shader uniform using absolute elapsed time. It does not rebuild geometry or add draw calls.
 - `src/main.ts` retains the returned lake mesh and calls the update from the existing animation loop.
 - CI run `53126479373` completed successfully for the lake animation test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
@@ -74,7 +76,7 @@ Related but separately owned:
 The active Earth group is created in `src/main.ts` as `EARTH FRONTIER`. The main scene attaches:
 1. `createTerrain(earthWorld)`
 2. `createWater(earthWorld)`
-3. `createFoliage(earthWorld)`
+3. `createFoliage(earthWorld)` — returns the instanced leaf mesh for the wind update.
 4. `createEarthSkyDome()`
 
 The player and local resource pickups are also attached to this group, but they are not owned by the environment renderer. Keep world rendering and gameplay state separate when changing this system.
@@ -86,14 +88,14 @@ The active render loop is in `src/main.ts`. Any new animated Earth visual must b
 - Three.js is the only 3D runtime dependency.
 - The scene uses world-space X/Z for the frontier terrain and Y for elevation.
 - `heightAt(x, z)` is shared with player placement and other Earth gameplay placement. Do not change its scale, sign or coordinate convention without checking all callers.
-- `createTerrain`, `createWater` and `createFoliage` mutate the supplied scene group and return the terrain group, water mesh and no explicit foliage handle respectively. Preserve existing call contracts unless all callers are updated.
+- `createTerrain`, `createWater` and `createFoliage` mutate the supplied scene group and return the terrain group, water mesh and instanced leaf mesh respectively. Preserve existing call contracts unless all callers are updated.
 - Textures are generated locally; no network, account or remote asset request is required.
 
 ## 6. Tests and validation
 
 Current focused automated tests:
 - `tests/earth-sky.test.mjs` verifies the sky dome is a Mesh with ShaderMaterial, expected name, disabled depth writing, disabled frustum culling and sun-direction shader input.
-- `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset and invalid-time handling.
+- `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset, shallow/deep vertex-color coverage, shoreline shader injection and invalid-time handling.
 - `tests/earth-foliage.test.mjs` verifies bounded instancing, shader wind injection, uniform updates and invalid-time handling.
 - CI run `53126627011` completed successfully for the foliage-wind test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
@@ -124,7 +126,7 @@ npm run build
 The Earth environment is not yet photorealistic. The next focused implementation steps for this system are:
 
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
-2. Improve water depth/shoreline treatment and reflection approximation within mobile GPU limits.
+2. [x] Add a shallow-to-deep lake color gradient and low-cost animated shoreline foam approximation; reflection capture/refraction remain open.
 3. [x] Add low-amplitude shader wind to instanced foliage without increasing its draw-call count.
 4. Add weather presentation with layered cloud/shadow cues and local atmospheric grading; keep weather simulation ownership documented separately.
 5. Improve terrain material breakup and biome transitions while retaining bounded texture memory.
