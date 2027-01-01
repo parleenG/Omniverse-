@@ -17,6 +17,7 @@ import './style.css';
 import { applyPolyHavenForestLighting } from './world/photoreal-ground.ts';
 import { addAuthoredEarthTreeLod } from './world/earth-vegetation.ts';
 import { createForestFloorScatter } from './world/forest-floor.ts';
+import { createEarthAtmosphereEffects, updateEarthAtmosphereEffects } from './world/earth-atmosphere-effects.ts';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const scene = new THREE.Scene();
@@ -62,6 +63,7 @@ createForestFloorScatter(earthFoliage, earthQuality);
 void addAuthoredEarthTreeLod(earthFoliage, earthQuality);
 const earthSky = createEarthSkyDome();
 earthWorld.add(earthSky);
+const earthAtmosphere = createEarthAtmosphereEffects(earthWorld, earthQuality);
 
 const player = new THREE.Group();
 const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 0.95, 5, 8), new THREE.MeshStandardMaterial({ color: 0x263c43, roughness: 0.72, metalness: 0.12 }));
@@ -1344,6 +1346,7 @@ function animate() {
   updateEarthCloudShadows(earthTerrain, elapsed);
   updateFoliageWind(earthFoliage, elapsed);
   updateEarthWeather(earthSky, elapsed, 0.48 + Math.sin(elapsed * 0.0007) * 0.12);
+  updateEarthAtmosphereEffects(earthAtmosphere, dt, elapsed);
   if (activePlanetaryVisuals && view === 'surface') activePlanetaryVisuals.update(dt);
   productionClock += dt;
   if (constructionRemaining > 0) {
