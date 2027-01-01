@@ -65,3 +65,10 @@
 
 .blueprint-search{width:100%;padding:10px;margin:8px 0 2px;color:#e4f5ee;background:#081a28;border:1px solid #7898a366;font:8px 'DM Mono',monospace;letter-spacing:.06em}
 .blueprint-search::placeholder{color:#78999a}
+
+.station-workshop{display:grid;gap:7px;margin:12px 0;padding:10px;background:#091b29;border:1px solid #73c8b344}
+.station-workshop>strong{color:#c5f1e6;font:9px 'DM Mono',monospace;letter-spacing:.09em}
+.station-workshop-status,.station-module-readout{color:#a9c9c6;font:8px 'DM Mono',monospace;line-height:1.6;white-space:pre-line}
+.station-dock{border-color:#69e0c6!important;color:#baffed!important;background:#123b3a!important}
+.station-services{display:grid;gap:7px;margin:12px 0}
+#station-nav[hidden]{display:none}
