@@ -87,6 +87,7 @@ let view: 'earth' | 'cosmos' | 'portal' | 'blackhole' | 'flight' | 'surface' = '
 let shipBuilt = false;
 type ShipClass = 'EXPLORER' | 'SCOUT' | 'HAULER';
 let shipClass: ShipClass = (localStorage.getItem('omniverse-ship-class') as ShipClass) || 'EXPLORER';
+let selectedRefitClass: ShipClass = shipClass;
 if (!['EXPLORER', 'SCOUT', 'HAULER'].includes(shipClass)) shipClass = 'EXPLORER';
 let ship: THREE.Group | null = null;
 const shipVelocity = new THREE.Vector3();
@@ -309,9 +310,11 @@ const refitButton = document.createElement('button');
 refitButton.className = 'ship-action secondary';
 refitButton.type = 'button';
 refitButton.addEventListener('click', () => {
-  const cost = refitCosts[shipClass];
-  if (!shipBuilt || !ship || view !== 'earth' || !canAfford(cost)) return;
+  const cost = refitCosts[selectedRefitClass];
+  if (!shipBuilt || !ship || view !== 'earth' || selectedRefitClass === (ship.userData.shipClass as ShipClass) || !canAfford(cost)) return;
   payCost(cost);
+  shipClass = selectedRefitClass;
+  localStorage.setItem('omniverse-ship-class', shipClass);
   const previousPosition = ship.position.clone();
   const previousRotation = ship.rotation.clone();
   const wasVisible = ship.visible;
@@ -324,7 +327,9 @@ for (const kind of ['EXPLORER', 'SCOUT', 'HAULER'] as ShipClass[]) {
   const button = document.createElement('button');
   button.type = 'button'; button.textContent = kind + ' · ' + shipClassDescriptions[kind];
   button.addEventListener('click', () => {
-    shipClass = kind; localStorage.setItem('omniverse-ship-class', shipClass); refreshShipyard();
+    if (shipBuilt) selectedRefitClass = kind;
+    else { shipClass = kind; selectedRefitClass = kind; localStorage.setItem('omniverse-ship-class', shipClass); }
+    refreshShipyard();
   });
   shipClassButtons[kind] = button; shipClassSelector.append(button);
 }
@@ -395,7 +400,7 @@ function refreshShipyard() {
   inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre}`;
   const ready = (Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key]);
   for (const kind of Object.keys(shipClassButtons) as ShipClass[]) {
-    shipClassButtons[kind].classList.toggle('selected', shipClass === kind);
+    shipClassButtons[kind].classList.toggle('selected', (shipBuilt ? selectedRefitClass : shipClass) === kind);
     shipClassButtons[kind].disabled = false;
   }
   buildShipButton.disabled = !ready || shipBuilt;
@@ -403,8 +408,8 @@ function refreshShipyard() {
   launchShipButton.disabled = !shipBuilt;
   shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refitButton.hidden = !shipBuilt;
-  refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || shipClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[shipClass]);
-  refitButton.textContent = shipBuilt ? 'REFIT TO ' + shipClass + ' · ' + formatCost(refitCosts[shipClass]) : 'REFIT UNAVAILABLE';
+  refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || selectedRefitClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[selectedRefitClass]);
+  refitButton.textContent = shipBuilt ? 'REFIT TO ' + selectedRefitClass + ' · ' + formatCost(refitCosts[selectedRefitClass]) : 'REFIT UNAVAILABLE';
   refreshUpgrades();
 }
 refreshShipyard();
