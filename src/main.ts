@@ -147,6 +147,7 @@ collectedSurface = saveSnapshot.collectedSurface || {};
 expeditionSamples = saveSnapshot.expeditionSamples || {};
 completedExpeditions = Array.isArray(saveSnapshot.completedExpeditions) ? saveSnapshot.completedExpeditions : [];
 if (saveSnapshot.shipClass && ['EXPLORER', 'SCOUT', 'HAULER'].includes(saveSnapshot.shipClass)) shipClass = saveSnapshot.shipClass;
+selectedRefitClass = shipClass;
 shipBuilt = Boolean(saveSnapshot.shipBuilt);
 shipEngineTier = THREE.MathUtils.clamp(Number(saveSnapshot.shipEngineTier) || 0, 0, 3);
 fuelTankTier = THREE.MathUtils.clamp(Number(saveSnapshot.fuelTankTier) || 0, 0, 3);
