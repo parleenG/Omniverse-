@@ -34,7 +34,7 @@ Related but separately owned:
 - A 420 × 420 world is split into a 4 × 4 grid of terrain cells.
 - Each cell is a 55-segment plane grid, displaced using `heightAt(x, z)`.
 - Height combines broad noise, ridge structure, local detail and a valley term.
-- The shared ground material retains generated CanvasTexture maps as an immediate/offline fallback, then asynchronously loads the 1K photoscanned Poly Haven **Forest Ground 01** albedo, OpenGL normal and roughness maps (CC0). The PBR maps tile across the terrain and are anisotropy-limited for mobile. Vertex tint still blends grass, dry ground, exposed rock and alpine tones from local elevation and sampled slope.
+- The shared ground material retains generated CanvasTexture maps as an immediate/offline fallback, then asynchronously loads the 1K photoscanned Poly Haven **Forest Ground 01** albedo, OpenGL normal and roughness maps (CC0). A second CC0 **Rock Ground** albedo/roughness set is blended into steep slopes by a world-normal mask in the terrain shader. The two PBR sets use bounded 1K textures and mobile anisotropy limits; the rock set does not add another terrain mesh or draw call. Vertex tint continues to grade grass, dry ground and alpine elevation bands.
 - `src/main.ts` also requests Poly Haven's 1K **Autumn Forest 01** HDRI and converts it through `PMREMGenerator` into `scene.environment`, so physical materials receive image-based lighting/reflections. The existing analytic sky dome remains the visible sky. If the HDRI cannot load, analytic lighting remains active.
 - Source manifest: `src/world/photoreal-ground.ts`; focused contract test: `tests/photoreal-ground.test.mjs`.
 - Terrain cells have computed normals/bounds, receive shadows and are frustum-cullable.
@@ -45,7 +45,7 @@ Related but separately owned:
 
 - A 300 × 90 subdivided plane is displaced with low-amplitude geometric waves.
 - A generated 128 × 128 DataTexture supplies wave-normal detail.
-- The physical material uses a water-like IOR (1.333), clearcoat, low roughness, transparency and a blue-green base color. A restrained view-angle Fresnel tint approximates sky reflection in the existing fragment pass; it is not a real-time environment capture.
+- The physical material uses a water-like IOR (1.333), clearcoat, low roughness, transparency and a blue-green base color. A throttled 64px CubeCamera probe captures the local forest/terrain around the lake every 90 rendered frames and supplies a local reflection map. The Poly Haven HDRI remains the broader environment-lighting fallback between captures. The probe hides the lake during capture to avoid self-reflection and adds six low-resolution scene renders only at the capture interval.
 - The lake is a scene feature named `Frontier lake`.
 - The lake geometry carries a shallow-to-deep vertex-color gradient, transitioning from lighter coastal water to darker central water without another mesh or texture.
 - A lightweight fragment-shader shoreline treatment adds irregular, time-varying foam cues along the lake perimeter. It uses one time uniform and the existing draw call; it is an artistic edge approximation, not a physical shoreline simulation.
@@ -53,12 +53,12 @@ Related but separately owned:
 - `src/main.ts` retains the returned lake mesh and calls the update from the existing animation loop.
 - CI run `53126479373` completed successfully for the lake animation test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
-**Known gap:** The geometry itself remains static. The normal-map flow gives a moving surface-detail cue, while depth tint, shoreline foam and Fresnel reflection are artistic approximations. There is no reflection capture, refraction or physically simulated wave field.
+**Known gap:** The geometry itself remains static. The normal-map flow gives a moving surface-detail cue; shoreline foam remains an artistic approximation. The local reflection probe is deliberately low resolution and infrequently refreshed for mobile performance. There is no refraction or physically simulated wave field, and reflection quality/performance still needs inspection on the target Android device.
 
 ### 3.3 Foliage
 
 - The far range uses two InstancedMesh batches: branching trunks and a merged, multi-cluster broadleaf canopy. This replaces the previous single-cone tree silhouette.
-- The near range asynchronously loads an authored ash-tree GLB from 3DAssets.dev and converts its source meshes into InstancedMesh batches. Source model: approximately 1.4K triangles; license: CC0 1.0 Universal.
+- The near range asynchronously loads four authored CC0 GLB species (old ash, old rowan, mature Norway spruce and mature hazel) from 3DAssets.dev and converts their source meshes into InstancedMesh batches.
 - Near and far ranges use a camera-distance shader gate at 72 world units, so only one vegetation representation is shaded for a given tree distance. The authored near range is capped at 180 instances on the current mobile profile; the far range retains the existing quality-profile cap.
 - Placement is deterministic from the local hash/noise functions and terrain height. The lake/central valley exclusion remains in place.
 - Per-instance color variation is applied to the far-range trunk and canopy instances.
@@ -102,15 +102,15 @@ The active render loop is in `src/main.ts`. Any new animated Earth visual must b
 
 Current focused automated tests:
 - `tests/earth-sky.test.mjs` verifies the sky dome is a Mesh with ShaderMaterial, expected name, disabled depth writing, disabled frustum culling and sun-direction shader input.
-- `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset, shallow/deep vertex-color coverage, shoreline/Fresnel shader injection and invalid-time handling.
-- `tests/earth-terrain.test.mjs` verifies deterministic terrain color blending across grass, rock and alpine conditions, plus the cloud-shadow shader injection and update.
+- `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset, shallow/deep vertex-color coverage, shoreline/Fresnel shader injection, local CubeCamera reflection target, throttled capture cadence and invalid-time handling.
+- `tests/earth-terrain.test.mjs` verifies deterministic terrain color grading across grass, rock and alpine conditions, slope-driven rocky PBR shader blending, plus the cloud-shadow shader injection and update.
 - `tests/earth-quality.test.mjs` verifies low/medium/high budgets and immutable profiles.
 - CI run `53128051202` completed successfully for the Earth water shader test fix: dependency install, TypeScript typecheck, all Node tests and production build passed.
 - `tests/earth-foliage.test.mjs` verifies clustered canopy/trunk instancing, wind uniform updates, invalid-time handling, CC0 asset source and the bounded LOD transition.
 - CI run `53126627011` completed successfully for the foliage-wind test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
 Current validation limitations:
-- There is no dedicated Node test for CanvasTexture ground albedo/normal generation, because those functions require browser Canvas APIs.
+- There is no dedicated Node test for CanvasTexture ground albedo/normal generation or the browser TextureLoader's successful download of the two remote PBR sets, because those paths require browser APIs and network access.
 - There is no visual regression screenshot test for terrain, water, foliage, clouds or lighting. These shader and material changes have code-level coverage, but their visual appearance still needs Android inspection.
 - CI typecheck/test/build does not prove the scene looks correct on Android.
 - No verified Android-device frame-time, memory, thermal or battery measurements exist yet.
@@ -138,8 +138,9 @@ The Earth environment is still not photorealistic end-to-end. Photoscanned PBR g
 
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
 2. [x] Replace the ground placeholder texture at runtime with Poly Haven Forest Ground 01 1K albedo/normal/roughness maps, retaining procedural fallback.
-2. [x] Add a shallow-to-deep lake color gradient and low-cost animated shoreline foam approximation; reflection capture/refraction remain open.
-3. [x] Add low-amplitude shader wind to instanced foliage without increasing its draw-call count.
+3. [x] Add a second CC0 Rock Ground albedo/roughness set and slope-driven shader blending without another terrain mesh or draw call.
+4. [x] Add a shallow-to-deep lake color gradient, low-cost animated shoreline foam and a 64px local reflection probe refreshed every 90 frames; refraction remains open.
+5. [x] Add low-amplitude shader wind to instanced foliage without increasing its draw-call count.
 4. [x] Add a procedural animated cloud field, subtle atmospheric grading and a low-cost moving cloud-shadow breakup on terrain; physically projected cloud shadows and a full weather simulation remain open.
 5. [x] Add elevation- and slope-driven grass/dryland/rock/alpine vertex transitions while retaining the existing bounded texture sizes.
 6. [x] Establish low/medium/high quality profiles for terrain density, shadow maps, anisotropy, foliage instance count and pixel-ratio caps.
