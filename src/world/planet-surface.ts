@@ -18,6 +18,41 @@ function hash(x: number, y: number, z: number, seed: number) {
   return n - Math.floor(n);
 }
 
+type ElevationSampler = (direction: THREE.Vector3) => number;
+const elevationSamplers = new Map<string, ElevationSampler>();
+
+function createElevationSampler(biome: PlanetBiome, seed: number): ElevationSampler {
+  const craterSeeds = Array.from({ length: 9 }, (_, i) => {
+    const lat = -1.2 + hash(i, 3, 7, seed) * 2.4;
+    const lon = hash(i, 11, 5, seed) * Math.PI * 2;
+    return new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+  });
+  return (direction: THREE.Vector3) => {
+    const broad = hash(Math.round(direction.x * 18), Math.round(direction.y * 18), Math.round(direction.z * 18), seed);
+    const detail = hash(Math.round(direction.x * 57), Math.round(direction.y * 57), Math.round(direction.z * 57), seed + 13);
+    const ridgeWave = Math.sin(direction.x * 19 + direction.z * 13) * Math.cos(direction.y * 21 - direction.z * 9);
+    let elevation = (broad - 0.5) * 1.55 + (detail - 0.5) * 0.28 + Math.abs(ridgeWave) * 0.38;
+    if (biome === 'LUNAR HIGHLANDS') {
+      for (const crater of craterSeeds) {
+        const angularDistance = Math.acos(THREE.MathUtils.clamp(direction.dot(crater), -1, 1));
+        elevation += -Math.exp(-Math.pow(angularDistance / 0.12, 2)) * 0.9;
+        elevation += Math.exp(-Math.pow((angularDistance - 0.145) / 0.025, 2)) * 0.24;
+      }
+    }
+    if (biome === 'VOLCANIC BADLANDS') elevation += Math.pow(Math.max(0, Math.sin(direction.x * 31 + direction.z * 27)), 5) * 0.48;
+    if (biome === 'FROZEN OCEAN' || biome === 'ICE SHELF') elevation += Math.sin(direction.x * 44 + direction.y * 17) * Math.cos(direction.z * 39) * 0.09;
+    return elevation;
+  };
+}
+
+export function samplePlanetSurfaceRadius(name: string, biome: PlanetBiome, direction: THREE.Vector3, radius = 14) {
+  const seed = name.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const key = name + ':' + biome;
+  let sampler = elevationSamplers.get(key);
+  if (!sampler) { sampler = createElevationSampler(biome, seed); elevationSamplers.set(key, sampler); }
+  return radius + sampler(direction.clone().normalize());
+}
+
 export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 14) {
   const root = new THREE.Group();
   root.name = name + ' SURFACE';
@@ -27,27 +62,10 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
   const palette = biomePalette[biome][0].map(c => new THREE.Color(c));
   const color = new THREE.Color();
   const seed = name.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const craterSeeds = Array.from({ length: 9 }, (_, i) => {
-    const lat = -1.2 + hash(i, 3, 7, seed) * 2.4;
-    const lon = hash(i, 11, 5, seed) * Math.PI * 2;
-    return new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
-  });
+  const sampleElevation = createElevationSampler(biome, seed);
   for (let i = 0; i < positions.count; i++) {
     const direction = new THREE.Vector3(positions.getX(i), positions.getY(i), positions.getZ(i)).normalize();
-    const broad = hash(Math.round(direction.x * 18), Math.round(direction.y * 18), Math.round(direction.z * 18), seed);
-    const detail = hash(Math.round(direction.x * 57), Math.round(direction.y * 57), Math.round(direction.z * 57), seed + 13);
-    const ridgeWave = Math.sin(direction.x * 19 + direction.z * 13) * Math.cos(direction.y * 21 - direction.z * 9);
-    let elevation = (broad - 0.5) * 1.55 + (detail - 0.5) * 0.28 + Math.abs(ridgeWave) * 0.38;
-    if (biome === 'LUNAR HIGHLANDS') {
-      for (const crater of craterSeeds) {
-        const angularDistance = Math.acos(THREE.MathUtils.clamp(direction.dot(crater), -1, 1));
-        const bowl = Math.exp(-Math.pow(angularDistance / 0.12, 2));
-        const rim = Math.exp(-Math.pow((angularDistance - 0.145) / 0.025, 2));
-        elevation += -bowl * 0.9 + rim * 0.24;
-      }
-    }
-    if (biome === 'VOLCANIC BADLANDS') elevation += Math.pow(Math.max(0, Math.sin(direction.x * 31 + direction.z * 27)), 5) * 0.48;
-    if (biome === 'FROZEN OCEAN' || biome === 'ICE SHELF') elevation += Math.sin(direction.x * 44 + direction.y * 17) * Math.cos(direction.z * 39) * 0.09;
+    const elevation = sampleElevation(direction);
     const surfaceRadius = radius + elevation;
     direction.multiplyScalar(surfaceRadius);
     positions.setXYZ(i, direction.x, direction.y, direction.z);
@@ -79,7 +97,7 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
     const lat = -1.25 + hash(i, 2, 1, seed + 31) * 2.5;
     const lon = hash(i, 7, 3, seed + 31) * Math.PI * 2;
     const normal = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
-    dummy.position.copy(normal).multiplyScalar(radius + 0.1 + hash(i, 4, 2, seed) * 0.45);
+    dummy.position.copy(normal).multiplyScalar(radius + sampleElevation(normal) + 0.1 + hash(i, 4, 2, seed) * 0.45);
     dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
     dummy.rotateY(hash(i, 8, 9, seed) * Math.PI * 2);
     const scale = 0.45 + hash(i, 5, 6, seed) * 1.5;
@@ -97,11 +115,11 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
       const lat = -1.18 + hash(i, 12, 4, seed + 71) * 2.36;
       const lon = hash(i, 13, 5, seed + 71) * Math.PI * 2;
       const normal = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
-      dummy.position.copy(normal).multiplyScalar(radius + 0.55);
+      dummy.position.copy(normal).multiplyScalar(radius + sampleElevation(normal) + 0.55);
       dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
       dummy.scale.setScalar(0.7 + hash(i, 4, 6, seed) * 0.75);
       dummy.updateMatrix(); trunk.setMatrixAt(i, dummy.matrix);
-      dummy.position.copy(normal).multiplyScalar(radius + 1.7);
+      dummy.position.copy(normal).multiplyScalar(radius + sampleElevation(normal) + 1.7);
       dummy.scale.setScalar(0.7 + hash(i, 4, 6, seed) * 0.75);
       dummy.updateMatrix(); canopy.setMatrixAt(i, dummy.matrix);
     }
@@ -116,7 +134,7 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
       const lon = hash(i, 6, 8, seed + 99) * Math.PI * 2;
       const normal = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
       const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 0.12, 8), ventMaterial);
-      vent.position.copy(normal).multiplyScalar(radius + 0.13);
+      vent.position.copy(normal).multiplyScalar(radius + sampleElevation(normal) + 0.13);
       vent.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
       root.add(vent);
     }
@@ -128,7 +146,7 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
     const lon = hash(i, 7, 3, seed) * Math.PI * 2;
     const normal = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
     const node = new THREE.Group();
-    node.position.copy(normal).multiplyScalar(radius + 0.9);
+    node.position.copy(normal).multiplyScalar(radius + sampleElevation(normal) + 0.9);
     node.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
     const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.34 + (i % 3) * 0.1, 1), new THREE.MeshStandardMaterial({ color: resourceColors[i % 3], emissive: resourceColors[i % 3], emissiveIntensity: 0.55, metalness: 0.3, roughness: 0.28 }));
     node.add(crystal);
