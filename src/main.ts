@@ -656,8 +656,7 @@ atlas.destinations.forEach((planet, name) => {
     selectedDestination = name;
     closeApproach = true;
     destinationTarget.copy(planet.position);
-    const mesh = planet.children[0] as THREE.Mesh;
-    destinationRadius = (mesh.geometry as THREE.SphereGeometry).parameters.radius;
+    destinationRadius = Number(planet.userData.radius) || 1;
     destinationList.querySelectorAll('button').forEach(item => item.classList.toggle('selected', item === button));
     destinationReadout.textContent = shipBuilt ? 'FLIGHT PLAN: ' + name + ' · NAVIGATION LOCKED — PILOT THE SHIP' : 'DESTINATION LOCKED: ' + name + ' · BUILD A STARSHIP TO TRAVEL';
     document.querySelector('#destinations')?.classList.add('hidden');
