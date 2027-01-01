@@ -160,7 +160,14 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
 
   const resourceColors = [0x9deaff, 0xe4b66b, 0x9bdf9b];
   for (let i = 0; i < 22; i++) {
-    const lat = -1.15 + hash(i, 2, 1, seed) * 2.3;
+    // Resource families occupy broad latitude bands, never a single pinpoint.
+    const resourceType = i % 3;
+    const latitudeNoise = (hash(i, 2, 1, seed) - 0.5) * 0.52;
+    const lat = resourceType === 0
+      ? 0.58 + hash(i, 2, 1, seed) * 0.52 + latitudeNoise * 0.35
+      : resourceType === 1
+        ? -1.22 + hash(i, 2, 1, seed) * 0.34 + latitudeNoise * 0.2
+        : -0.34 + hash(i, 2, 1, seed) * 0.68;
     const lon = hash(i, 7, 3, seed) * Math.PI * 2;
     const normal = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
     const node = new THREE.Group();
