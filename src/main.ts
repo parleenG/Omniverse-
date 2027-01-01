@@ -248,7 +248,7 @@ hullIntegrity = THREE.MathUtils.clamp(Number(saveSnapshot.hullIntegrity ?? 100),
 maxShipFuel = configuredStats(activeBlueprintId, activeShipConfiguration).fuel + fuelTankTier * 25;
 shipFuel = THREE.MathUtils.clamp(Number(saveSnapshot.shipFuel ?? maxShipFuel), 0, maxShipFuel);
 if (shipBuilt && !ownedBlueprintIds.includes(activeBlueprintId)) ownedBlueprintIds.push(activeBlueprintId);
-if (shipBuilt && fleetShipStates[activeBlueprintId]) { const active = fleetShipStates[activeBlueprintId]; shipClass = active.shipClass; activeShipConfiguration = { ...active.configuration }; shipConfiguration = { ...active.configuration }; hullIntegrity = THREE.MathUtils.clamp(active.hullIntegrity, 0, 100); shipEngineTier = active.engineTier; fuelTankTier = active.fuelTankTier; scannerTier = active.scannerTier; suitTier = active.suitTier; suitIntegrity = THREE.MathUtils.clamp(active.suitIntegrity, 0, 100); maxShipFuel = configuredStats(activeBlueprintId, activeShipConfiguration).fuel + fuelTankTier * 25; shipFuel = THREE.MathUtils.clamp(active.fuel, 0, maxShipFuel); }
+if (shipBuilt && fleetShipStates[activeBlueprintId]) { const active = fleetShipStates[activeBlueprintId]; shipClass = active.shipClass; activeShipConfiguration = { ...active.configuration }; hullIntegrity = THREE.MathUtils.clamp(active.hullIntegrity, 0, 100); shipEngineTier = active.engineTier; fuelTankTier = active.fuelTankTier; scannerTier = active.scannerTier; suitTier = active.suitTier; suitIntegrity = THREE.MathUtils.clamp(active.suitIntegrity, 0, 100); maxShipFuel = configuredStats(activeBlueprintId, activeShipConfiguration).fuel + fuelTankTier * 25; shipFuel = THREE.MathUtils.clamp(active.fuel, 0, maxShipFuel); }
 if (shipBuilt && !fleetShipStates[activeBlueprintId]) fleetShipStates[activeBlueprintId] = { shipClass, configuration: { ...activeShipConfiguration }, fuel: shipFuel, hullIntegrity, engineTier: shipEngineTier, fuelTankTier, scannerTier, suitTier, suitIntegrity };
 for (let tier = 1; tier <= civilizationTier; tier++) {
   const structure = createCivilizationStructure(tier);
@@ -274,6 +274,7 @@ markInstancedRenderables(earthWorld);
 function syncActiveFleetState() {
   if (!shipBuilt) return;
   if (!ownedBlueprintIds.includes(activeBlueprintId)) ownedBlueprintIds.push(activeBlueprintId);
+  blueprintConfigurations[activeBlueprintId] = { ...activeShipConfiguration };
   fleetShipStates[activeBlueprintId] = {
     shipClass, configuration: { ...activeShipConfiguration }, fuel: shipFuel, hullIntegrity,
     engineTier: shipEngineTier, fuelTankTier, scannerTier, suitTier, suitIntegrity
@@ -737,7 +738,7 @@ function refreshBlueprintCatalog() {
   const locked = SHIP_BLUEPRINTS.length - available.length;
   const note = document.createElement('small');
   note.className = 'blueprint-locked-note';
-  note.textContent = filtered.length === 0 ? 'NO MATCHING BLUEPRINTS.' : locked ? locked + ' of ' + SHIP_BLUEPRINTS.length + ' designs locked. Advance civilization technology to unlock them.' : 'All current blueprint variants discovered.';
+  note.textContent = filtered.length === 0 ? 'NO MATCHING BLUEPRINTS.' : locked ? locked + ' of ' + SHIP_BLUEPRINTS.length + ' designs locked. Advance civilization technology to unlock them. · FLEET ' + ownedBlueprintIds.length : 'FLEET ' + ownedBlueprintIds.length + ' · ALL CURRENT DESIGNS UNLOCKED.';
   blueprintSelector.append(note);
 }
 blueprintSearch.addEventListener('input', refreshBlueprintCatalog);
@@ -798,7 +799,7 @@ function refreshShipyard() {
   fuelCanisterButton.textContent = !shipBuilt ? 'RESERVE FUEL LOCKED · CONSTRUCT SHIP' : view !== 'earth' ? 'CRAFT RESERVE CANISTERS AT EARTH' : !hasRareCargoSpace(8) ? 'CARGO HOLD FULL · NO CANISTER SPACE' : 'CRAFT FUEL CANISTER · +25 FUEL · 8 CARGO';
   repairHullButton.disabled = !shipBuilt || view !== 'earth' || hullIntegrity >= 100 || !canAfford({ alloy: 6, polymer: 4 });
   repairHullButton.textContent = !shipBuilt ? 'HULL REPAIR LOCKED' : view !== 'earth' ? 'HULL REPAIR AT EARTH SHIPYARD' : hullIntegrity >= 100 ? 'HULL INTEGRITY 100%' : 'REPAIR HULL ' + Math.round(hullIntegrity) + '% · 6 ALLOY + 4 POLYMER';
-  shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + getShipBlueprint(activeBlueprintId).name + ' · ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' · RESERVE ' + inventory.fuelCanister + ' CANISTERS' : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+  shipStatus.textContent = shipBuilt ? 'ACTIVE SHIP: ' + getShipBlueprint(activeBlueprintId).name + ' · FLEET ' + ownedBlueprintIds.length + ' SHIPS · ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' · RESERVE ' + inventory.fuelCanister + ' CANISTERS' : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refitButton.hidden = true;
   refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || selectedRefitClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[selectedRefitClass]);
   refitButton.textContent = shipBuilt ? 'REFIT TO ' + selectedRefitClass + ' · ' + formatCost(refitCosts[selectedRefitClass]) : 'REFIT UNAVAILABLE';
