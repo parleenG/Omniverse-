@@ -90,6 +90,9 @@ let maxShipFuel = 100;
 let shipEngineTier = 0;
 let fuelTankTier = 0;
 let scannerTier = 0;
+let suitTier = 0;
+let suitIntegrity = 100;
+let hazardTick = 0;
 const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0, xenocrystal: 0, isotope: 0, biofibre: 0 };
 const required = { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 };
 let temporalEra = 'PRESENT';
@@ -111,6 +114,8 @@ type OmniverseSave = {
   fuelTankTier?: number;
   scannerTier?: number;
   shipBuilt?: boolean;
+  suitTier?: number;
+  suitIntegrity?: number;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -130,6 +135,8 @@ shipBuilt = Boolean(saveSnapshot.shipBuilt);
 shipEngineTier = THREE.MathUtils.clamp(Number(saveSnapshot.shipEngineTier) || 0, 0, 3);
 fuelTankTier = THREE.MathUtils.clamp(Number(saveSnapshot.fuelTankTier) || 0, 0, 3);
 scannerTier = THREE.MathUtils.clamp(Number(saveSnapshot.scannerTier) || 0, 0, 3);
+suitTier = THREE.MathUtils.clamp(Number(saveSnapshot.suitTier) || 0, 0, 3);
+suitIntegrity = THREE.MathUtils.clamp(Number(saveSnapshot.suitIntegrity ?? 100), 0, 100);
 maxShipFuel = 100 + fuelTankTier * 25;
 shipFuel = THREE.MathUtils.clamp(Number(saveSnapshot.shipFuel ?? maxShipFuel), 0, maxShipFuel);
 for (let tier = 1; tier <= civilizationTier; tier++) {
@@ -145,7 +152,7 @@ function saveGame() {
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
       collectedEarth,
       collectedSurface,
-      shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt
+      shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
 }
@@ -161,6 +168,9 @@ const surfaceAction = document.createElement('button');
 surfaceAction.className = 'surface-action';
 surfaceAction.textContent = 'LAND ON WORLD';
 document.querySelector('#hud')!.append(surfaceAction);
+const expeditionReadout = document.createElement('div');
+expeditionReadout.className = 'expedition-readout';
+document.querySelector('#hud')!.append(expeditionReadout);
 const flightControls = document.createElement('div');
 flightControls.className = 'flight-controls';
 const flightReadout = document.createElement('div');
@@ -220,6 +230,9 @@ function showPlanetSurface() {
   controlHint.textContent = 'SURFACE EXPEDITION · LEFT STICK TO WALK';
   lookHint.textContent = 'DRAG TO LOOK';
   surfaceAction.textContent = 'TAKE OFF'; surfaceAction.classList.add('visible');
+  hazardTick = 0;
+  expeditionReadout.classList.add('visible');
+  expeditionReadout.textContent = 'SUIT INTEGRITY ' + Math.round(suitIntegrity) + '% · ' + (['VOLCANIC BADLANDS','METHANE TUNDRA','ICE SHELF','LUNAR HIGHLANDS','FROZEN OCEAN'].includes(surfaceBiome) ? 'HAZARD ZONE' : 'SAFE ZONE');
   document.querySelector('#landing-readout')!.textContent = 'LANDED: ' + selectedDestination + ' · BIOME ' + surfaceBiome + ' · SCAN AND COLLECT LOCAL RESOURCES';
   if (temporalEra === 'PAST' || temporalEra === 'FUTURE') {
     const terrain = activeSurface.group.children.find(child => child.name === 'PROCEDURAL BIOME TERRAIN') as THREE.Mesh | undefined;
@@ -272,15 +285,17 @@ upgradeList.className = 'upgrade-list';
 const upgradeButtons = {
   engine: document.createElement('button'),
   tank: document.createElement('button'),
-  scanner: document.createElement('button')
+  scanner: document.createElement('button'),
+  suit: document.createElement('button')
 };
-upgradeButtons.engine.className = upgradeButtons.tank.className = upgradeButtons.scanner.className = 'ship-action secondary';
-upgradeList.append(upgradeButtons.engine, upgradeButtons.tank, upgradeButtons.scanner);
+upgradeButtons.engine.className = upgradeButtons.tank.className = upgradeButtons.scanner.className = upgradeButtons.suit.className = 'ship-action secondary';
+upgradeList.append(upgradeButtons.engine, upgradeButtons.tank, upgradeButtons.scanner, upgradeButtons.suit);
 document.querySelector('#shipyard')!.append(upgradeList);
 const upgradeCosts = {
   engine: [{ alloy: 8, crystal: 4 }, { alloy: 14, crystal: 8 }, { isotope: 6, xenocrystal: 4 }],
   tank: [{ alloy: 6, polymer: 10, energyCell: 3 }, { alloy: 12, polymer: 16, energyCell: 6 }, { isotope: 8, biofibre: 6, energyCell: 8 }],
-  scanner: [{ crystal: 5, energyCell: 4, polymer: 4 }, { crystal: 9, energyCell: 7, polymer: 8 }, { xenocrystal: 8, isotope: 4, biofibre: 3 }]
+  scanner: [{ crystal: 5, energyCell: 4, polymer: 4 }, { crystal: 9, energyCell: 7, polymer: 8 }, { xenocrystal: 8, isotope: 4, biofibre: 3 }],
+  suit: [{ polymer: 8, biofibre: 3 }, { polymer: 12, isotope: 4, biofibre: 6 }, { xenocrystal: 6, isotope: 8, biofibre: 10 }]
 };
 function canAfford(cost: Partial<typeof inventory>) {
   return (Object.keys(cost) as (keyof typeof inventory)[]).every(key => inventory[key] >= (cost[key] || 0));
@@ -292,7 +307,7 @@ function formatCost(cost: Partial<typeof inventory>) {
   return Object.entries(cost).map(([key, value]) => key.toUpperCase() + ' ' + value).join(' · ');
 }
 function refreshUpgrades() {
-  const levels = { engine: shipEngineTier, tank: fuelTankTier, scanner: scannerTier };
+  const levels = { engine: shipEngineTier, tank: fuelTankTier, scanner: scannerTier, suit: suitTier };
   (Object.keys(upgradeButtons) as (keyof typeof upgradeButtons)[]).forEach(kind => {
     const level = levels[kind];
     const cost = upgradeCosts[kind][level];
@@ -309,11 +324,22 @@ function buyUpgrade(kind: keyof typeof upgradeButtons) {
   if (kind === 'engine') shipEngineTier++;
   if (kind === 'tank') { fuelTankTier++; maxShipFuel = 100 + fuelTankTier * 25; shipFuel = Math.min(maxShipFuel, shipFuel + 25); }
   if (kind === 'scanner') scannerTier++;
+  if (kind === 'suit') { suitTier++; suitIntegrity = 100; }
   refreshShipyard(); saveGame();
 }
 upgradeButtons.engine.addEventListener('click', () => buyUpgrade('engine'));
 upgradeButtons.tank.addEventListener('click', () => buyUpgrade('tank'));
 upgradeButtons.scanner.addEventListener('click', () => buyUpgrade('scanner'));
+upgradeButtons.suit.addEventListener('click', () => buyUpgrade('suit'));
+const repairSuitButton = document.createElement('button');
+repairSuitButton.className = 'ship-action secondary';
+repairSuitButton.textContent = 'REPAIR SUIT · 3 BIOFIBRE + 2 ISOTOPE';
+repairSuitButton.addEventListener('click', () => {
+  if (inventory.biofibre < 3 || inventory.isotope < 2 || suitIntegrity >= 100) return;
+  inventory.biofibre -= 3; inventory.isotope -= 2; suitIntegrity = 100;
+  refreshShipyard(); saveGame();
+});
+document.querySelector('#shipyard')!.append(repairSuitButton);
 
 function refreshShipyard() {
   inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre}`;
@@ -321,7 +347,7 @@ function refreshShipyard() {
   buildShipButton.disabled = !ready || shipBuilt;
   buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'CONSTRUCT STARSHIP' : 'GATHER REQUIRED MATERIALS';
   launchShipButton.disabled = !shipBuilt;
-  shipStatus.textContent = shipBuilt ? 'STARSHIP: READY · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+  shipStatus.textContent = shipBuilt ? 'STARSHIP: READY · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refreshUpgrades();
 }
 refreshShipyard();
@@ -431,6 +457,7 @@ function setView(next: typeof view) {
   const isFlight = next === 'flight';
   const isSurface = next === 'surface';
   flightControls.classList.toggle('visible', isFlight);
+  expeditionReadout.classList.toggle('visible', isSurface);
   surfaceAction.classList.toggle('visible', isFlight && !!ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9);
   earthWorld.visible = isEarth || isFlight;
   atlas.group.visible = !isEarth;
@@ -571,8 +598,17 @@ function animate() {
     const right = new THREE.Vector3(Math.cos(controls.yaw), 0, -Math.sin(controls.yaw));
     const velocity = forward.multiplyScalar(input.y).add(right.multiplyScalar(input.x));
     if (view === 'surface' && activeSurface) {
-      surfaceLongitude += input.x * dt * 0.75;
-      surfaceLatitude = THREE.MathUtils.clamp(surfaceLatitude + input.y * dt * 0.55, -1.35, 1.35);
+      const hazardousBiome = ['VOLCANIC BADLANDS','METHANE TUNDRA','ICE SHELF','LUNAR HIGHLANDS','FROZEN OCEAN'].includes(surfaceBiome);
+      hazardTick += dt;
+      if (hazardousBiome && hazardTick >= 1) {
+        hazardTick = 0;
+        suitIntegrity = Math.max(0, suitIntegrity - Math.max(0.15, 1.15 - suitTier * 0.32));
+        saveGame();
+      }
+      const suitFactor = suitIntegrity <= 0 ? 0.45 : 1;
+      expeditionReadout.textContent = 'SUIT INTEGRITY ' + Math.round(suitIntegrity) + '% · ' + (hazardousBiome ? (suitIntegrity <= 0 ? 'CRITICAL · MOVEMENT LIMITED' : 'ENVIRONMENTAL EXPOSURE') : 'SAFE ZONE');
+      surfaceLongitude += input.x * dt * 0.75 * suitFactor;
+      surfaceLatitude = THREE.MathUtils.clamp(surfaceLatitude + input.y * dt * 0.55 * suitFactor, -1.35, 1.35);
       const normal = new THREE.Vector3(Math.cos(surfaceLatitude) * Math.cos(surfaceLongitude), Math.sin(surfaceLatitude), Math.cos(surfaceLatitude) * Math.sin(surfaceLongitude));
       player.position.copy(normal).multiplyScalar(samplePlanetSurfaceRadius(selectedDestination, surfaceBiome, normal, activeSurface.radius) + 1.05);
       player.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
