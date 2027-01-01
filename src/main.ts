@@ -113,6 +113,12 @@ temporalEra = saveSnapshot.temporalEra || 'PRESENT';
 timelineBranch = saveSnapshot.timelineBranch || 'PRIME';
 collectedEarth = Array.isArray(saveSnapshot.collectedEarth) ? saveSnapshot.collectedEarth : [];
 collectedSurface = saveSnapshot.collectedSurface || {};
+for (let tier = 1; tier <= civilizationTier; tier++) {
+  const structure = createCivilizationStructure(tier);
+  const x = 5 + tier * 1.8;
+  structure.position.set(x, heightAt(x, 4), 4);
+  earthWorld.add(structure);
+}
 pickups.forEach((pickup, index) => { if (collectedEarth.includes(index)) pickup.visible = false; });
 function saveGame() {
   try {
