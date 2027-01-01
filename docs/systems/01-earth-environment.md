@@ -34,6 +34,7 @@ Related but separately owned:
 - Each cell is a 55-segment plane grid, displaced using `heightAt(x, z)`.
 - Height combines broad noise, ridge structure, local detail and a valley term.
 - The shared ground material retains generated CanvasTexture maps as an immediate/offline fallback, then asynchronously loads the 1K photoscanned Poly Haven **Forest Ground 01** albedo, OpenGL normal and roughness maps (CC0). The PBR maps tile across the terrain and are anisotropy-limited for mobile. Vertex tint still blends grass, dry ground, exposed rock and alpine tones from local elevation and sampled slope.
+- `src/main.ts` also requests Poly Haven's 1K **Autumn Forest 01** HDRI and converts it through `PMREMGenerator` into `scene.environment`, so physical materials receive image-based lighting/reflections. The existing analytic sky dome remains the visible sky. If the HDRI cannot load, analytic lighting remains active.
 - Source manifest: `src/world/photoreal-ground.ts`; focused contract test: `tests/photoreal-ground.test.mjs`.
 - Terrain cells have computed normals/bounds, receive shadows and are frustum-cullable.
 
@@ -130,7 +131,7 @@ npm run build
 
 ## 8. Known gaps and implementation queue
 
-The Earth environment is still not photorealistic end-to-end. One real photoscanned PBR ground set is now wired with an offline fallback; trees, authored terrain detail, HDRI lighting and water reflections still need asset-backed work. The next focused implementation steps for this system are:
+The Earth environment is still not photorealistic end-to-end. Photoscanned PBR ground maps and a 1K HDRI lighting capture are now wired; trees, authored terrain detail and water reflections still need asset-backed work. The next focused implementation steps for this system are:
 
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
 2. [x] Replace the ground placeholder texture at runtime with Poly Haven Forest Ground 01 1K albedo/normal/roughness maps, retaining procedural fallback.
