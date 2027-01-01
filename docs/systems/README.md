@@ -1,4 +1,6 @@
-# System Documentation Index
+# System Documentation
+
+Visual asset and renderer reference library: [`docs/visual-references/earth-photorealism.md`](../visual-references/earth-photorealism.md). Index
 
 **Project:** Omniverse Chronicles  
 **Active branch:** `threejs-mobile`  
