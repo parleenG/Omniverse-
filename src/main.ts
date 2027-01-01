@@ -125,6 +125,7 @@ type OmniverseSave = {
   suitIntegrity?: number;
   expeditionSamples?: Record<string, number>;
   completedExpeditions?: string[];
+  shipClass?: ShipClass;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -144,6 +145,7 @@ collectedEarth = Array.isArray(saveSnapshot.collectedEarth) ? saveSnapshot.colle
 collectedSurface = saveSnapshot.collectedSurface || {};
 expeditionSamples = saveSnapshot.expeditionSamples || {};
 completedExpeditions = Array.isArray(saveSnapshot.completedExpeditions) ? saveSnapshot.completedExpeditions : [];
+if (saveSnapshot.shipClass && ['EXPLORER', 'SCOUT', 'HAULER'].includes(saveSnapshot.shipClass)) shipClass = saveSnapshot.shipClass;
 shipBuilt = Boolean(saveSnapshot.shipBuilt);
 shipEngineTier = THREE.MathUtils.clamp(Number(saveSnapshot.shipEngineTier) || 0, 0, 3);
 fuelTankTier = THREE.MathUtils.clamp(Number(saveSnapshot.fuelTankTier) || 0, 0, 3);
@@ -164,7 +166,7 @@ function saveGame() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
       collectedEarth,
-      collectedSurface, expeditionSamples, completedExpeditions,
+      collectedSurface, expeditionSamples, completedExpeditions, shipClass,
       shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
@@ -298,16 +300,36 @@ shipClassSelector.className = 'ship-class-select';
 shipClassSelector.setAttribute('aria-label', 'Starship class');
 const shipClassButtons = {} as Record<ShipClass, HTMLButtonElement>;
 const shipClassDescriptions: Record<ShipClass, string> = { EXPLORER: 'BALANCED · LONG-RANGE', SCOUT: 'FAST · AGILE', HAULER: 'HEAVY · STABLE' };
+const refitCosts: Record<ShipClass, Partial<typeof inventory>> = {
+  EXPLORER: { alloy: 8, crystal: 4, polymer: 4 },
+  SCOUT: { alloy: 10, crystal: 6, energyCell: 5 },
+  HAULER: { alloy: 16, polymer: 8, energyCell: 6 }
+};
+const refitButton = document.createElement('button');
+refitButton.className = 'ship-action secondary';
+refitButton.type = 'button';
+refitButton.addEventListener('click', () => {
+  const cost = refitCosts[shipClass];
+  if (!shipBuilt || !ship || !canAfford(cost)) return;
+  payCost(cost);
+  const previousPosition = ship.position.clone();
+  const previousRotation = ship.rotation.clone();
+  const wasVisible = ship.visible;
+  createStarship();
+  if (ship) { ship.position.copy(previousPosition); ship.rotation.copy(previousRotation); ship.visible = wasVisible; }
+  saveGame();
+  refreshShipyard();
+});
 for (const kind of ['EXPLORER', 'SCOUT', 'HAULER'] as ShipClass[]) {
   const button = document.createElement('button');
   button.type = 'button'; button.textContent = kind + ' · ' + shipClassDescriptions[kind];
   button.addEventListener('click', () => {
-    if (shipBuilt) return;
     shipClass = kind; localStorage.setItem('omniverse-ship-class', shipClass); refreshShipyard();
   });
   shipClassButtons[kind] = button; shipClassSelector.append(button);
 }
 buildShipButton.parentElement?.insertBefore(shipClassSelector, buildShipButton);
+buildShipButton.parentElement?.insertBefore(refitButton, buildShipButton.nextSibling);
 const upgradeList = document.createElement('div');
 upgradeList.className = 'upgrade-list';
 const upgradeButtons = {
@@ -374,18 +396,25 @@ function refreshShipyard() {
   const ready = (Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key]);
   for (const kind of Object.keys(shipClassButtons) as ShipClass[]) {
     shipClassButtons[kind].classList.toggle('selected', shipClass === kind);
-    shipClassButtons[kind].disabled = shipBuilt;
+    shipClassButtons[kind].disabled = false;
   }
   buildShipButton.disabled = !ready || shipBuilt;
   buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'CONSTRUCT STARSHIP' : 'GATHER REQUIRED MATERIALS';
   launchShipButton.disabled = !shipBuilt;
   shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+  refitButton.hidden = !shipBuilt;
+  refitButton.disabled = !shipBuilt || !ship || shipClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[shipClass]);
+  refitButton.textContent = shipBuilt ? 'REFIT TO ' + shipClass + ' · ' + formatCost(refitCosts[shipClass]) : 'REFIT UNAVAILABLE';
   refreshUpgrades();
 }
 refreshShipyard();
 function createStarship() {
+  const previousPosition = ship?.position.clone();
+  const previousRotation = ship?.rotation.clone();
+  if (ship) { earthWorld.remove(ship); ship = null; }
   shipBuilt = true;
   ship = new THREE.Group();
+  ship.userData.shipClass = shipClass;
   const hullGeometry = shipClass === 'SCOUT' ? new THREE.ConeGeometry(0.92, 5.6, 10) : shipClass === 'HAULER' ? new THREE.BoxGeometry(5.6, 1.55, 2.65) : new THREE.CapsuleGeometry(1.05, 4.8, 6, 12);
   const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: shipClass === 'SCOUT' ? 0x7ca6c5 : shipClass === 'HAULER' ? 0x9b866a : 0x9aaeb9, metalness: 0.78, roughness: 0.28 }));
   hull.rotation.z = shipClass === 'SCOUT' ? -Math.PI / 2 : shipClass === 'HAULER' ? 0 : Math.PI / 2;
@@ -412,8 +441,9 @@ function createStarship() {
     glow.position.set(-3.35, 0, side * 1.1);
     ship.add(glow);
   }
-  ship.position.set(player.position.x, player.position.y + 2.2, player.position.z - 5);
-  shipVelocity.set(0, 0, 0);
+  ship.position.copy(previousPosition || new THREE.Vector3(player.position.x, player.position.y + 2.2, player.position.z - 5));
+  if (previousRotation) ship.rotation.copy(previousRotation);
+  if (!previousPosition) shipVelocity.set(0, 0, 0);
   earthWorld.add(ship);
   player.visible = false;
   refreshShipyard();
