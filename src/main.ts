@@ -865,6 +865,7 @@ function animate() {
           }
           if (rareResource === 'isotope') shipFuel = Math.min(maxShipFuel, shipFuel + 12);
           refreshCivilization();
+          refreshInfrastructure();
           refreshShipyard();
           const resourceNodes = activeSurface.group.children.filter(child => !!child.userData.resource);
           const nodeIndex = resourceNodes.indexOf(node);
@@ -883,7 +884,7 @@ function animate() {
         if (pickup.visible && pickup.position.distanceTo(player.position) < 2.1 + scannerTier * 0.9) {
           const key = pickup.userData.resource as keyof typeof inventory;
           inventory[key]++;
-          researchPoints += 1; refreshCivilization();
+          researchPoints += 1; refreshCivilization(); refreshInfrastructure();
           collectedEarth.push(pickups.indexOf(pickup));
           pickup.visible = false;
           saveGame();
