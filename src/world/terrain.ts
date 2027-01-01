@@ -215,6 +215,22 @@ export function updateWater(
   water.material.userData.waterTime=time;
   const uniform=water.material.userData.waterTimeUniform as {value:number}|undefined;
   if(uniform)uniform.value=time;
+  const reflection = water.userData.reflectionCapture as EarthWaterReflectionState | undefined;
+  if (reflection && renderer && scene) {
+    reflection.frame += 1;
+    if (reflection.frame >= reflection.intervalFrames) {
+      reflection.frame = 0;
+      const wasVisible = water.visible;
+      water.visible = false;
+      try {
+        reflection.camera.position.copy(water.getWorldPosition(new THREE.Vector3()));
+        reflection.camera.position.y += 0.18;
+        reflection.camera.update(renderer, scene);
+      } finally {
+        water.visible = wasVisible;
+      }
+    }
+  }
 }
 function createBroadleafCanopyGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [
