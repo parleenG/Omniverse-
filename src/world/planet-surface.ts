@@ -21,36 +21,111 @@ function hash(x: number, y: number, z: number, seed: number) {
 export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 14) {
   const root = new THREE.Group();
   root.name = name + ' SURFACE';
-  const geometry = new THREE.SphereGeometry(radius, 112, 80);
+  const geometry = new THREE.SphereGeometry(radius, 144, 104);
   const positions = geometry.attributes.position;
   const colors: number[] = [];
   const palette = biomePalette[biome][0].map(c => new THREE.Color(c));
   const color = new THREE.Color();
+  const seed = name.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const craterSeeds = Array.from({ length: 9 }, (_, i) => {
+    const lat = -1.2 + hash(i, 3, 7, seed) * 2.4;
+    const lon = hash(i, 11, 5, seed) * Math.PI * 2;
+    return new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+  });
   for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
-    const n = hash(Math.round(x * 1.7), Math.round(y * 1.7), Math.round(z * 1.7), name.length);
-    const ridge = Math.sin(x * 0.43 + z * 0.31) * Math.cos(y * 0.52 - z * 0.21);
-    const height = (n - 0.5) * 0.8 + ridge * 0.24;
-    const p = new THREE.Vector3(x, y, z).normalize().multiplyScalar(radius + height);
-    positions.setXYZ(i, p.x, p.y, p.z);
-    const t = THREE.MathUtils.clamp(0.42 + height * 0.45 + n * 0.18, 0, 1);
-    color.copy(palette[0]).lerp(palette[1], t < 0.55 ? t / 0.55 : 1).lerp(palette[2], Math.max(0, (t - 0.55) / 0.45) * 0.55);
+    const direction = new THREE.Vector3(positions.getX(i), positions.getY(i), positions.getZ(i)).normalize();
+    const broad = hash(Math.round(direction.x * 18), Math.round(direction.y * 18), Math.round(direction.z * 18), seed);
+    const detail = hash(Math.round(direction.x * 57), Math.round(direction.y * 57), Math.round(direction.z * 57), seed + 13);
+    const ridgeWave = Math.sin(direction.x * 19 + direction.z * 13) * Math.cos(direction.y * 21 - direction.z * 9);
+    let elevation = (broad - 0.5) * 1.55 + (detail - 0.5) * 0.28 + Math.abs(ridgeWave) * 0.38;
+    if (biome === 'LUNAR HIGHLANDS') {
+      for (const crater of craterSeeds) {
+        const angularDistance = Math.acos(THREE.MathUtils.clamp(direction.dot(crater), -1, 1));
+        const bowl = Math.exp(-Math.pow(angularDistance / 0.12, 2));
+        const rim = Math.exp(-Math.pow((angularDistance - 0.145) / 0.025, 2));
+        elevation += -bowl * 0.9 + rim * 0.24;
+      }
+    }
+    if (biome === 'VOLCANIC BADLANDS') elevation += Math.pow(Math.max(0, Math.sin(direction.x * 31 + direction.z * 27)), 5) * 0.48;
+    if (biome === 'FROZEN OCEAN' || biome === 'ICE SHELF') elevation += Math.sin(direction.x * 44 + direction.y * 17) * Math.cos(direction.z * 39) * 0.09;
+    const surfaceRadius = radius + elevation;
+    direction.multiplyScalar(surfaceRadius);
+    positions.setXYZ(i, direction.x, direction.y, direction.z);
+    const altitude = THREE.MathUtils.clamp(0.34 + elevation * 0.42 + detail * 0.2, 0, 1);
+    color.copy(palette[0]).lerp(palette[1], Math.min(1, altitude * 1.7));
+    color.lerp(palette[2], Math.max(0, altitude - 0.62) * 1.25);
+    if (biome === 'FROZEN OCEAN' && elevation < -0.22) color.lerp(new THREE.Color(0x123b58), 0.52);
+    if (biome === 'VOLCANIC BADLANDS' && Math.abs(ridgeWave) > 0.84) color.lerp(new THREE.Color(0xff6b35), 0.34);
+    if (biome === 'ALIEN FOREST' && detail > 0.76) color.lerp(new THREE.Color(0x163d31), 0.42);
     colors.push(color.r, color.g, color.b);
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
-  const surface = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.02 }));
+  const surface = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: biome === 'FROZEN OCEAN' || biome === 'ICE SHELF' ? 0.62 : 0.94, metalness: 0.02 }));
   surface.name = 'PROCEDURAL BIOME TERRAIN';
   surface.receiveShadow = true;
   root.add(surface);
 
-  const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.025, 64, 48), new THREE.MeshBasicMaterial({ color: palette[2], transparent: true, opacity: 0.075, side: THREE.BackSide, depthWrite: false }));
+  const atmosphereColor = biome === 'VOLCANIC BADLANDS' ? 0xd66a43 : biome === 'ALIEN FOREST' ? 0x63c59b : biome === 'FROZEN OCEAN' || biome === 'ICE SHELF' ? 0x8bdcf3 : palette[2];
+  const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.035, 64, 48), new THREE.MeshBasicMaterial({ color: atmosphereColor, transparent: true, opacity: 0.085, side: THREE.BackSide, depthWrite: false }));
   root.add(atmosphere);
+
+  const featureCount = biome === 'ALIEN FOREST' ? 74 : biome === 'VOLCANIC BADLANDS' ? 42 : 54;
+  const rockGeometry = new THREE.DodecahedronGeometry(0.28, 0);
+  const rockMaterial = new THREE.MeshStandardMaterial({ color: biome === 'FROZEN OCEAN' || biome === 'ICE SHELF' ? 0x9ed8e8 : biome === 'VOLCANIC BADLANDS' ? 0x59352e : 0x777b78, roughness: 0.96 });
+  const rocks = new THREE.InstancedMesh(rockGeometry, rockMaterial, featureCount);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < featureCount; i++) {
+    const lat = -1.25 + hash(i, 2, 1, seed + 31) * 2.5;
+    const lon = hash(i, 7, 3, seed + 31) * Math.PI * 2;
+    const normal = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+    dummy.position.copy(normal).multiplyScalar(radius + 0.1 + hash(i, 4, 2, seed) * 0.45);
+    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+    dummy.rotateY(hash(i, 8, 9, seed) * Math.PI * 2);
+    const scale = 0.45 + hash(i, 5, 6, seed) * 1.5;
+    dummy.scale.set(scale, scale * (0.55 + hash(i, 9, 4, seed) * 0.8), scale);
+    dummy.updateMatrix();
+    rocks.setMatrixAt(i, dummy.matrix);
+  }
+  rocks.instanceMatrix.needsUpdate = true;
+  root.add(rocks);
+
+  if (biome === 'ALIEN FOREST') {
+    const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.12, 1.5, 5), new THREE.MeshStandardMaterial({ color: 0x344d3d, roughness: 1 }), 48);
+    const canopy = new THREE.InstancedMesh(new THREE.ConeGeometry(0.62, 1.9, 6), new THREE.MeshStandardMaterial({ color: 0x4a9b70, emissive: 0x153d2c, emissiveIntensity: 0.28, roughness: 0.88 }), 48);
+    for (let i = 0; i < 48; i++) {
+      const lat = -1.18 + hash(i, 12, 4, seed + 71) * 2.36;
+      const lon = hash(i, 13, 5, seed + 71) * Math.PI * 2;
+      const normal = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+      dummy.position.copy(normal).multiplyScalar(radius + 0.55);
+      dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      dummy.scale.setScalar(0.7 + hash(i, 4, 6, seed) * 0.75);
+      dummy.updateMatrix(); trunk.setMatrixAt(i, dummy.matrix);
+      dummy.position.copy(normal).multiplyScalar(radius + 1.7);
+      dummy.scale.setScalar(0.7 + hash(i, 4, 6, seed) * 0.75);
+      dummy.updateMatrix(); canopy.setMatrixAt(i, dummy.matrix);
+    }
+    trunk.instanceMatrix.needsUpdate = true; canopy.instanceMatrix.needsUpdate = true;
+    root.add(trunk, canopy);
+  }
+
+  if (biome === 'VOLCANIC BADLANDS') {
+    const ventMaterial = new THREE.MeshBasicMaterial({ color: 0xff743d, transparent: true, opacity: 0.82 });
+    for (let i = 0; i < 9; i++) {
+      const lat = -0.95 + hash(i, 3, 5, seed + 99) * 1.9;
+      const lon = hash(i, 6, 8, seed + 99) * Math.PI * 2;
+      const normal = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
+      const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 0.12, 8), ventMaterial);
+      vent.position.copy(normal).multiplyScalar(radius + 0.13);
+      vent.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      root.add(vent);
+    }
+  }
 
   const resourceColors = [0x9deaff, 0xe4b66b, 0x9bdf9b];
   for (let i = 0; i < 22; i++) {
-    const lat = -1.15 + hash(i, 2, 1, name.length) * 2.3;
-    const lon = hash(i, 7, 3, name.length) * Math.PI * 2;
+    const lat = -1.15 + hash(i, 2, 1, seed) * 2.3;
+    const lon = hash(i, 7, 3, seed) * Math.PI * 2;
     const normal = new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
     const node = new THREE.Group();
     node.position.copy(normal).multiplyScalar(radius + 0.9);
