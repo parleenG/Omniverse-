@@ -26,3 +26,6 @@
 
 .upgrade-list{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #8bb7b333}
 .upgrade-list .ship-action{margin:0;text-align:left;font-size:8px;line-height:1.5}
+
+.expedition-readout{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);display:none;max-width:min(420px,calc(100vw - 28px));padding:10px 14px;background:#071522df;border:1px solid #d69b5c88;color:#ffe0ae;font:8px 'DM Mono',monospace;letter-spacing:.08em;text-align:center;backdrop-filter:blur(12px);pointer-events:none}.expedition-readout.visible{display:block}
+@media(max-width:700px){.expedition-readout{bottom:154px;font-size:7px;max-width:calc(100vw - 24px)}}
