@@ -22,6 +22,10 @@ export const EARTH_TREE_SPECIES = [
   { name: 'Hazel · mature', url: 'https://cdn.3dassets.dev/assets/28330/v1/model.glb', source: 'https://3dassets.dev/assets/dense-temperate-forest-flora-hazel-mature-5dfa8343', count: 38, seed: 4, min: 0.72, max: 1.02 }
 ] as const;
 
+export function isFarLodTreeBatch(object: THREE.Object3D): object is THREE.InstancedMesh {
+  return object instanceof THREE.InstancedMesh && object.name.startsWith('Far LOD');
+}
+
 const fract = (n: number) => n - Math.floor(n);
 function hash(x: number, z: number): number {
   return fract(Math.sin(x * 127.1 + z * 311.7) * 43758.5453);
@@ -170,7 +174,7 @@ export async function addAuthoredEarthTreeLod(
 
   if (totalPlaced > 0) {
     foliageGroup.traverse((object) => {
-      if (!(object instanceof THREE.InstancedMesh) || !object.name.startsWith('Far LOD')) return;
+      if (!isFarLodTreeBatch(object)) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       materials.forEach((material) => setDistanceLod(material, 'far', EARTH_TREE_NEAR_LOD_DISTANCE));
     });
