@@ -6,6 +6,7 @@ import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRa
 import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSearchIntel } from './game/ship-blueprints';
 import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
 import { createBlueprintPreview } from './game/ship-preview';
+import { createOrbitalStation, STATION_MODULES, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -99,6 +100,11 @@ let selectedRefitClass: ShipClass = shipClass;
 if (!['EXPLORER', 'SCOUT', 'HAULER'].includes(shipClass)) shipClass = 'EXPLORER';
 let ship: THREE.Group | null = null;
 let blueprintPreview: THREE.Group | null = null;
+let orbitalStation: THREE.Group | null = null;
+let stationDocked = false;
+let stationBuilt = false;
+const stationModules: StationModuleCounts = { CORE: 0, FUEL_DEPOT: 0, REPAIR_BAY: 0, CARGO_VAULT: 0, SCIENCE_LAB: 0 };
+const stationStorage = { xenocrystal: 0, isotope: 0, biofibre: 0 };
 const shipVelocity = new THREE.Vector3();
 let shipFuel = 100;
 let boostHeld = false;
@@ -177,6 +183,8 @@ type OmniverseSave = {
   workshopDeposits?: Record<string, Partial<typeof inventory>>;
   shipConfiguration?: ShipConfiguration;
   blueprintConfigurations?: Record<string, ShipConfiguration>;
+  stationModules?: Partial<StationModuleCounts>;
+  stationStorage?: Partial<typeof stationStorage>;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -194,6 +202,9 @@ if (saveSnapshot.shipConfiguration) shipConfiguration = { ...shipConfiguration, 
 shipConfiguration = { speed: THREE.MathUtils.clamp(shipConfiguration.speed, 0, 2) as 0 | 1 | 2, fuel: THREE.MathUtils.clamp(shipConfiguration.fuel, 0, 2) as 0 | 1 | 2, cargo: THREE.MathUtils.clamp(shipConfiguration.cargo, 0, 2) as 0 | 1 | 2, durability: THREE.MathUtils.clamp(shipConfiguration.durability, 0, 2) as 0 | 1 | 2 };
 if (saveSnapshot.workshopDeposits) Object.assign(workshopDeposits, saveSnapshot.workshopDeposits);
 if (saveSnapshot.blueprintConfigurations) Object.assign(blueprintConfigurations, saveSnapshot.blueprintConfigurations);
+if (saveSnapshot.stationModules) Object.assign(stationModules, saveSnapshot.stationModules);
+if (saveSnapshot.stationStorage) Object.assign(stationStorage, saveSnapshot.stationStorage);
+stationBuilt = stationModules.CORE > 0;
 blueprintConfigurations[selectedBlueprintId] ||= { ...shipConfiguration };
 required = configuredRequirements(selectedBlueprintId, shipConfiguration);
 researchPoints = Number(saveSnapshot.researchPoints) || 0;
@@ -245,7 +256,8 @@ function saveGame() {
       collectedEarth,
       collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
       shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity, hullIntegrity,
-      selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, blueprintConfigurations, constructionRemaining
+      selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, blueprintConfigurations, constructionRemaining,
+      stationModules, stationStorage
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
 }
@@ -284,13 +296,15 @@ transferFuelButton.addEventListener('click', () => {
   refreshShipyard();
   saveGame();
 });
+const stationDockButton = document.createElement('button');
+stationDockButton.className = 'flight-control station-dock'; stationDockButton.textContent = 'DOCK AT ORBITAL STATION'; stationDockButton.hidden = true;
 const boostButton = document.createElement('button');
 boostButton.className = 'flight-control boost';
 boostButton.textContent = 'BOOST';
 const brakeButton = document.createElement('button');
 brakeButton.className = 'flight-control brake';
 brakeButton.textContent = 'BRAKE';
-flightControls.append(flightReadout, boostButton, brakeButton, transferFuelButton);
+flightControls.append(flightReadout, stationDockButton, boostButton, brakeButton, transferFuelButton);
 document.querySelector('#hud')!.append(flightControls);
 const bindHold = (button: HTMLButtonElement, setter: (held: boolean) => void) => {
   button.addEventListener('pointerdown', event => {
@@ -422,6 +436,20 @@ for (const [key, label] of [['speed','SPEED'],['fuel','FUEL'],['cargo','CARGO'],
 const blueprintDetails = document.createElement('div'); blueprintDetails.className = 'blueprint-details';
 const submitMaterialsButton = document.createElement('button'); submitMaterialsButton.className = 'ship-action secondary'; submitMaterialsButton.type = 'button'; submitMaterialsButton.textContent = 'SUBMIT MATERIALS TO ENGINEERS';
 const constructionProgressReadout = document.createElement('div'); constructionProgressReadout.className = 'construction-progress';
+const stationWorkshopPanel = document.createElement('div'); stationWorkshopPanel.className = 'station-workshop';
+const stationWorkshopTitle = document.createElement('strong'); stationWorkshopTitle.textContent = 'ORBITAL STATION CONSTRUCTION';
+const stationWorkshopStatus = document.createElement('div'); stationWorkshopStatus.className = 'station-workshop-status';
+const stationModuleButtons = new Map<StationModuleId, HTMLButtonElement>();
+stationWorkshopPanel.append(stationWorkshopTitle, stationWorkshopStatus);
+for (const module of STATION_MODULES) {
+  const button = document.createElement('button'); button.type = 'button'; button.className = 'ship-action secondary';
+  button.addEventListener('click', () => {
+    if (!shipBuilt || view !== 'earth' || (module.id !== 'CORE' && !stationBuilt) || stationModules[module.id] >= 1 || !canAfford(module.cost)) return;
+    payCost(module.cost); stationModules[module.id] = 1; stationBuilt = stationModules.CORE > 0;
+    refreshOrbitalStation(); refreshStationWorkshop(); refreshShipyard(); saveGame();
+  });
+  stationModuleButtons.set(module.id, button); stationWorkshopPanel.append(button);
+}
 const buildShipButton = document.querySelector<HTMLButtonElement>('#build-ship')!;
 const launchShipButton = document.querySelector<HTMLButtonElement>('#launch-ship')!;
 const shipClassSelector = document.createElement('div');
@@ -468,6 +496,7 @@ buildShipButton.parentElement?.insertBefore(configurationPanel, blueprintSelecto
 buildShipButton.parentElement?.insertBefore(blueprintDetails, configurationPanel.nextSibling);
 buildShipButton.parentElement?.insertBefore(submitMaterialsButton, buildShipButton);
 buildShipButton.parentElement?.insertBefore(constructionProgressReadout, launchShipButton);
+buildShipButton.parentElement?.insertBefore(stationWorkshopPanel, launchShipButton);
 buildShipButton.parentElement?.insertBefore(shipClassSelector, buildShipButton);
 buildShipButton.parentElement?.insertBefore(refitButton, buildShipButton.nextSibling);
 const upgradeList = document.createElement('div');
@@ -649,6 +678,7 @@ function refreshShipyard() {
   refreshBlueprintCatalog();
   refreshBlueprintDetails();
   refreshBlueprintPreview();
+  refreshStationWorkshop();
   inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre} · FUEL CANISTERS ${inventory.fuelCanister} · CARGO ${cargoUsed()}/${cargoCapacityForClass()}`;
   const deposited = workshopDeposits[selectedBlueprintId] || {};
   const ready = Object.entries(required).every(([key, amount]) => (deposited[key as keyof typeof inventory] || 0) >= (amount || 0));
@@ -672,6 +702,26 @@ function refreshShipyard() {
   refreshUpgrades();
 }
 refreshShipyard();
+function refreshStationWorkshop() {
+  stationWorkshopStatus.textContent = stationBuilt ? 'ORBITAL OUTPOST ACTIVE · ' + Object.entries(stationModules).filter(([id,count]) => id !== 'CORE' && count > 0).length + '/4 SERVICE MODULES ONLINE' : 'BUILD THE COMMAND CORE TO ESTABLISH YOUR FIRST ORBITAL OUTPOST.';
+  for (const module of STATION_MODULES) {
+    const button = stationModuleButtons.get(module.id)!;
+    const installed = stationModules[module.id] > 0;
+    const locked = module.id !== 'CORE' && !stationBuilt;
+    button.disabled = !shipBuilt || view !== 'earth' || installed || locked || !canAfford(module.cost);
+    button.textContent = installed ? module.name + ' · INSTALLED' : locked ? module.name + ' · BUILD COMMAND CORE FIRST' : module.name + ' · ' + formatCost(module.cost);
+  }
+}
+function refreshOrbitalStation() {
+  if (orbitalStation) { scene.remove(orbitalStation); orbitalStation = null; }
+  if (!stationBuilt) return;
+  orbitalStation = createOrbitalStation(stationModules);
+  const earth = atlas.destinations.get('EARTH');
+  orbitalStation.position.copy(earth?.position || new THREE.Vector3(28, 0, 0)).add(new THREE.Vector3(0, 12, 0));
+  scene.add(orbitalStation);
+  orbitalStation.visible = view === 'flight' || view === 'cosmos';
+}
+refreshOrbitalStation();
 function createStarship() {
   const previousPosition = ship?.position.clone();
   const previousRotation = ship?.rotation.clone();
@@ -929,6 +979,9 @@ function setView(next: typeof view) {
   const isEarth = next === 'earth';
   const isFlight = next === 'flight';
   const isSurface = next === 'surface';
+  if (next !== 'flight' && stationDocked) { stationDocked = false; document.querySelector('#orbital-station')?.classList.add('hidden'); }
+  if (orbitalStation) orbitalStation.visible = stationBuilt && (isFlight || next === 'cosmos');
+  stationDockButton.hidden = true;
   flightControls.classList.toggle('visible', isFlight);
   expeditionReadout.classList.toggle('visible', isSurface);
   surfaceAction.classList.toggle('visible', isFlight && !!ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9);
@@ -1334,6 +1387,16 @@ function animate() {
   camera.position.lerp(desiredPosition, 1 - Math.pow(0.001, dt));
   camera.lookAt(desiredTarget);
   if (blueprintPreview?.visible) blueprintPreview.rotation.y += dt * 0.42;
+  if (orbitalStation && stationBuilt) {
+    const earth = atlas.destinations.get('EARTH');
+    if (earth) orbitalStation.position.copy(earth.position).add(new THREE.Vector3(0, 12, 0));
+    orbitalStation.rotation.y += dt * 0.012;
+    if (view === 'flight' && ship) {
+      const stationDistance = ship.position.distanceTo(orbitalStation.position);
+      stationDockButton.hidden = stationDocked || stationDistance > 16;
+      stationDockButton.textContent = stationDocked ? 'DOCKED · ORBITAL STATION' : 'DOCK · ' + stationDistance.toFixed(1) + ' UNITS';
+    } else stationDockButton.hidden = true;
+  } else stationDockButton.hidden = true;
   renderer.render(scene, camera);
 }
 animate();
