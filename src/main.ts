@@ -1442,7 +1442,9 @@ function animate() {
         if (takeoffProgress >= 1) {
           takeoffProgress = 0;
           if (activeSurface) scene.remove(activeSurface.group);
+          if (activePlanetaryVisuals) scene.remove(activePlanetaryVisuals.group);
           activeSurface = null;
+          activePlanetaryVisuals = null;
           view = 'flight';
           shipVelocity.set(0, 3, 0);
           surfaceAction.classList.remove('visible');
