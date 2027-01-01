@@ -85,6 +85,9 @@ let frames = 0;
 let fpsTime = 0;
 let view: 'earth' | 'cosmos' | 'portal' | 'blackhole' | 'flight' | 'surface' = 'earth';
 let shipBuilt = false;
+type ShipClass = 'EXPLORER' | 'SCOUT' | 'HAULER';
+let shipClass: ShipClass = (localStorage.getItem('omniverse-ship-class') as ShipClass) || 'EXPLORER';
+if (!['EXPLORER', 'SCOUT', 'HAULER'].includes(shipClass)) shipClass = 'EXPLORER';
 let ship: THREE.Group | null = null;
 const shipVelocity = new THREE.Vector3();
 let shipFuel = 100;
@@ -290,6 +293,21 @@ const inventoryReadout = document.querySelector<HTMLDivElement>('#inventory-read
 const shipStatus = document.querySelector<HTMLDivElement>('#ship-status')!;
 const buildShipButton = document.querySelector<HTMLButtonElement>('#build-ship')!;
 const launchShipButton = document.querySelector<HTMLButtonElement>('#launch-ship')!;
+const shipClassSelector = document.createElement('div');
+shipClassSelector.className = 'ship-class-select';
+shipClassSelector.setAttribute('aria-label', 'Starship class');
+const shipClassButtons = {} as Record<ShipClass, HTMLButtonElement>;
+const shipClassDescriptions: Record<ShipClass, string> = { EXPLORER: 'BALANCED · LONG-RANGE', SCOUT: 'FAST · AGILE', HAULER: 'HEAVY · STABLE' };
+for (const kind of ['EXPLORER', 'SCOUT', 'HAULER'] as ShipClass[]) {
+  const button = document.createElement('button');
+  button.type = 'button'; button.textContent = kind + ' · ' + shipClassDescriptions[kind];
+  button.addEventListener('click', () => {
+    if (shipBuilt) return;
+    shipClass = kind; localStorage.setItem('omniverse-ship-class', shipClass); refreshShipyard();
+  });
+  shipClassButtons[kind] = button; shipClassSelector.append(button);
+}
+buildShipButton.parentElement?.insertBefore(shipClassSelector, buildShipButton);
 const upgradeList = document.createElement('div');
 upgradeList.className = 'upgrade-list';
 const upgradeButtons = {
@@ -354,20 +372,34 @@ document.querySelector('#shipyard')!.append(repairSuitButton);
 function refreshShipyard() {
   inventoryReadout.textContent = `ALLOY ${inventory.alloy}/${required.alloy} · CRYSTAL ${inventory.crystal}/${required.crystal} · POLYMER ${inventory.polymer}/${required.polymer} · ENERGY ${inventory.energyCell}/${required.energyCell} · XENO ${inventory.xenocrystal} · ISOTOPE ${inventory.isotope} · BIOFIBRE ${inventory.biofibre}`;
   const ready = (Object.keys(required) as (keyof typeof required)[]).every(key => inventory[key] >= required[key]);
+  for (const kind of Object.keys(shipClassButtons) as ShipClass[]) {
+    shipClassButtons[kind].classList.toggle('selected', shipClass === kind);
+    shipClassButtons[kind].disabled = shipBuilt;
+  }
   buildShipButton.disabled = !ready || shipBuilt;
   buildShipButton.textContent = shipBuilt ? 'SHIP CONSTRUCTED' : ready ? 'CONSTRUCT STARSHIP' : 'GATHER REQUIRED MATERIALS';
   launchShipButton.disabled = !shipBuilt;
-  shipStatus.textContent = shipBuilt ? 'STARSHIP: READY · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
+  shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
   refreshUpgrades();
 }
 refreshShipyard();
 function createStarship() {
   shipBuilt = true;
   ship = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, 4.8, 6, 12), new THREE.MeshStandardMaterial({ color: 0x9aaeb9, metalness: 0.78, roughness: 0.28 }));
-  hull.rotation.z = Math.PI / 2;
+  const hullGeometry = shipClass === 'SCOUT' ? new THREE.ConeGeometry(0.92, 5.6, 10) : shipClass === 'HAULER' ? new THREE.BoxGeometry(5.6, 1.55, 2.65) : new THREE.CapsuleGeometry(1.05, 4.8, 6, 12);
+  const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: shipClass === 'SCOUT' ? 0x7ca6c5 : shipClass === 'HAULER' ? 0x9b866a : 0x9aaeb9, metalness: 0.78, roughness: 0.28 }));
+  hull.rotation.z = shipClass === 'SCOUT' ? -Math.PI / 2 : shipClass === 'HAULER' ? 0 : Math.PI / 2;
   hull.castShadow = true;
   ship.add(hull);
+  if (shipClass === 'SCOUT') {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 4.3), new THREE.MeshStandardMaterial({ color: 0x526f89, metalness: 0.72, roughness: 0.34 }));
+    wing.position.set(-0.45, -0.12, 0); wing.castShadow = true; ship.add(wing);
+  } else if (shipClass === 'HAULER') {
+    for (const side of [-1, 1]) {
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 1.25), new THREE.MeshStandardMaterial({ color: 0x6d6255, metalness: 0.62, roughness: 0.48 }));
+      pod.position.set(-0.3, -0.1, side * 2.05); pod.castShadow = true; ship.add(pod);
+    }
+  }
   const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0x48b9d4, metalness: 0.2, roughness: 0.12, transmission: 0.22, transparent: true, opacity: 0.88 }));
   cockpit.position.set(2.3, 0.55, 0);
   ship.add(cockpit);
@@ -698,11 +730,13 @@ function animate() {
         shipVelocity.multiplyScalar(Math.exp(-4.8 * dt));
       } else if (thrust.lengthSq() > 0.001 && shipFuel > 0) {
         const boostFactor = boosting ? 2.7 : 1;
-        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * boostFactor * dt);
+        const classAcceleration = shipClass === 'SCOUT' ? 1.35 : shipClass === 'HAULER' ? 0.78 : 1;
+        shipVelocity.addScaledVector(thrust, (14 + civilizationTier * 1.2 + shipEngineTier * 4) * classAcceleration * boostFactor * dt);
         shipFuel = Math.max(0, shipFuel - dt * (boosting ? 1.55 : 0.16));
       }
       shipVelocity.multiplyScalar(Math.exp(-0.035 * dt));
-      const maxSpeed = (boosting ? 88 : 48) + civilizationTier * 4 + shipEngineTier * 12;
+      const classSpeed = shipClass === 'SCOUT' ? 1.25 : shipClass === 'HAULER' ? 0.82 : 1;
+      const maxSpeed = ((boosting ? 88 : 48) + civilizationTier * 4 + shipEngineTier * 12) * classSpeed;
       shipVelocity.clampLength(0, maxSpeed);
       ship.position.addScaledVector(shipVelocity, dt);
       ship.rotation.y = controls.yaw - Math.PI / 2;
