@@ -50,6 +50,20 @@ This document is the execution source of truth for the active Three.js branch. T
 
 ## 3. Dependency-ordered execution phases
 
+### Phase 0 — Complete the visual world first (highest priority)
+**Goal:** Build the full Three.js visual presentation of the game before returning to campaign breadth or secondary gameplay systems.
+
+- [x] Add a reusable Fresnel atmosphere shell and procedural animated cloud deck to planetary surface scenes.
+- [ ] Upgrade Earth into a high-detail environment: terrain material layers, realistic ocean response, cloud/weather presentation, foliage variety, atmospheric sky and cinematic lighting.
+- [ ] Upgrade the celestial atlas with high-detail planet surface maps, gas-giant cloud bands, rings, moons, starfield depth, nebula volume and improved black-hole/wormhole effects.
+- [ ] Upgrade every explorable spherical world with biome-specific PBR materials, terrain microdetail, rock/ice/volcanic formations, vegetation and atmospheric color grading.
+- [ ] Build high-detail ship and station visual families, including cockpit interiors, engine effects, material response and scale-consistent detail.
+- [ ] Add a coherent lighting, shadow, reflection and post-processing stack using WebGL-compatible mobile paths.
+- [ ] Establish mobile/desktop visual quality tiers, shader fallbacks, LOD budgets and repeatable frame-time measurements.
+- [ ] Inspect the actual rendered scene on Android before describing the result as photorealistic; use original or properly licensed assets only.
+
+**Exit gate:** Earth, all explorable planets, ships, stations and deep-space scenes have a coherent high-detail art direction and stable quality tiers. The visual milestone is not complete merely because atmosphere/cloud shaders compile.
+
 ### Phase A — Stabilize the existing playable loop
 **Goal:** Make the current prototype internally consistent before adding breadth.
 
@@ -92,18 +106,14 @@ This document is the execution source of truth for the active Three.js branch. T
 
 **Exit gate:** Repeated expeditions are mechanically reliable, legible and persist correctly.
 
-### Phase D — Visual and audio production
-**Goal:** Raise visual quality without breaking Android performance.
+### Phase D — Audio production and visual polish
+**Goal:** Finish presentation details after Phase 0's visual-world exit gate.
 
-- [ ] Establish quality tiers and a reproducible mobile performance benchmark scene.
-- [ ] Add authored PBR material sets, normal/roughness maps, environment lighting and consistent color management.
-- [ ] Improve sky/atmosphere, cloud layers, water, terrain transitions, shadows and post-processing using WebGL-compatible paths.
-- [ ] Add chunked terrain/LOD streaming and profile before introducing expensive effects.
-- [ ] Add character rig/animation and a consistent ship asset pipeline.
 - [ ] Add original ambient audio, UI feedback and adaptive music with user-controlled volume settings.
+- [ ] Refine character rig/animation and final ship animation after core visual assets are established.
 - [ ] Profile GPU/CPU frame time, memory, thermal behavior and battery impact on real Android hardware.
 
-**Exit gate:** Visual improvements are measured on target hardware; quality tiers remain stable under realistic mobile budgets. Do not claim photorealism until the rendered build has been inspected on-device.
+**Exit gate:** Audio and final presentation are integrated and measured on target Android hardware.
 
 ### Phase E — UX, accessibility and reliability
 **Goal:** Make the game understandable and robust.
@@ -141,14 +151,14 @@ This document is the execution source of truth for the active Three.js branch. T
 - Keep `main` and `unreal-foundation` untouched; all active development stays on `threejs-mobile`.
 
 ## 5. Current work queue
-1. Complete browser-level station docking/service and save-restore validation (Phase A).
-2. Add a focused test harness and cover station + shipyard economy (Phase A).
-3. Audit and harden the active local save path (Phase A).
-4. Integrate a real first expedition/tutorial + mission runtime (Phase B).
-5. Build out campaign progression and story content (Phase B).
-6. Improve flight/surface simulation (Phase C).
-7. Improve art, audio and mobile profiling (Phase D).
-8. Complete UX/accessibility/offline delivery (Phase E).
-9. Release validation and Android install path (Phase F).
+1. **Complete the full Three.js visual-world milestone (Phase 0).** This is the current top priority and must precede campaign expansion and secondary gameplay work.
+2. Upgrade Earth and all spherical planet surfaces with high-detail materials, terrain, atmosphere, clouds and lighting (Phase 0).
+3. Upgrade the celestial atlas, spaceships, cockpits, orbital stations and deep-space effects (Phase 0).
+4. Establish mobile visual quality tiers, LOD/shader fallbacks and real Android profiling (Phase 0).
+5. Resume browser gameplay validation, fleet/workshop persistence and remaining loop hardening (Phase A).
+6. Complete campaign and mission progression (Phase B).
+7. Deepen flight and surface simulation (Phase C).
+8. Complete audio, final animation polish and Android profiling (Phase D).
+9. Complete UX/accessibility/offline delivery and release validation (Phases E–F).
 
 This plan is intentionally honest: “complete the whole game” means completing and validating every exit gate above. A source-code feature, a successful CI build and a tested playable release are three different states.
