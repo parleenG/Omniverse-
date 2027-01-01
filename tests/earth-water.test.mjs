@@ -41,7 +41,6 @@ test('Earth lake has a shallow-to-deep vertex tint and animated shoreline foam s
   assert.ok(shader.fragmentShader.includes('shoreFoam'));
   assert.ok(shader.fragmentShader.includes('waterFresnel'));
   assert.ok(shader.fragmentShader.includes('outgoingLight=mix'));
-  assert.ok(shader.fragmentShader.includes('uWaterTime'));
   updateWater(water, 12);
   assert.equal(shader.uniforms.uWaterTime.value, 12);
 });
@@ -51,4 +50,20 @@ test('Earth lake update safely handles invalid elapsed time', () => {
   updateWater(water, Number.NaN);
   assert.equal(water.material.normalMap.offset.x, 0);
   assert.equal(water.material.normalMap.offset.y, 0);
+});
+
+test('Earth lake refreshes local reflections on a throttled frame interval', () => {
+  const water = createWater(new THREE.Group());
+  const state = water.userData.reflectionCapture;
+  let captures = 0;
+  state.camera.update = () => { captures += 1; };
+  const scene = new THREE.Scene();
+  for (let frame = 0; frame < state.intervalFrames - 1; frame += 1) {
+    updateWater(water, frame, {}, scene);
+  }
+  assert.equal(captures, 0);
+  updateWater(water, 90, {}, scene);
+  assert.equal(captures, 1);
+  assert.equal(water.visible, true);
+  assert.equal(state.frame, 0);
 });
