@@ -60,6 +60,7 @@ This document is the execution source of truth for the active Three.js branch. T
 - [x] Add a detailed lake surface with generated wave-normal detail, geometric ripples and physical water response.
 - [ ] Finish Earth into a high-detail environment: animated cloud/weather presentation and cinematic lighting.
 - [x] Add animated procedural turbulent accretion-disk shading to the black-hole visual.
+- [x] Add a radial band-and-gap shader for Saturn's ring system.
 - [ ] Upgrade the celestial atlas with higher-detail planet surface maps, gas-giant cloud bands, rings, moons, starfield depth, nebula volume and improved wormhole effects.
 - [x] Add biome-cached PBR normal/roughness maps, higher-density spherical terrain chunks and clearcoat variation for icy/volcanic planetary surfaces.
 - [ ] Finish every explorable spherical world with richer authored rock/ice/volcanic formations, vegetation and atmospheric color grading.
