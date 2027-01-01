@@ -26,6 +26,19 @@ test('Earth lake normal-map flow advances deterministically from elapsed time', 
   assert.ok(normalMap.offset.y >= 0 && normalMap.offset.y < 1);
 });
 
+
+test('Earth lake has a shallow-to-deep vertex tint and animated shoreline foam shader', () => {
+  const water = createWater(new THREE.Group());
+  assert.equal(water.material.vertexColors, true);
+  assert.equal(water.geometry.getAttribute('color').count, water.geometry.getAttribute('position').count);
+  const shader = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common>\\n#include <color_fragment>' };
+  water.material.onBeforeCompile(shader);
+  assert.ok(shader.fragmentShader.includes('uWaterTime'));
+  assert.ok(shader.fragmentShader.includes('shoreFoam'));
+  updateWater(water, 12);
+  assert.equal(shader.uniforms.uWaterTime.value, 12);
+});
+
 test('Earth lake update safely handles invalid elapsed time', () => {
   const water = createWater(new THREE.Group());
   updateWater(water, Number.NaN);
