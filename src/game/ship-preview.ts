@@ -44,6 +44,22 @@ export function createBlueprintPreview(blueprint: ShipBlueprint): THREE.Group {
       const armour = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.45, 0.42), dark);
       armour.position.set(0, 0.1, side * 1.15); root.add(armour);
     }
+  } else if (family === 'COLONY') {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.2, 8, 36), trim);
+    ring.rotation.y = Math.PI / 2; root.add(ring);
+    for (const side of [-1, 1]) {
+      const habitat = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 2.4, 12), dark);
+      habitat.rotation.z = Math.PI / 2; habitat.position.set(-0.2, 0.55, side * 1.8); root.add(habitat);
+    }
+  } else if (family === 'CONSTRUCTION') {
+    for (const side of [-1, 1]) {
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 1.0), dark);
+      pod.position.set(-0.2, -0.25, side * 1.7); root.add(pod);
+      const crane = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.16), trim);
+      crane.position.set(-1.2, 1.1, side * 1.8); root.add(crane);
+      const boom = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.14), trim);
+      boom.position.set(-0.3, 2.15, side * 1.8); root.add(boom);
+    }
   }
   const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.58, 14, 10), new THREE.MeshPhysicalMaterial({ color: 0x62cce0, metalness: 0.16, roughness: 0.12, transmission: 0.18, transparent: true, opacity: 0.9 }));
   cockpit.position.x = 1.75; root.add(cockpit);
