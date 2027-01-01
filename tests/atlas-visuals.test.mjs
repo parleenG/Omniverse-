@@ -50,6 +50,19 @@ test('black hole accretion disk uses an animated procedural shader', () => {
 });
 
 
+test('wormhole event horizon uses an animated radial-flow shader', () => {
+  const atlas = createMultiverseAtlas();
+  let portalMaterial;
+  atlas.group.traverse(object => {
+    if (object instanceof THREE.Mesh && object.name === 'WORMHOLE · ANIMATED EVENT HORIZON') portalMaterial = object.material;
+  });
+  assert.ok(portalMaterial instanceof THREE.ShaderMaterial);
+  assert.ok(portalMaterial.uniforms.portalTime);
+  assert.ok(portalMaterial.fragmentShader.includes('swirl'));
+  atlas.update(2.75);
+  assert.equal(portalMaterial.uniforms.portalTime.value, 2.75);
+});
+
 test('starfield contains separately animated near, middle and distant depth layers', () => {
   const atlas = createMultiverseAtlas();
   const layers = [];
