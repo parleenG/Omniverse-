@@ -54,6 +54,7 @@ This document is the execution source of truth for the active Three.js branch. T
 **Goal:** Build the full Three.js visual presentation of the game before returning to campaign breadth or secondary gameplay systems.
 
 - [x] Add a reusable Fresnel atmosphere shell and procedural animated cloud deck to planetary surface scenes.
+- [x] Replace flat-only atlas planet colors with generated, mipmapped albedo textures; add banded procedural variation for gas giants and differentiated Earth/rocky-world palettes.
 - [ ] Upgrade Earth into a high-detail environment: terrain material layers, realistic ocean response, cloud/weather presentation, foliage variety, atmospheric sky and cinematic lighting.
 - [ ] Upgrade the celestial atlas with high-detail planet surface maps, gas-giant cloud bands, rings, moons, starfield depth, nebula volume and improved black-hole/wormhole effects.
 - [ ] Upgrade every explorable spherical world with biome-specific PBR materials, terrain microdetail, rock/ice/volcanic formations, vegetation and atmospheric color grading.
