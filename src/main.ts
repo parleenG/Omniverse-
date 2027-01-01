@@ -545,6 +545,7 @@ function refreshBlueprintCatalog() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'blueprint-option' + (blueprint.id === selectedBlueprintId ? ' selected' : '');
+    button.disabled = shipBuilt;
     button.innerHTML = '<strong>' + blueprint.name + '</strong><small>' + blueprint.family + ' · TIER ' + blueprint.tier + '</small>';
     button.addEventListener('click', () => {
       if (shipBuilt) return;
@@ -618,7 +619,7 @@ function refreshShipyard() {
   fuelCanisterButton.disabled = !shipBuilt || view !== 'earth' || !canAfford({ alloy: 3, polymer: 4, energyCell: 1 }) || !hasRareCargoSpace(8);
   fuelCanisterButton.textContent = !shipBuilt ? 'RESERVE FUEL LOCKED · CONSTRUCT SHIP' : view !== 'earth' ? 'CRAFT RESERVE CANISTERS AT EARTH' : !hasRareCargoSpace(8) ? 'CARGO HOLD FULL · NO CANISTER SPACE' : 'CRAFT FUEL CANISTER · +25 FUEL · 8 CARGO';
   shipStatus.textContent = shipBuilt ? 'STARSHIP: ' + getShipBlueprint(activeBlueprintId).name + ' · ' + shipClass + ' · ENGINE T' + shipEngineTier + ' · TANK T' + fuelTankTier + ' · SCANNER T' + scannerTier + ' · SUIT T' + suitTier + ' · CARGO ' + cargoUsed() + '/' + cargoCapacityForClass() + ' · RESERVE ' + inventory.fuelCanister + ' CANISTERS' : ready ? 'SHIPYARD: MATERIALS READY' : 'SHIPYARD: BLUEPRINT LOCKED · COLLECT RESOURCES ON EARTH';
-  refitButton.hidden = !shipBuilt;
+  refitButton.hidden = true;
   refitButton.disabled = !shipBuilt || !ship || view !== 'earth' || selectedRefitClass === (ship?.userData.shipClass as ShipClass) || !canAfford(refitCosts[selectedRefitClass]);
   refitButton.textContent = shipBuilt ? 'REFIT TO ' + selectedRefitClass + ' · ' + formatCost(refitCosts[selectedRefitClass]) : 'REFIT UNAVAILABLE';
   refreshUpgrades();
