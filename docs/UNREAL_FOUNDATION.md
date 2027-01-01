@@ -87,3 +87,6 @@ See [`VISUAL_PHYSICS_STORY_DESIGN.md`](VISUAL_PHYSICS_STORY_DESIGN.md) for the r
 - `AOCWorldEnvironment` now owns separate movable sun and moon directional lights. The sun follows the existing time-of-day curve; a restrained cool moon fill fades in as daylight falls and can be disabled independently for lower mobile scalability tiers.
 - The moon is not registered as an atmosphere sun light, avoiding a second atmosphere-sun contribution. The current pass is a lighting foundation, not a physically accurate lunar ephemeris or a validated night-sky presentation.
 - Runtime appearance, exposure stability, shadow cost, and Android GPU performance still require an Unreal Editor build and device profiling.
+
+- Exposed `MoonlightIntensity`, `DayAmbientIntensity`, and `NightAmbientIntensity` as editor-tunable properties. The skylight fill now follows the same day/night blend without enabling real-time scene capture, preserving a lower-cost mobile baseline.
+- These are lighting controls, not proof of final exposure or material response; the default map still needs authored assets and in-engine validation.
