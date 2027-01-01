@@ -4,6 +4,7 @@ import {
   advanceFirstExpedition,
   FIRST_EXPEDITION_START,
   getFirstExpeditionObjective,
+  getFirstExpeditionEngineerDialogue,
   normalizeFirstExpeditionState,
 } from '../src/game/first-expedition.ts';
 
@@ -53,4 +54,14 @@ test('tutorial save restoration clamps each material and rejects unknown stages'
     starterMaterials: { alloy: 12, crystal: 0, polymer: 2, energyCell: 0 },
     samplesCollected: 0
   });
+});
+
+
+test('engineer guidance changes with the active expedition objective', () => {
+  const gather = normalizeFirstExpeditionState({});
+  assert.match(getFirstExpeditionEngineerDialogue(gather), /12 alloy/);
+  const launch = normalizeFirstExpeditionState({ stage: 'LAUNCH' });
+  assert.match(getFirstExpeditionEngineerDialogue(launch), /pilot manually/);
+  const returnHome = normalizeFirstExpeditionState({ stage: 'RETURN_TO_EARTH' });
+  assert.match(getFirstExpeditionEngineerDialogue(returnHome), /bring your ship home/);
 });
