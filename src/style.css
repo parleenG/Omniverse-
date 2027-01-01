@@ -46,3 +46,8 @@
 .blueprint-locked-note{grid-column:1/-1;padding:7px;color:#a8bec0;font:8px 'DM Mono',monospace;line-height:1.5}
 .blueprint-details{white-space:pre-line;padding:11px;margin:8px 0;background:#56c5a415;border:1px solid #8bb7b333;color:#c8e4dc;font:8px 'DM Mono',monospace;line-height:1.75;overflow-wrap:anywhere}
 @media(max-width:700px){.blueprint-list{max-height:180px}.blueprint-details{font-size:7px;line-height:1.65}}
+
+.blueprint-config{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0;padding:10px;background:#0a1c2a;border:1px solid #7898a344}
+.blueprint-config label{display:grid;gap:5px;color:#a9d5c8;font:7px 'DM Mono',monospace;letter-spacing:.08em}
+.blueprint-config select{width:100%;padding:9px 7px;color:#e4f5ee;background:#102b37;border:1px solid #80b9b077;font:8px 'DM Mono',monospace}
+.blueprint-config select:disabled{opacity:.55}
