@@ -34,6 +34,9 @@ test('Earth terrain material injects a bounded animated cloud-shadow cue', () =>
   material.onBeforeCompile(shader);
   assert.ok(shader.vertexShader.includes('vEarthWorldXZ'));
   assert.ok(shader.fragmentShader.includes('cloudShadowMask'));
+  assert.ok(shader.fragmentShader.includes('uEarthRockMap'));
+  assert.ok(shader.fragmentShader.includes('earthRockRoughness'));
+  assert.ok(shader.vertexShader.includes('vEarthRockBlend'));
   const terrain = new THREE.Group();
   terrain.add(new THREE.Mesh(new THREE.BufferGeometry(), material));
   updateEarthCloudShadows(terrain, 25);
