@@ -18,9 +18,10 @@ test('Earth pollen simulation updates one position buffer and clamps invalid tim
   const effects = createEarthAtmosphereEffects(new THREE.Group(), getEarthQualityProfile('medium'));
   const attribute = effects.particles.geometry.getAttribute('position');
   const before = attribute.getX(0);
+  const versionBefore = attribute.version;
   updateEarthAtmosphereEffects(effects, 0.04, 12);
   assert.notEqual(attribute.getX(0), before);
-  assert.equal(attribute.needsUpdate, true);
+  assert.ok(attribute.version > versionBefore);
   updateEarthAtmosphereEffects(effects, Number.NaN, Number.NaN);
   assert.ok(Number.isFinite(attribute.getX(0)));
   assert.ok(effects.shafts.every((shaft) => (shaft.material).opacity >= 0.028));
