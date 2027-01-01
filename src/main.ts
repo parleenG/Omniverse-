@@ -8,6 +8,7 @@ import { enableFrustumCulling, markInstancedRenderables } from './game/render-op
 import { createBlueprintPreview } from './game/ship-preview';
 import { createOrbitalStation, STATION_MODULES, canDockAtStation, canRepairAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
 import { readJsonSave, readStorageString, writeJsonSave, sanitizeNumericRecord, sanitizeNumberMap, sanitizeNestedNumberMap, sanitizeIndexArray, sanitizeIndexMap, sanitizeStringArray, sanitizeConfiguration, sanitizeFleetShipStates } from './game/local-save';
+import { advanceFirstExpedition, getFirstExpeditionObjective, normalizeFirstExpeditionState, type FirstExpeditionEvent } from './game/first-expedition';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -199,6 +200,7 @@ type OmniverseSave = {
   pendingBlueprintId?: string;
   pendingShipClass?: ShipClass;
   pendingShipConfiguration?: ShipConfiguration;
+  firstExpedition?: unknown;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -206,6 +208,7 @@ let collectedEarth: number[] = [];
 let expeditionSamples: Record<string, number> = {};
 let completedExpeditions: string[] = [];
 const saveSnapshot = readJsonSave<OmniverseSave>(SAVE_KEY);
+let firstExpeditionState = normalizeFirstExpeditionState(saveSnapshot.firstExpedition);
 Object.assign(inventory, sanitizeNumericRecord(saveSnapshot.inventory, Object.keys(inventory) as (keyof typeof inventory)[], 1_000_000));
 selectedBlueprintId = SHIP_BLUEPRINTS.some(blueprint => blueprint.id === saveSnapshot.selectedBlueprintId) ? saveSnapshot.selectedBlueprintId! : STARTER_BLUEPRINT_ID;
 activeBlueprintId = SHIP_BLUEPRINTS.some(blueprint => blueprint.id === saveSnapshot.activeBlueprintId) ? saveSnapshot.activeBlueprintId! : selectedBlueprintId;
@@ -233,6 +236,7 @@ completedExpeditions = sanitizeStringArray(saveSnapshot.completedExpeditions, 50
 if (saveSnapshot.shipClass && ['EXPLORER', 'SCOUT', 'HAULER'].includes(saveSnapshot.shipClass)) shipClass = saveSnapshot.shipClass;
 selectedRefitClass = shipClass;
 shipBuilt = saveSnapshot.shipBuilt === true;
+if (shipBuilt && (firstExpeditionState.stage === 'GATHER_MATERIALS' || firstExpeditionState.stage === 'BUILD_SHIP')) firstExpeditionState = { ...firstExpeditionState, stage: 'LAUNCH' };
 constructionRemaining = THREE.MathUtils.clamp(Number(saveSnapshot.constructionRemaining) || 0, 0, 14);
 pendingBlueprintId = SHIP_BLUEPRINTS.some(blueprint => blueprint.id === saveSnapshot.pendingBlueprintId) ? saveSnapshot.pendingBlueprintId! : (constructionRemaining > 0 ? activeBlueprintId : selectedBlueprintId);
 pendingShipClass = ['EXPLORER', 'SCOUT', 'HAULER'].includes(String(saveSnapshot.pendingShipClass)) ? saveSnapshot.pendingShipClass! : getShipBlueprint(pendingBlueprintId).hull;
@@ -278,6 +282,14 @@ function syncActiveFleetState() {
     engineTier: shipEngineTier, fuelTankTier, scannerTier, suitTier, suitIntegrity
   };
 }
+function refreshFirstExpeditionObjective() {
+  const readout = document.querySelector<HTMLElement>('#campaign-objective');
+  if (readout) readout.textContent = getFirstExpeditionObjective(firstExpeditionState);
+}
+function recordFirstExpeditionEvent(event: FirstExpeditionEvent) {
+  firstExpeditionState = advanceFirstExpedition(firstExpeditionState, event);
+  refreshFirstExpeditionObjective();
+}
 function saveGame() {
   syncActiveFleetState();
   writeJsonSave<OmniverseSave>(SAVE_KEY, {
@@ -287,7 +299,7 @@ function saveGame() {
     shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity, hullIntegrity,
     selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, activeShipConfiguration, blueprintConfigurations, constructionRemaining,
     stationModules, stationStorage, ownedBlueprintIds, fleetShipStates,
-    pendingBlueprintId, pendingShipClass, pendingShipConfiguration
+    pendingBlueprintId, pendingShipClass, pendingShipConfiguration, firstExpedition: firstExpeditionState
   });
 }
 let selectedDestination = 'EARTH';
@@ -445,6 +457,8 @@ function showPlanetSurface() {
   player.position.set(samplePlanetSurfaceRadius(selectedDestination, surfaceBiome, new THREE.Vector3(1, 0, 0), activeSurface.radius) + 1.05, 0, 0);
   player.rotation.set(0, 0, 0);
   view = 'surface';
+  recordFirstExpeditionEvent({ type: selectedDestination === 'EARTH' ? 'EARTH_LANDED' : 'PLANET_LANDED' });
+  saveGame();
   flightControls.classList.remove('visible');
   scene.fog = new THREE.Fog(0x182b38, 28, 85);
   scene.background = new THREE.Color(0x0a1523);
@@ -1002,7 +1016,7 @@ function completeShipConstruction() {
   if (!ownedBlueprintIds.includes(activeBlueprintId)) ownedBlueprintIds.push(activeBlueprintId);
   fleetShipStates[activeBlueprintId] = { shipClass, configuration: { ...activeShipConfiguration }, fuel: shipFuel, hullIntegrity, engineTier: 0, fuelTankTier: 0, scannerTier: 0, suitTier: 0, suitIntegrity: 100 };
   shipVelocity.set(0, 0, 0); localStorage.setItem('omniverse-ship-class', shipClass);
-  createStarship(); refreshShipyard(); saveGame();
+  createStarship(); recordFirstExpeditionEvent({ type: 'SHIP_CONSTRUCTED' }); refreshShipyard(); saveGame();
 }
 buildShipButton.addEventListener('click', () => {
   const deposited = workshopDeposits[selectedBlueprintId] || {};
@@ -1016,7 +1030,7 @@ buildShipButton.addEventListener('click', () => {
   saveGame();
 });
 if (shipBuilt) createStarship();
-launchShipButton.addEventListener('click', () => { if (!shipBuilt || !ship) return; setView('flight'); });
+launchShipButton.addEventListener('click', () => { if (!shipBuilt || !ship) return; setView('flight'); recordFirstExpeditionEvent({ type: 'SHIP_LAUNCHED' }); saveGame(); });
 const destinationReadout = document.querySelector<HTMLDivElement>('#destination-readout')!;
 const destinationTypes: Record<string, string> = { 'SYSTEM: ALPHA CENTAURI':'STAR SYSTEM · 3 PLANETARY ORBITS','SYSTEM: TRAPPIST':'STAR SYSTEM · RED DWARF','SYSTEM: KEPLER':'STAR SYSTEM · DEEP FRONTIER', 'ALPHA CENTAURI B1':'ALPHA CENTAURI · ROCKY WORLD', 'ALPHA CENTAURI B2':'ALPHA CENTAURI · OCEAN WORLD', 'ALPHA CENTAURI B3':'ALPHA CENTAURI · VOLCANIC WORLD', 'TRAPPIST-1B':'TRAPPIST · VOLCANIC WORLD', 'TRAPPIST-1C':'TRAPPIST · FOREST WORLD', 'TRAPPIST-1D':'TRAPPIST · ICE WORLD', 'KEPLER FRONTIER A':'KEPLER · ROCKY WORLD', 'KEPLER FRONTIER B':'KEPLER · FOREST WORLD', 'KEPLER FRONTIER C':'KEPLER · TWILIGHT WORLD','GALAXY: ANDROMEDA':'GALAXY · LOCAL GROUP','GALAXY: TRIANGULUM':'GALAXY · SPIRAL FRONTIER','GALAXY: SOMBRERO':'GALAXY · DISTANT SPIRAL', 'RIGEL-4':'EXOPLANET · ROCKY', 'NOVA PRIME':'EXOPLANET · TEMPERATE', 'AURELIA':'EXOPLANET · TEMPERATE', 'THALASSA':'EXOPLANET · OCEAN', 'CINDER':'EXOPLANET · VOLCANIC', 'MIRAGE':'EXOPLANET · TWILIGHT', MERCURY:'ROCKY PLANET',VENUS:'VOLCANIC CLOUD WORLD',EARTH:'OCEAN PLANET',MARS:'ARID PLANET',JUPITER:'GAS GIANT',SATURN:'RINGED GAS GIANT',URANUS:'ICE GIANT',NEPTUNE:'ICE GIANT',LUNA:'EARTH MOON',PHOBOS:'MARTIAN MOON',EUROPA:'OCEAN MOON',TITAN:'HYDROCARBON MOON',ENCELADUS:'GEYSER MOON',PLUTO:'DWARF PLANET','TRAPPIST-1E':'EXOPLANET · TEMPERATE','KEPLER-186F':'EXOPLANET · ROCKY',PYROXIS:'EXOPLANET · VOLCANIC',CRYON:'EXOPLANET · ICE',VESPER:'EXOPLANET · TWILIGHT' };
 atlas.destinations.forEach((planet, name) => {
@@ -1357,6 +1371,7 @@ function animate() {
           researchPoints += 2;
           const rareResource = node.userData.resource as 'xenocrystal' | 'isotope' | 'biofibre';
           inventory[rareResource]++;
+          recordFirstExpeditionEvent({ type: 'RARE_SAMPLE_COLLECTED' });
           let missionCompletedNow = false;
           let surveyBonusIsotope = false;
           if (!completedExpeditions.includes(selectedDestination)) {
@@ -1389,6 +1404,7 @@ function animate() {
         if (pickup.visible && pickup.position.distanceTo(player.position) < 2.1 + scannerTier * 0.9) {
           const key = pickup.userData.resource as keyof typeof inventory;
           inventory[key]++;
+          recordFirstExpeditionEvent({ type: 'EARTH_RESOURCE_COLLECTED' });
           researchPoints += 1; refreshCivilization(); refreshInfrastructure();
           collectedEarth.push(pickups.indexOf(pickup));
           pickup.visible = false;
