@@ -59,7 +59,7 @@ This document is the execution source of truth for the active Three.js branch. T
 - [x] Validate restored inventory, workshop deposits, station modules/storage, infrastructure, collection indices, blueprint identifiers, ship configurations, fleet records and timeline enums; add sanitization tests. Save schema migration/versioning remains open; the HUD now reports successful saves and storage-full/unavailable failures.
 - [x] Guard active localStorage reads/writes against malformed JSON and restricted-storage exceptions; add unit tests for corrupt/missing saves and unavailable storage.
 - [ ] Fix coordinate-space inconsistencies between atlas, Earth surface, ship, station and destination navigation.
-- [x] Add a single test command and CI test job; retain typecheck and production build. The current Node-native command runs the `.mjs` tests; legacy `.ts` tests have unresolved `.js`/`.ts` import mapping and remain outside this command pending a proper TypeScript test runner.
+- [x] Add a single test command and CI test job; retain typecheck and production build. The current Node-native command runs the verified `.mjs` tests. The legacy `.ts` suite was re-evaluated with a TypeScript loader and still has type-only import/runtime-export mismatches and behavioral failures; it remains outside the release test command until those legacy modules are migrated and corrected.
 - [x] Add a Vite HTTP smoke test for the game shell and main module delivery. Browser interaction coverage for shipyard open/close, build, launch, land, collect, takeoff, dock, service and reload remains open.
 
 **Exit gate:** All deterministic economy/state tests pass; critical loop smoke tests pass; no known coordinate or persistence blocker.
