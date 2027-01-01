@@ -142,6 +142,15 @@ function showPlanetSurface() {
   activeSurface = createPlanetSurface(selectedDestination, surfaceBiome, 14);
   const restoredNodes = new Set(collectedSurface[selectedDestination] || []);
   activeSurface.group.children.filter(child => !!child.userData.resource).forEach((node, index) => { if (restoredNodes.has(index)) { node.visible = false; node.userData.collected = true; } });
+  for (let tier = 1; tier <= civilizationTier; tier++) {
+    const structure = createCivilizationStructure(tier);
+    const angle = tier * 2.399;
+    const latitude = Math.sin(tier * 1.7) * 0.55;
+    const normal = new THREE.Vector3(Math.cos(latitude) * Math.cos(angle), Math.sin(latitude), Math.cos(latitude) * Math.sin(angle));
+    structure.position.copy(normal).multiplyScalar(activeSurface.radius + 0.45);
+    structure.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+    activeSurface.group.add(structure);
+  }
   scene.add(activeSurface.group);
   activeSurface.group.visible = true;
   scene.add(player);
@@ -399,7 +408,7 @@ function animate() {
       player.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
       desiredTarget.copy(player.position);
       desiredPosition.copy(player.position).add(normal.clone().multiplyScalar(8));
-      desiredPosition.add(new THREE.Vector3(-Math.sin(surfaceLongitude), 0, Math.cos(surfaceLongitude)).multiplyScalar(5 + controls.pitch * 3));
+      desiredPosition.add(new THREE.Vector3(-Math.sin(surfaceLongitude + controls.yaw), 0, Math.cos(surfaceLongitude + controls.yaw)).multiplyScalar(5 + controls.pitch * 3));
       for (const node of activeSurface.group.children) {
         if (node.userData.resource && !node.userData.collected && node.position.distanceTo(player.position) < 2.1) {
           node.userData.collected = true;
