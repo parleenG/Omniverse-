@@ -45,6 +45,7 @@ Related but separately owned:
 - The lake is a scene feature named `Frontier lake`.
 - `updateWater(water, elapsedSeconds)` scrolls the existing repeating normal map using absolute elapsed time. It does not rebuild geometry or add draw calls.
 - `src/main.ts` retains the returned lake mesh and calls the update from the existing animation loop.
+- CI run `53126479373` completed successfully for the lake animation test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
 **Known gap:** The geometry itself remains static. The normal-map flow gives a moving surface-detail cue, but it is not a full simulated wave field and does not yet provide shoreline foam, depth-based color, reflection capture or refraction.
 
@@ -95,7 +96,7 @@ Current focused automated tests:
 
 Current validation limitations:
 - There is no dedicated Node test for CanvasTexture ground albedo/normal generation, because those functions require browser Canvas APIs.
-- There is no visual regression screenshot test for terrain, water, foliage or lighting.
+- There is no visual regression screenshot test for terrain, water, foliage or lighting. The lake animation has automated code-level coverage, but its visual appearance still needs Android inspection.
 - CI typecheck/test/build does not prove the scene looks correct on Android.
 - No verified Android-device frame-time, memory, thermal or battery measurements exist yet.
 
