@@ -18,7 +18,7 @@ This document covers the **Earth surface environment**. It does not own the sepa
 | `src/main.ts` | Creates `EARTH FRONTIER`, attaches terrain/water/foliage/sky, configures scene renderer and lighting, and owns the main render loop. |
 | `src/world/earth-quality.ts` | Low/medium/high budgets for terrain segments, shadow maps, anisotropy, foliage instances and pixel ratio. |
 | `src/world/terrain.ts` | Deterministic height field, generated ground albedo/normal maps, tiled biome terrain, animated cloud-shadow cue, depth-tinted lake/shader shoreline and instanced far-LOD foliage. |
-| `src/world/earth-vegetation.ts` | Loads the authored CC0 tree GLB, creates near-range InstancedMesh batches, and applies camera-distance LOD shader gates. |
+| `src/world/earth-vegetation.ts` | Loads the authored CC0 tree GLB, creates near-range InstancedMesh batches, and applies camera-distance LOD shader gates. |\n| `src/world/forest-floor.ts` | Adds deterministic instanced grass, ferns, stones and fallen timber, plus grass wind animation. |
 | `src/world/earth-sky.ts` | Atmospheric sky dome, sun/horizon/zenith colors and animated procedural cloud uniforms. |
 | `src/style.css` | Full-screen canvas layout and responsive HUD overlays; not responsible for 3D environment geometry. |
 | `tests/earth-sky.test.mjs` | Node test for the sky dome mesh, shader material and render-state configuration. |
