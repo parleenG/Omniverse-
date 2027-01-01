@@ -50,6 +50,23 @@ test('black hole accretion disk uses an animated procedural shader', () => {
 });
 
 
+test('nebula uses layered animated procedural cloud shaders', () => {
+  const atlas = createMultiverseAtlas();
+  const nebulaMaterials = [];
+  atlas.group.traverse(object => {
+    if (object instanceof THREE.Mesh && object.material instanceof THREE.ShaderMaterial && object.material.uniforms.nebulaTime) {
+      nebulaMaterials.push(object.material);
+    }
+  });
+  assert.equal(nebulaMaterials.length, 3);
+  const before = nebulaMaterials.map(material => material.uniforms.nebulaTime.value);
+  atlas.update(4.5);
+  nebulaMaterials.forEach((material, index) => {
+    assert.ok(material.uniforms.nebulaTime.value > before[index]);
+    assert.ok(material.fragmentShader.includes('density'));
+  });
+});
+
 test('Saturn ring system uses a procedural band-and-gap shader', () => {
   const atlas = createMultiverseAtlas();
   const saturn = atlas.destinations.get('SATURN');
