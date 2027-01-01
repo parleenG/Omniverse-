@@ -87,3 +87,14 @@ test('ship configurations and fleet states are normalized to supported ranges', 
     }
   });
 });
+
+
+test('versioned save selection prefers the current schema and migrates legacy snapshots', async () => {
+  const { chooseVersionedSave } = await import('../src/game/local-save.ts');
+  const current = { schemaVersion: 2, credits: 25 };
+  const legacy = { credits: 10 };
+  assert.deepEqual(chooseVersionedSave(current, legacy, 2), { snapshot: current, migrated: false });
+  assert.deepEqual(chooseVersionedSave({}, legacy, 2), { snapshot: legacy, migrated: true });
+  assert.deepEqual(chooseVersionedSave({ credits: 7 }, {}, 2), { snapshot: { credits: 7 }, migrated: true });
+  assert.deepEqual(chooseVersionedSave({ schemaVersion: 3, credits: 7 }, {}, 2), { snapshot: {}, migrated: false });
+});
