@@ -181,6 +181,9 @@ let closeApproach = false;
 let landingProgress = 0;
 const landingStartPosition = new THREE.Vector3();
 const landingTargetPosition = new THREE.Vector3();
+let takeoffProgress = 0;
+const takeoffStartPosition = new THREE.Vector3();
+const takeoffTargetPosition = new THREE.Vector3();
 let destinationTarget = new THREE.Vector3(28, 0, 0);
 let destinationRadius = 18;
 let activeSurface: ReturnType<typeof createPlanetSurface> | null = null;
@@ -267,16 +270,19 @@ surfaceAction.addEventListener('click', () => {
   if (view === 'surface' && ship) {
     if (shipFuel < 8) { document.querySelector('#landing-readout')!.textContent = 'TAKEOFF LOCKED · COLLECT ISOTOPE NODES TO REFUEL'; return; }
     shipFuel = Math.max(0, shipFuel - 8); saveGame();
+    takeoffStartPosition.copy(ship.position);
+    takeoffTargetPosition.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 20, 0));
+    takeoffProgress = 0.001;
     shipVelocity.set(0, 0, 0);
-    scene.remove(activeSurface?.group as THREE.Object3D);
-    activeSurface = null;
-    earthWorld.add(player); player.visible = false;
-    earthWorld.visible = false; atlas.group.visible = true;
-    ship.visible = true; ship.position.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 20, 0));
-    shipVelocity.set(0, 3, 0);
-    view = 'flight'; scene.fog = null; surfaceAction.classList.remove('visible'); expeditionReadout.classList.remove('visible'); flightControls.classList.add('visible');
-    worldLabel.textContent = 'STARSHIP · ' + selectedDestination + ' ORBIT';
-    controlHint.textContent = 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER';
+    ship.visible = true;
+    atlas.group.visible = true;
+    earthWorld.visible = false;
+    player.visible = false;
+    surfaceAction.disabled = true;
+    surfaceAction.textContent = 'ASCENDING…';
+    flightControls.classList.add('visible');
+    worldLabel.textContent = selectedDestination + ' · ASCENT';
+    controlHint.textContent = 'AUTOPILOT ASCENT · FLIGHT CONTROLS ENABLE AT ORBIT';
   } else if (view === 'flight' && ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9 && !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:') && !['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination)) {
     landingStartPosition.copy(ship.position);
     landingTargetPosition.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 1.8, 0));
@@ -795,7 +801,32 @@ function animate() {
       desiredTarget.set(player.position.x, player.position.y + 1.5, player.position.z);
       desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 8.5, desiredTarget.y + 3.2 + controls.pitch * 4, desiredTarget.z + Math.cos(controls.yaw) * 8.5);
     } else if (ship) {
-      if (landingProgress > 0) {
+      if (takeoffProgress > 0) {
+        takeoffProgress = Math.min(1, takeoffProgress + dt * 0.42);
+        const eased = takeoffProgress * takeoffProgress * (3 - 2 * takeoffProgress);
+        ship.position.lerpVectors(takeoffStartPosition, takeoffTargetPosition, eased);
+        ship.rotation.x = Math.sin(takeoffProgress * Math.PI) * 0.08;
+        shipVelocity.set(0, 0, 0);
+        desiredTarget.copy(ship.position);
+        desiredPosition.set(ship.position.x + 10, ship.position.y + 5, ship.position.z + 12);
+        flightReadout.textContent = 'AUTOPILOT · ASCENT ' + Math.round(takeoffProgress * 100) + '%';
+        surfaceAction.textContent = 'ASCENDING…';
+        if (takeoffProgress >= 1) {
+          takeoffProgress = 0;
+          if (activeSurface) scene.remove(activeSurface.group);
+          activeSurface = null;
+          view = 'flight';
+          shipVelocity.set(0, 3, 0);
+          surfaceAction.classList.remove('visible');
+          surfaceAction.disabled = false;
+          expeditionReadout.classList.remove('visible');
+          flightControls.classList.add('visible');
+          scene.fog = null;
+          worldLabel.textContent = 'STARSHIP · ' + selectedDestination + ' ORBIT';
+          controlHint.textContent = 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER';
+          saveGame();
+        }
+      } else if (landingProgress > 0) {
         landingProgress = Math.min(1, landingProgress + dt * 0.72);
         const eased = landingProgress * landingProgress * (3 - 2 * landingProgress);
         ship.position.lerpVectors(landingStartPosition, landingTargetPosition, eased);
