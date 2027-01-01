@@ -17,7 +17,7 @@ This document covers the **Earth surface environment**. It does not own the sepa
 |---|---|
 | `src/main.ts` | Creates `EARTH FRONTIER`, attaches terrain/water/foliage/sky, configures scene renderer and lighting, and owns the main render loop. |
 | `src/world/earth-quality.ts` | Low/medium/high budgets for terrain segments, shadow maps, anisotropy, foliage instances and pixel ratio. |
-| `src/world/terrain.ts` | Deterministic height field, generated ground albedo, generated ground normal map, tiled terrain, depth-tinted lake/shader shoreline and instanced foliage. |
+| `src/world/terrain.ts` | Deterministic height field, generated ground albedo/normal maps, tiled biome terrain, animated cloud-shadow cue, depth-tinted lake/shader shoreline and instanced foliage. |
 | `src/world/earth-sky.ts` | Atmospheric sky dome, sun/horizon/zenith colors and animated procedural cloud uniforms. |
 | `src/style.css` | Full-screen canvas layout and responsive HUD overlays; not responsible for 3D environment geometry. |
 | `tests/earth-sky.test.mjs` | Node test for the sky dome mesh, shader material and render-state configuration. |
@@ -71,7 +71,7 @@ Related but separately owned:
 - The main scene currently uses a HemisphereLight and a DirectionalLight, ACES filmic tone mapping, sRGB output and PCF soft shadows. `getEarthQualityProfile('low' | 'medium' | 'high')` supplies bounded quality budgets; the runtime currently selects medium on coarse/mobile devices and high otherwise.
 - Mobile renderer settings reduce antialiasing and cap device-pixel ratio; shadow-map size is also reduced on coarse/mobile input devices.
 
-**Known gap:** The sky shader is a lightweight artistic gradient with a procedural cloud cue, not a physically based atmospheric scattering model. Clouds do not yet cast moving shadows onto the terrain, and the current coverage variation is a presentation layer rather than a full weather simulation.
+**Known gap:** The sky shader is a lightweight artistic gradient with a procedural cloud cue, not a physically based atmospheric scattering model. Terrain receives a separate, subtle procedural moving-shadow breakup rather than physically projected shadows matched to the sky cloud field; the current coverage variation is a presentation layer rather than a full weather simulation.
 
 ## 4. Runtime assembly and ownership
 
@@ -98,7 +98,7 @@ The active render loop is in `src/main.ts`. Any new animated Earth visual must b
 Current focused automated tests:
 - `tests/earth-sky.test.mjs` verifies the sky dome is a Mesh with ShaderMaterial, expected name, disabled depth writing, disabled frustum culling and sun-direction shader input.
 - `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset, shallow/deep vertex-color coverage, shoreline shader injection and invalid-time handling.
-- `tests/earth-terrain.test.mjs` verifies deterministic terrain color blending across grass, rock and alpine conditions.
+- `tests/earth-terrain.test.mjs` verifies deterministic terrain color blending across grass, rock and alpine conditions, plus the cloud-shadow shader injection and update.
 - `tests/earth-quality.test.mjs` verifies low/medium/high budgets and immutable profiles.
 - `tests/earth-foliage.test.mjs` verifies bounded instancing, shader wind injection, uniform updates and invalid-time handling.
 - CI run `53126627011` completed successfully for the foliage-wind test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
@@ -133,7 +133,7 @@ The Earth environment is not yet photorealistic. The next focused implementation
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
 2. [x] Add a shallow-to-deep lake color gradient and low-cost animated shoreline foam approximation; reflection capture/refraction remain open.
 3. [x] Add low-amplitude shader wind to instanced foliage without increasing its draw-call count.
-4. [x] Add a procedural animated cloud field and subtle atmospheric grading in the existing sky pass; moving terrain cloud shadows and a full weather simulation remain open.
+4. [x] Add a procedural animated cloud field, subtle atmospheric grading and a low-cost moving cloud-shadow breakup on terrain; physically projected cloud shadows and a full weather simulation remain open.
 5. [x] Add elevation- and slope-driven grass/dryland/rock/alpine vertex transitions while retaining the existing bounded texture sizes.
 6. [x] Establish low/medium/high quality profiles for terrain density, shadow maps, anisotropy, foliage instance count and pixel-ratio caps.
 7. Capture and inspect the actual Earth scene on Android at the target landscape viewport.
