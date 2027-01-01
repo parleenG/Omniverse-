@@ -111,6 +111,9 @@ let timelineBranch = 'PRIME';
 let temporalAnomaly: THREE.Group | null = null;
 let researchPoints = 0;
 let civilizationTier = 0;
+type InfrastructureKind = 'SOLAR ARRAY' | 'MATERIALS REFINERY' | 'RESEARCH LAB';
+const infrastructure: Record<InfrastructureKind, number> = { 'SOLAR ARRAY': 0, 'MATERIALS REFINERY': 0, 'RESEARCH LAB': 0 };
+let productionClock = 0;
 const civilizationCosts = [0,5,12,22,35,52,75,105,145,195,260];
 type OmniverseSave = {
   inventory: typeof inventory;
@@ -130,6 +133,7 @@ type OmniverseSave = {
   expeditionSamples?: Record<string, number>;
   completedExpeditions?: string[];
   shipClass?: ShipClass;
+  infrastructure?: Partial<Record<InfrastructureKind, number>>;
 };
 const SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
@@ -143,6 +147,7 @@ try {
 if (saveSnapshot.inventory) Object.assign(inventory, saveSnapshot.inventory);
 researchPoints = Number(saveSnapshot.researchPoints) || 0;
 civilizationTier = THREE.MathUtils.clamp(Number(saveSnapshot.civilizationTier) || 0, 0, 10);
+if (saveSnapshot.infrastructure) Object.assign(infrastructure, saveSnapshot.infrastructure);
 temporalEra = saveSnapshot.temporalEra || 'PRESENT';
 timelineBranch = saveSnapshot.timelineBranch || 'PRIME';
 collectedEarth = Array.isArray(saveSnapshot.collectedEarth) ? saveSnapshot.collectedEarth : [];
@@ -171,7 +176,7 @@ function saveGame() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
       collectedEarth,
-      collectedSurface, expeditionSamples, completedExpeditions, shipClass,
+      collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
       shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity
     } satisfies OmniverseSave));
   } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
@@ -554,6 +559,7 @@ advanceCiv.addEventListener('click', () => {
       earthWorld.add(structure);
     }
     refreshCivilization();
+    refreshInfrastructure();
     saveGame();
     document.querySelector('#timeline-readout')!.textContent = 'CIVILIZATION ADVANCED TO TYPE ' + civilizationTier + ' · NEW FRONTIERS UNLOCKED';
   }
@@ -561,6 +567,53 @@ advanceCiv.addEventListener('click', () => {
 civList.append(civProgress);
 civList.append(advanceCiv);
 refreshCivilization();
+const infrastructurePanel = document.createElement('div');
+infrastructurePanel.className = 'infrastructure-panel';
+const infrastructureTitle = document.createElement('strong');
+infrastructureTitle.textContent = 'PLANETARY INDUSTRY NETWORK';
+const infrastructureDescription = document.createElement('p');
+infrastructureDescription.textContent = 'Build facilities on Earth. They generate resources and research over time while you explore.';
+const infrastructureReadout = document.createElement('div');
+infrastructureReadout.className = 'ship-readout';
+infrastructurePanel.append(infrastructureTitle, infrastructureDescription, infrastructureReadout);
+const infrastructureButtons = new Map<InfrastructureKind, HTMLButtonElement>();
+const infrastructureSpecs: Record<InfrastructureKind, { tier: number; cost: Partial<typeof inventory>; output: string }> = {
+  'SOLAR ARRAY': { tier: 1, cost: { alloy: 8, polymer: 4 }, output: '+1 ENERGY CELL / 30 SEC' },
+  'MATERIALS REFINERY': { tier: 2, cost: { alloy: 10, crystal: 3 }, output: '1 ENERGY → +1 ALLOY / 30 SEC' },
+  'RESEARCH LAB': { tier: 3, cost: { alloy: 8, crystal: 6, energyCell: 4 }, output: '2 ENERGY → +1 RESEARCH / 30 SEC' }
+};
+function refreshInfrastructure() {
+  infrastructureReadout.textContent = 'SOLAR ' + infrastructure['SOLAR ARRAY'] + ' · REFINERY ' + infrastructure['MATERIALS REFINERY'] + ' · LAB ' + infrastructure['RESEARCH LAB'] + ' · CYCLE ' + Math.floor(productionClock / 30) + '/1';
+  for (const kind of Object.keys(infrastructureSpecs) as InfrastructureKind[]) {
+    const spec = infrastructureSpecs[kind];
+    let button = infrastructureButtons.get(kind);
+    if (!button) {
+      button = document.createElement('button');
+      button.className = 'ship-action secondary';
+      button.addEventListener('click', () => {
+        if (civilizationTier < spec.tier || !canAfford(spec.cost)) return;
+        payCost(spec.cost);
+        const count = ++infrastructure[kind];
+        const structure = createCivilizationStructure(Math.min(10, spec.tier + count - 1));
+        const x = 9 + spec.tier * 5 + count * 2.5;
+        const z = kind === 'SOLAR ARRAY' ? -7 : kind === 'MATERIALS REFINERY' ? 7 : 12;
+        structure.position.set(x, heightAt(x, z), z);
+        structure.scale.setScalar(kind === 'SOLAR ARRAY' ? 0.65 : kind === 'MATERIALS REFINERY' ? 0.8 : 0.72);
+        structure.userData.infrastructure = kind;
+        earthWorld.add(structure);
+        refreshInfrastructure();
+        refreshShipyard();
+        saveGame();
+      });
+      infrastructureButtons.set(kind, button);
+      infrastructurePanel.append(button);
+    }
+    button.disabled = civilizationTier < spec.tier || !canAfford(spec.cost);
+    button.textContent = kind + ' · ' + infrastructure[kind] + ' BUILT · ' + spec.output + ' · ' + (civilizationTier < spec.tier ? 'UNLOCK TYPE ' + spec.tier : 'BUILD · ' + formatCost(spec.cost));
+  }
+}
+civList.append(infrastructurePanel);
+refreshInfrastructure();
 civilizationData.forEach(([level, name, description]) => {
   const row = document.createElement('div');
   row.className = 'civ-row';
@@ -712,6 +765,33 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
   elapsed += dt;
+  productionClock += dt;
+  if (productionClock >= 30) {
+    productionClock -= 30;
+    let changed = false;
+    if (infrastructure['SOLAR ARRAY'] > 0) {
+      inventory.energyCell += infrastructure['SOLAR ARRAY'];
+      changed = true;
+    }
+    if (infrastructure['MATERIALS REFINERY'] > 0 && inventory.energyCell > 0) {
+      const output = Math.min(infrastructure['MATERIALS REFINERY'], inventory.energyCell);
+      inventory.energyCell -= output;
+      inventory.alloy += output;
+      changed = true;
+    }
+    if (infrastructure['RESEARCH LAB'] > 0 && inventory.energyCell >= 2) {
+      const powered = Math.min(infrastructure['RESEARCH LAB'], Math.floor(inventory.energyCell / 2));
+      inventory.energyCell -= powered * 2;
+      researchPoints += powered;
+      changed = true;
+    }
+    if (changed) {
+      refreshCivilization();
+      refreshInfrastructure();
+      refreshShipyard();
+      saveGame();
+    }
+  }
   frames++;
   fpsTime += dt;
   if (fpsTime > 1) {
