@@ -100,6 +100,7 @@ Current focused automated tests:
 - `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset, shallow/deep vertex-color coverage, shoreline/Fresnel shader injection and invalid-time handling.
 - `tests/earth-terrain.test.mjs` verifies deterministic terrain color blending across grass, rock and alpine conditions, plus the cloud-shadow shader injection and update.
 - `tests/earth-quality.test.mjs` verifies low/medium/high budgets and immutable profiles.
+- CI run `53128051202` completed successfully for the Earth water shader test fix: dependency install, TypeScript typecheck, all Node tests and production build passed.
 - `tests/earth-foliage.test.mjs` verifies bounded instancing, shader wind injection, uniform updates and invalid-time handling.
 - CI run `53126627011` completed successfully for the foliage-wind test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
