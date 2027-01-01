@@ -16,7 +16,7 @@ This document is the execution source of truth for the active Three.js branch. T
 - Celestial atlas with solar-system bodies, moons, fictional exoplanets, star-system markers, galaxy markers, nebula, black hole and wormhole.
 - Manual ship flight with thrust, inertia, boost/brake, fuel, simplified atmospheric drag, landing/takeoff transitions and destination selection.
 - Earth resource collection, rare planetary resources, cargo limits, reserve fuel canisters, suit exposure and repairs.
-- Engineer-led blueprint workshop, configurable ship stats, 100 generated blueprint variants across 12 families, construction deposits/progress and owned fleet switching.
+- Engineer-led blueprint workshop, configurable ship stats, 120 generated blueprint variants across 12 families, construction deposits/progress and owned fleet switching.
 - Civilization research tiers, basic planetary facilities and passive production.
 - Local browser save for the active prototype, surveys, timeline choice, ship/fleet and station state.
 - Timeline era palettes and a small persistent paradox branch choice.
@@ -55,12 +55,12 @@ This document is the execution source of truth for the active Three.js branch. T
 
 - [ ] Extract station economy/service rules into testable pure functions.
 - [ ] Add unit tests for station module prerequisites, resource costs, fuel cap, repair gating, cargo capacity and sample conversion.
-- [ ] Audit and test blueprint material deposits, construction timer, unlock tiers, fleet switching and save restoration.
+- [x] Add deterministic catalogue tests for all 120 blueprint variants, unique IDs, material requirements, progression/stat bounds and broad-region material intel. Full workshop deposit/timer/fleet-switch restoration tests remain open.
 - [ ] Audit save schema/versioning, missing-field defaults and quota/private-mode behavior.
 - [x] Guard active localStorage reads/writes against malformed JSON and restricted-storage exceptions; add unit tests for corrupt/missing saves and unavailable storage.
 - [ ] Fix coordinate-space inconsistencies between atlas, Earth surface, ship, station and destination navigation.
 - [x] Add a single test command and CI test job; retain typecheck and production build. The current Node-native command runs the `.mjs` tests; legacy `.ts` tests have unresolved `.js`/`.ts` import mapping and remain outside this command pending a proper TypeScript test runner.
-- [ ] Add smoke tests for initial load, shipyard open/close, build, launch, land, collect, takeoff, dock, service and reload.
+- [x] Add a Vite HTTP smoke test for the game shell and main module delivery. Browser interaction coverage for shipyard open/close, build, launch, land, collect, takeoff, dock, service and reload remains open.
 
 **Exit gate:** All deterministic economy/state tests pass; critical loop smoke tests pass; no known coordinate or persistence blocker.
 
