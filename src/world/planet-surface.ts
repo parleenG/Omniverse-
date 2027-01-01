@@ -86,6 +86,22 @@ export function createPlanetSurface(name: string, biome: PlanetBiome, radius = 1
   surface.receiveShadow = true;
   root.add(surface);
 
+  if (biome === 'FROZEN OCEAN') {
+    const ocean = new THREE.Mesh(
+      new THREE.SphereGeometry(radius - 0.28, 96, 64),
+      new THREE.MeshPhysicalMaterial({ color: 0x1a6686, roughness: 0.2, metalness: 0.08, clearcoat: 0.82, clearcoatRoughness: 0.16, transparent: true, opacity: 0.62, depthWrite: false })
+    );
+    ocean.name = 'SUBSURFACE FROZEN OCEAN';
+    root.add(ocean);
+  }
+
+  const cloudShell = new THREE.Mesh(
+    new THREE.SphereGeometry(radius * 1.018, 64, 48),
+    new THREE.MeshBasicMaterial({ color: biome === 'VOLCANIC BADLANDS' ? 0xc77a62 : biome === 'ALIEN FOREST' ? 0x9ad7bb : 0xd8e8ef, transparent: true, opacity: biome === 'METHANE TUNDRA' ? 0.035 : 0.055, side: THREE.BackSide, depthWrite: false })
+  );
+  cloudShell.name = 'HIGH ATMOSPHERE HAZE';
+  root.add(cloudShell);
+
   const atmosphereColor = biome === 'VOLCANIC BADLANDS' ? 0xd66a43 : biome === 'ALIEN FOREST' ? 0x63c59b : biome === 'FROZEN OCEAN' || biome === 'ICE SHELF' ? 0x8bdcf3 : palette[2];
   const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.035, 64, 48), new THREE.MeshBasicMaterial({ color: atmosphereColor, transparent: true, opacity: 0.085, side: THREE.BackSide, depthWrite: false }));
   root.add(atmosphere);
