@@ -105,6 +105,22 @@ export function updateEarthCloudShadows(terrain:THREE.Group,elapsedSeconds:numbe
   first.material.userData.cloudShadowTime=time;
   const uniform=first.material.userData.cloudShadowUniform as {value:number}|undefined;
   if(uniform)uniform.value=time;
+  const reflection = water.userData.reflectionCapture as EarthWaterReflectionState | undefined;
+  if (reflection && renderer && scene) {
+    reflection.frame += 1;
+    if (reflection.frame >= reflection.intervalFrames) {
+      reflection.frame = 0;
+      const wasVisible = water.visible;
+      water.visible = false;
+      try {
+        reflection.camera.position.copy(water.getWorldPosition(new THREE.Vector3()));
+        reflection.camera.position.y += 0.18;
+        reflection.camera.update(renderer, scene);
+      } finally {
+        water.visible = wasVisible;
+      }
+    }
+  }
 }
 
 export function createWater(scene:THREE.Group){
@@ -150,11 +166,49 @@ export function createWater(scene:THREE.Group){
       #include <output_fragment>`);
     material.userData.waterTimeUniform=shader.uniforms.uWaterTime;
   };
-  const water=new THREE.Mesh(geo,material);water.position.set(8,1.25,-30);water.name='Frontier lake';water.receiveShadow=true;scene.add(water);return water;
+  const water=new THREE.Mesh(geo,material);water.position.set(8,1.25,-30);water.name='Frontier lake';water.receiveShadow=true;scene.add(water);
+  enableEarthWaterReflections(water);
+  return water;
 }
 
-/** Updates lake surface flow and shader shoreline detail without rebuilding geometry or adding draw calls. */
-export function updateWater(water: THREE.Mesh, elapsedSeconds: number): void {
+type EarthWaterReflectionState = {
+  camera: THREE.CubeCamera;
+  target: THREE.WebGLCubeRenderTarget;
+  intervalFrames: number;
+  frame: number;
+};
+
+/** Creates a small, throttled local reflection probe; the HDRI remains the fallback between captures. */
+export function enableEarthWaterReflections(
+  water: THREE.Mesh,
+  resolution = 64,
+  intervalFrames = 90
+): void {
+  if (!(water.material instanceof THREE.MeshPhysicalMaterial)) return;
+  const target = new THREE.WebGLCubeRenderTarget(Math.max(32, resolution), {
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+    colorSpace: THREE.SRGBColorSpace
+  });
+  const camera = new THREE.CubeCamera(0.1, 420, target);
+  water.material.envMap = target.texture;
+  water.material.envMapIntensity = 0.58;
+  water.material.needsUpdate = true;
+  water.userData.reflectionCapture = {
+    camera,
+    target,
+    intervalFrames: Math.max(30, Math.floor(intervalFrames)),
+    frame: 0
+  } satisfies EarthWaterReflectionState;
+}
+
+/** Updates lake flow and refreshes a 64px local reflection probe at a mobile-safe interval. */
+export function updateWater(
+  water: THREE.Mesh,
+  elapsedSeconds: number,
+  renderer?: THREE.WebGLRenderer,
+  scene?: THREE.Scene
+): void {
   if (!(water.material instanceof THREE.MeshPhysicalMaterial) || !water.material.normalMap) return;
   const time = Number.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
   water.material.normalMap.offset.set((time * 0.006) % 1, (time * 0.0028) % 1);
