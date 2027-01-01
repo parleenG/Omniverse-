@@ -871,7 +871,7 @@ function createStarship() {
   ship.userData.blueprintStats = configuredStats(activeBlueprintId, activeShipConfiguration);
   ship.userData.hullIntegrity = hullIntegrity;
   const hullGeometry = shipClass === 'SCOUT' ? new THREE.ConeGeometry(0.92, 5.6, 10) : shipClass === 'HAULER' ? new THREE.BoxGeometry(5.6, 1.55, 2.65) : new THREE.CapsuleGeometry(1.05, 4.8, 6, 12);
-  const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: blueprint.accent, metalness: 0.78, roughness: 0.28 }));
+  const hull = new THREE.Mesh(hullGeometry, new THREE.MeshPhysicalMaterial({ color: blueprint.accent, metalness: 0.78, roughness: 0.24, clearcoat: 0.72, clearcoatRoughness: 0.18 }));
   hull.rotation.z = shipClass === 'SCOUT' ? -Math.PI / 2 : shipClass === 'HAULER' ? 0 : Math.PI / 2;
   hull.castShadow = true;
   ship.add(hull);
@@ -980,17 +980,42 @@ function createStarship() {
     scannerGlow.position.set(0.1, 1.58 + scannerTier * 0.22, 0);
     ship.add(scannerGlow);
   }
-  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0x48b9d4, metalness: 0.2, roughness: 0.12, transmission: 0.22, transparent: true, opacity: 0.88 }));
+  const cockpit = new THREE.Mesh(
+    new THREE.SphereGeometry(0.9, 28, 20),
+    new THREE.MeshPhysicalMaterial({ color: 0x48b9d4, metalness: 0.18, roughness: 0.08, transmission: 0.42, thickness: 0.65, ior: 1.32, transparent: true, opacity: 0.94, clearcoat: 1, clearcoatRoughness: 0.06 })
+  );
+  cockpit.scale.set(1.38, 0.72, 0.92);
   cockpit.position.set(2.3, 0.55, 0);
   ship.add(cockpit);
+  const cockpitFrame = new THREE.Mesh(
+    new THREE.TorusGeometry(0.92, 0.075, 10, 36),
+    new THREE.MeshPhysicalMaterial({ color: 0x253e4e, metalness: 0.88, roughness: 0.22, clearcoat: 0.45 })
+  );
+  cockpitFrame.scale.set(1.34, 0.72, 1);
+  cockpitFrame.position.copy(cockpit.position);
+  cockpitFrame.rotation.y = Math.PI / 2;
+  ship.add(cockpitFrame);
+  const engineCasing = new THREE.MeshPhysicalMaterial({ color: 0x354c5c, metalness: 0.86, roughness: 0.24, clearcoat: 0.5 });
+  const engineGlow = new THREE.MeshBasicMaterial({ color: 0x51dfff, transparent: true, opacity: 0.88 });
   for (const side of [-1, 1]) {
-    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.7, 2.2, 16), new THREE.MeshStandardMaterial({ color: 0x354c5c, metalness: 0.8, roughness: 0.3 }));
+    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.7, 2.2, 20), engineCasing);
     engine.rotation.z = Math.PI / 2;
     engine.position.set(-2.2, 0, side * 1.1);
     ship.add(engine);
-    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 10), new THREE.MeshBasicMaterial({ color: 0x51dfff }));
+    const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.09, 10, 28), blueprintDark);
+    nozzle.rotation.y = Math.PI / 2;
+    nozzle.position.set(-3.22, 0, side * 1.1);
+    ship.add(nozzle);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 12), engineGlow);
     glow.position.set(-3.35, 0, side * 1.1);
     ship.add(glow);
+    const plume = new THREE.Mesh(
+      new THREE.ConeGeometry(0.38, 2.1, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x3daeff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    plume.rotation.z = -Math.PI / 2;
+    plume.position.set(-4.35, 0, side * 1.1);
+    ship.add(plume);
   }
   ship.position.copy(previousPosition || new THREE.Vector3(player.position.x, player.position.y + 2.2, player.position.z - 5));
   if (previousRotation) ship.rotation.copy(previousRotation);
