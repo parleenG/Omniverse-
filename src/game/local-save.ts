@@ -39,3 +39,93 @@ export function writeJsonSave<T extends object>(
     return false;
   }
 }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function sanitizeNumericRecord<K extends string>(
+  candidate: unknown,
+  allowedKeys: readonly K[],
+  maximum = 1_000_000
+): Partial<Record<K, number>> {
+  if (!isRecord(candidate)) return {};
+  const clean: Partial<Record<K, number>> = {};
+  for (const key of allowedKeys) {
+    const value = candidate[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      clean[key] = Math.max(0, Math.min(maximum, Math.floor(value)));
+    }
+  }
+  return clean;
+}
+
+export function sanitizeNumberMap(
+  candidate: unknown,
+  allowedKeys: readonly string[],
+  maximum = 1_000_000
+): Record<string, number> {
+  if (!isRecord(candidate)) return {};
+  const clean: Record<string, number> = {};
+  for (const key of allowedKeys) {
+    const value = candidate[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      clean[key] = Math.max(0, Math.min(maximum, Math.floor(value)));
+    }
+  }
+  return clean;
+}
+
+export function sanitizeNestedNumberMap(
+  candidate: unknown,
+  allowedOuterKeys: readonly string[],
+  allowedInnerKeys: readonly string[],
+  maximum = 1_000_000
+): Record<string, Record<string, number>> {
+  if (!isRecord(candidate)) return {};
+  const clean: Record<string, Record<string, number>> = {};
+  for (const outerKey of allowedOuterKeys) {
+    const inner = sanitizeNumberMap(candidate[outerKey], allowedInnerKeys, maximum);
+    if (Object.keys(inner).length) clean[outerKey] = inner;
+  }
+  return clean;
+}
+
+export function sanitizeIndexArray(candidate: unknown, maximumIndex: number): number[] {
+  if (!Array.isArray(candidate)) return [];
+  return [...new Set(candidate.filter((value): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < maximumIndex
+  ))];
+}
+
+export function sanitizeIndexMap(candidate: unknown, maximumIndex: number): Record<string, number[]> {
+  if (!isRecord(candidate)) return {};
+  const clean: Record<string, number[]> = {};
+  for (const [key, value] of Object.entries(candidate)) {
+    const indices = sanitizeIndexArray(value, maximumIndex);
+    if (indices.length) clean[key] = indices;
+  }
+  return clean;
+}
+
+export function sanitizeStringArray(candidate: unknown, maximumItems = 500, maximumLength = 100): string[] {
+  if (!Array.isArray(candidate)) return [];
+  const values = candidate.filter((value): value is string =>
+    typeof value === 'string' && value.length > 0 && value.length <= maximumLength
+  );
+  return [...new Set(values)].slice(0, maximumItems);
+}
+
+export function sanitizeConfiguration(candidate: unknown): {
+  speed: 0 | 1 | 2;
+  fuel: 0 | 1 | 2;
+  cargo: 0 | 1 | 2;
+  durability: 0 | 1 | 2;
+} {
+  const value = isRecord(candidate) ? candidate : {};
+  const tier = (input: unknown): 0 | 1 | 2 =>
+    typeof input === 'number' && Number.isFinite(input)
+      ? Math.max(0, Math.min(2, Math.floor(input))) as 0 | 1 | 2
+      : 0;
+  return { speed: tier(value.speed), fuel: tier(value.fuel), cargo: tier(value.cargo), durability: tier(value.durability) };
+}
