@@ -22,7 +22,7 @@ test('first expedition advances only when the current objective is completed', (
 });
 
 test('first expedition covers construction, launch, landing, sample and return', () => {
-  let state = { ...FIRST_EXPEDITION_START, materialsCollected: 30, stage: 'BUILD_SHIP' as const };
+  let state = { ...FIRST_EXPEDITION_START, materialsCollected: 30, stage: 'BUILD_SHIP' };
   state = advanceFirstExpedition(state, { type: 'SHIP_CONSTRUCTED' });
   assert.equal(state.stage, 'LAUNCH');
   state = advanceFirstExpedition(state, { type: 'SHIP_LAUNCHED' });
