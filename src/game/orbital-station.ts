@@ -33,6 +33,10 @@ export function canDockAtStation(distance: number, speed: number, maxDistance = 
   return Number.isFinite(distance) && Number.isFinite(speed) && distance >= 0 && speed >= 0 && distance <= maxDistance && speed <= maxSpeed;
 }
 
+export function canRepairAtStation(docked: boolean, repairBayInstalled: boolean, hullIntegrity: number, suitIntegrity: number, alloy: number, polymer: number): boolean {
+  return docked && repairBayInstalled && (hullIntegrity < 100 || suitIntegrity < 100) && alloy >= 4 && polymer >= 3;
+}
+
 export function calculateStationRefuel(currentFuel: number, maxFuel: number, energyCells: number): { fuel: number; energyCells: number; changed: boolean } {
   if (maxFuel <= 0 || energyCells < 2 || currentFuel >= maxFuel) {
     return { fuel: currentFuel, energyCells, changed: false };
