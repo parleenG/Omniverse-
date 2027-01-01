@@ -4,6 +4,7 @@ import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
 import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRadius, type PlanetBiome } from './world/planet-surface';
 import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSearchIntel } from './game/ship-blueprints';
+import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -79,6 +80,8 @@ pickupSpecs.forEach((spec, typeIndex) => {
 });
 
 const atlas = createMultiverseAtlas();
+enableFrustumCulling(atlas.group);
+markInstancedRenderables(atlas.group);
 scene.add(atlas.group);
 atlas.group.visible = false;
 const controls = new MobileControls();
@@ -270,6 +273,8 @@ function showPlanetSurface() {
   surfaceBiome = biomeForDestination[selectedDestination] || 'TWILIGHT PLAINS';
   if (activeSurface) scene.remove(activeSurface.group);
   activeSurface = createPlanetSurface(selectedDestination, surfaceBiome, 14);
+  enableFrustumCulling(activeSurface.group);
+  markInstancedRenderables(activeSurface.group);
   const restoredNodes = new Set(collectedSurface[selectedDestination] || []);
   activeSurface.group.children.filter(child => !!child.userData.resource).forEach((node, index) => { if (restoredNodes.has(index)) { node.visible = false; node.userData.collected = true; } });
   for (let tier = 1; tier <= civilizationTier; tier++) {
