@@ -378,6 +378,7 @@ surfaceAction.addEventListener('click', () => {
   }
 });
 const fpsLabel = document.querySelector('#fps')!;
+const renderStatsLabel = document.querySelector('#render-stats')!;
 const worldLabel = document.querySelector('#world-label')!;
 const loading = document.querySelector('#loading')!;
 const controlHint = document.querySelector('#control-hint') as HTMLElement;
@@ -1102,6 +1103,7 @@ function animate() {
   if (fpsTime > 1) {
     const measuredFps = frames / fpsTime;
     fpsLabel.textContent = `${Math.round(measuredFps)} FPS`;
+    renderStatsLabel.textContent = renderer.info.render.calls + ' DRAW · ' + Math.round(renderer.info.render.triangles / 1000) + 'K TRI';
     qualitySampleTime += fpsTime;
     if (qualitySampleTime >= 3 && mobileGPU) {
       const targetScale = measuredFps < 38 ? Math.max(0.75, renderScale - 0.12) : measuredFps > 55 ? Math.min(qualityCap, renderScale + 0.05) : renderScale;
