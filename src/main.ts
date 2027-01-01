@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createTerrain, createWater, createFoliage, heightAt } from './world/terrain';
 import { MobileControls } from './game/controls';
 import { createMultiverseAtlas } from './multiverse/atlas';
+import { createPlanetSurface, type PlanetBiome } from './world/planet-surface';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -77,7 +78,7 @@ const clock = new THREE.Clock();
 let elapsed = 0;
 let frames = 0;
 let fpsTime = 0;
-let view: 'earth' | 'cosmos' | 'portal' | 'blackhole' | 'flight' = 'earth';
+let view: 'earth' | 'cosmos' | 'portal' | 'blackhole' | 'flight' | 'surface' = 'earth';
 let shipBuilt = false;
 let ship: THREE.Group | null = null;
 const inventory = { alloy: 0, crystal: 0, polymer: 0, energyCell: 0 };
@@ -88,6 +89,47 @@ let selectedDestination = 'EARTH';
 let closeApproach = false;
 let destinationTarget = new THREE.Vector3(28, 0, 0);
 let destinationRadius = 18;
+let activeSurface: ReturnType<typeof createPlanetSurface> | null = null;
+let surfaceLongitude = 0;
+let surfaceLatitude = 0;
+let surfaceBiome: PlanetBiome = 'RED DESERT';
+const surfaceAction = document.createElement('button');
+surfaceAction.className = 'surface-action';
+surfaceAction.textContent = 'LAND ON WORLD';
+document.querySelector('#hud')!.append(surfaceAction);
+const biomeForDestination: Record<string, PlanetBiome> = { LUNA:'LUNAR HIGHLANDS', EUROPA:'FROZEN OCEAN', TITAN:'METHANE TUNDRA', ENCELADUS:'ICE SHELF', PHOBOS:'LUNAR HIGHLANDS', MARS:'RED DESERT', PYROXIS:'VOLCANIC BADLANDS', CRYON:'ICE SHELF', VESPER:'TWILIGHT PLAINS', 'TRAPPIST-1E':'ALIEN FOREST', 'KEPLER-186F':'ALIEN FOREST', MERCURY:'VOLCANIC BADLANDS', VENUS:'VOLCANIC BADLANDS', PLUTO:'ICE SHELF' };
+function showPlanetSurface() {
+  surfaceBiome = biomeForDestination[selectedDestination] || 'TWILIGHT PLAINS';
+  if (activeSurface) scene.remove(activeSurface.group);
+  activeSurface = createPlanetSurface(selectedDestination, surfaceBiome, 14);
+  scene.add(activeSurface.group);
+  activeSurface.group.visible = true;
+  atlas.group.visible = false; earthWorld.visible = false;
+  if (ship) ship.visible = false;
+  player.visible = true;
+  surfaceLongitude = 0; surfaceLatitude = 0;
+  player.position.set(0, 15.1, 0);
+  player.rotation.set(0, 0, 0);
+  view = 'surface';
+  scene.fog = new THREE.Fog(0x182b38, 28, 85);
+  scene.background = new THREE.Color(0x0a1523);
+  worldLabel.textContent = selectedDestination + ' · ' + surfaceBiome;
+  controlHint.textContent = 'SURFACE EXPEDITION · LEFT STICK TO WALK';
+  lookHint.textContent = 'DRAG TO LOOK';
+  surfaceAction.textContent = 'TAKE OFF'; surfaceAction.classList.add('visible');
+  document.querySelector('#landing-readout')!.textContent = 'LANDED: ' + selectedDestination + ' · BIOME ' + surfaceBiome + ' · SCAN AND COLLECT LOCAL RESOURCES';
+}
+surfaceAction.addEventListener('click', () => {
+  if (view === 'surface' && ship) {
+    scene.remove(activeSurface?.group as THREE.Object3D);
+    activeSurface = null;
+    earthWorld.visible = false; atlas.group.visible = true;
+    ship.visible = true; ship.position.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 9, 0));
+    view = 'flight'; scene.fog = null; surfaceAction.classList.remove('visible');
+    worldLabel.textContent = 'STARSHIP · ' + selectedDestination + ' ORBIT';
+    controlHint.textContent = 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER';
+  } else if (view === 'flight' && ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9) showPlanetSurface();
+});
 const fpsLabel = document.querySelector('#fps')!;
 const worldLabel = document.querySelector('#world-label')!;
 const loading = document.querySelector('#loading')!;
@@ -177,16 +219,18 @@ function setView(next: typeof view) {
   view = next;
   const isEarth = next === 'earth';
   const isFlight = next === 'flight';
+  const isSurface = next === 'surface';
+  surfaceAction.classList.toggle('visible', isFlight && !!ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9);
   earthWorld.visible = isEarth || isFlight;
   atlas.group.visible = !isEarth;
-  player.visible = isEarth;
+  player.visible = isEarth || isSurface;
   if (ship) ship.visible = isFlight || isEarth;
-  scene.fog = isEarth ? fog : null;
+  scene.fog = isEarth ? fog : isSurface ? new THREE.Fog(0x182b38, 28, 85) : null;
   const navButtons = document.querySelectorAll<HTMLButtonElement>('[data-view]');
   navButtons.forEach(button => button.classList.toggle('active', button.dataset.view === next || (next === 'portal' && button.dataset.view === 'portal') || (next === 'blackhole' && button.dataset.view === 'blackhole')));
-  controlHint.textContent = isEarth ? 'COLLECT GLOWING RESOURCES · LEFT STICK TO MOVE' : isFlight ? 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER' : closeApproach && next === 'cosmos' ? 'CELESTIAL CLOSE APPROACH · DRAG TO ORBIT' : 'EXPLORE THE CELESTIAL ATLAS';
+  controlHint.textContent = isEarth ? 'COLLECT GLOWING RESOURCES · LEFT STICK TO MOVE' : isSurface ? 'SURFACE EXPEDITION · LEFT STICK TO WALK' : isFlight ? 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER' : closeApproach && next === 'cosmos' ? 'CELESTIAL CLOSE APPROACH · DRAG TO ORBIT' : 'EXPLORE THE CELESTIAL ATLAS';
   lookHint.textContent = isEarth ? 'TOUCH TO LOOK' : 'DRAG TO ORBIT';
-  worldLabel.textContent = isEarth ? 'EARTH · FRONTIER BIOME' : isFlight ? 'STARSHIP · DEEP SPACE FLIGHT' : next === 'portal' ? 'WORMHOLE · CHRONO GATE' : next === 'blackhole' ? 'SINGULARITY · EVENT HORIZON' : closeApproach ? selectedDestination + ' · CELESTIAL APPROACH' : 'LOCAL GROUP · CELESTIAL ATLAS';
+  worldLabel.textContent = isEarth ? 'EARTH · FRONTIER BIOME' : isSurface ? selectedDestination + ' · ' + surfaceBiome : isFlight ? 'STARSHIP · DEEP SPACE FLIGHT' : next === 'portal' ? 'WORMHOLE · CHRONO GATE' : next === 'blackhole' ? 'SINGULARITY · EVENT HORIZON' : closeApproach ? selectedDestination + ' · CELESTIAL APPROACH' : 'LOCAL GROUP · CELESTIAL ATLAS';
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button => {
@@ -239,7 +283,7 @@ function animate() {
     frames = 0; fpsTime = 0;
   }
 
-  if (view === 'earth' || view === 'flight') {
+  if (view === 'earth' || view === 'flight' || view === 'surface') {
     const input = controls.getMovement();
     const forward = new THREE.Vector3(-Math.sin(controls.yaw), 0, -Math.cos(controls.yaw));
     const right = new THREE.Vector3(Math.cos(controls.yaw), 0, -Math.sin(controls.yaw));
