@@ -258,12 +258,3 @@ export function updateFoliageWind(foliage:THREE.Object3D,elapsedSeconds:number):
   });
 }
 
-/** Updates a single shader uniform; foliage remains instanced and uses the existing draw call. */
-export function updateFoliageWind(foliage:THREE.InstancedMesh,elapsedSeconds:number):void{
-  const material=foliage.material;
-  if(!(material instanceof THREE.MeshStandardMaterial))return;
-  const time=Number.isFinite(elapsedSeconds)?Math.max(0,elapsedSeconds):0;
-  material.userData.windTime=time;
-  const uniform=material.userData.windUniform as {value:number}|undefined;
-  if(uniform)uniform.value=time;
-}
