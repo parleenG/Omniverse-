@@ -317,7 +317,7 @@ function refreshUpgrades() {
   });
 }
 function buyUpgrade(kind: keyof typeof upgradeButtons) {
-  const levels = { engine: shipEngineTier, tank: fuelTankTier, scanner: scannerTier };
+  const levels = { engine: shipEngineTier, tank: fuelTankTier, scanner: scannerTier, suit: suitTier };
   const cost = upgradeCosts[kind][levels[kind]];
   if (!shipBuilt || !cost || !canAfford(cost)) return;
   payCost(cost);
