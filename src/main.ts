@@ -170,6 +170,18 @@ for (let tier = 1; tier <= civilizationTier; tier++) {
   structure.position.set(x, heightAt(x, 4), 4);
   earthWorld.add(structure);
 }
+for (const kind of Object.keys(infrastructure) as InfrastructureKind[]) {
+  for (let index = 0; index < infrastructure[kind]; index++) {
+    const tier = kind === 'SOLAR ARRAY' ? 1 : kind === 'MATERIALS REFINERY' ? 2 : 3;
+    const structure = createCivilizationStructure(Math.min(10, tier + index));
+    const x = 9 + tier * 5 + (index + 1) * 2.5;
+    const z = kind === 'SOLAR ARRAY' ? -7 : kind === 'MATERIALS REFINERY' ? 7 : 12;
+    structure.position.set(x, heightAt(x, z), z);
+    structure.scale.setScalar(kind === 'SOLAR ARRAY' ? 0.65 : kind === 'MATERIALS REFINERY' ? 0.8 : 0.72);
+    structure.userData.infrastructure = kind;
+    earthWorld.add(structure);
+  }
+}
 pickups.forEach((pickup, index) => { if (collectedEarth.includes(index)) pickup.visible = false; });
 function saveGame() {
   try {
@@ -583,7 +595,7 @@ const infrastructureSpecs: Record<InfrastructureKind, { tier: number; cost: Part
   'RESEARCH LAB': { tier: 3, cost: { alloy: 8, crystal: 6, energyCell: 4 }, output: '2 ENERGY → +1 RESEARCH / 30 SEC' }
 };
 function refreshInfrastructure() {
-  infrastructureReadout.textContent = 'SOLAR ' + infrastructure['SOLAR ARRAY'] + ' · REFINERY ' + infrastructure['MATERIALS REFINERY'] + ' · LAB ' + infrastructure['RESEARCH LAB'] + ' · CYCLE ' + Math.floor(productionClock / 30) + '/1';
+  infrastructureReadout.textContent = 'SOLAR ' + infrastructure['SOLAR ARRAY'] + ' · REFINERY ' + infrastructure['MATERIALS REFINERY'] + ' · LAB ' + infrastructure['RESEARCH LAB'] + ' · NEXT OUTPUT IN ' + Math.ceil(30 - productionClock) + ' SEC';
   for (const kind of Object.keys(infrastructureSpecs) as InfrastructureKind[]) {
     const spec = infrastructureSpecs[kind];
     let button = infrastructureButtons.get(kind);
