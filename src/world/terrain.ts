@@ -1,5 +1,6 @@
 import type { EarthQualityProfile } from './earth-quality';
 import * as THREE from 'three';
+import { applyPolyHavenForestGround } from './photoreal-ground';
 const fract=(n:number)=>n-Math.floor(n);function hash(x:number,z:number){return fract(Math.sin(x*127.1+z*311.7)*43758.5453)}function noise(x:number,z:number){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),u),THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),u),v)*2-1}
 export function heightAt(x:number,z:number){const broad=noise(x*.012,z*.012)*13,ridge=Math.pow(1-Math.abs(noise(x*.035+20,z*.035-8)),2)*10,detail=noise(x*.11,z*.11)*1.8,valley=Math.max(0,1-Math.abs(x+z*.22)/34);return broad+ridge+detail-valley*5}
 
@@ -61,6 +62,7 @@ export function createTerrain(scene:THREE.Group,quality?:EarthQualityProfile){
   const texture=groundTexture(quality?.anisotropy??4);
   const normalMap=groundNormalTexture(quality?.anisotropy??4);
   const material=createEarthTerrainMaterial(texture,normalMap);
+  void applyPolyHavenForestGround(material,quality?.anisotropy??2);
   const terrain=new THREE.Group();terrain.name='EARTH TERRAIN CULLING CELLS';
   // Split the frontier into bounded cells so the renderer can frustum-cull terrain
   // outside the third-person camera view instead of submitting one world-sized mesh.
