@@ -29,7 +29,7 @@ test('Earth terrain material injects a bounded animated cloud-shadow cue', () =>
   const shader = {
     uniforms: {},
     vertexShader: '#include <common>\\n#include <begin_vertex>',
-    fragmentShader: '#include <common>\\n#include <color_fragment>'
+    fragmentShader: '#include <common>\\n#include <map_fragment>\\n#include <roughnessmap_fragment>\\n#include <color_fragment>'
   };
   material.onBeforeCompile(shader);
   assert.ok(shader.vertexShader.includes('vEarthWorldXZ'));
