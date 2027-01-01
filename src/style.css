@@ -35,3 +35,14 @@
 .infrastructure-panel{margin-top:12px;padding:12px;background:#b8e8e908;border:1px solid #9bd6c32b}.infrastructure-panel>strong{display:block;color:#a5e8d4;font:10px 'DM Mono',monospace;letter-spacing:.1em}.infrastructure-panel p{margin:7px 0;color:#a9c0c1;font-size:10px;line-height:1.45}.infrastructure-panel .ship-action{margin-top:6px;text-align:left;font-size:8px;line-height:1.5}
 
 .flight-control.reserve-fuel{border-color:#e4c36d;color:#fff0b6;background:#3a3219e8}.flight-control:disabled{opacity:.42;filter:saturate(.45)}
+
+/* Engineer-led blueprint workshop */
+.blueprint-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:220px;overflow:auto;margin:10px 0;padding-right:2px}
+.blueprint-option{min-width:0;padding:9px;text-align:left;background:#0a1c2a;border:1px solid #7898a344;color:#dcece9;cursor:pointer}
+.blueprint-option strong,.blueprint-option small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blueprint-option strong{font:9px 'DM Mono',monospace;letter-spacing:.07em}
+.blueprint-option small{margin-top:5px;color:#8fc9ba;font:7px 'DM Mono',monospace}
+.blueprint-option.selected{border-color:#83d8bd;background:#17443e}
+.blueprint-locked-note{grid-column:1/-1;padding:7px;color:#a8bec0;font:8px 'DM Mono',monospace;line-height:1.5}
+.blueprint-details{white-space:pre-line;padding:11px;margin:8px 0;background:#56c5a415;border:1px solid #8bb7b333;color:#c8e4dc;font:8px 'DM Mono',monospace;line-height:1.75;overflow-wrap:anywhere}
+@media(max-width:700px){.blueprint-list{max-height:180px}.blueprint-details{font-size:7px;line-height:1.65}}
