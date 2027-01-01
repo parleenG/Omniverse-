@@ -1,0 +1,147 @@
+import * as THREE from 'three';
+
+export interface MultiverseAtlas {
+  group: THREE.Group;
+  update: (time: number) => void;
+}
+
+const planetSpecs = [
+  { name: 'MERCURY', radius: 1.15, distance: 12, color: 0x9b8d80, roughness: 0.96 },
+  { name: 'VENUS', radius: 1.8, distance: 19, color: 0xd9ae72, roughness: 0.82 },
+  { name: 'EARTH', radius: 2.05, distance: 28, color: 0x2879a8, roughness: 0.72 },
+  { name: 'MARS', radius: 1.55, distance: 38, color: 0xb85d43, roughness: 0.9 },
+  { name: 'JUPITER', radius: 5.1, distance: 57, color: 0xc69b75, roughness: 0.88 },
+  { name: 'SATURN', radius: 4.25, distance: 80, color: 0xd7c18f, roughness: 0.86 },
+  { name: 'URANUS', radius: 3.05, distance: 101, color: 0x82c8ce, roughness: 0.78 },
+  { name: 'NEPTUNE', radius: 2.95, distance: 120, color: 0x4269c9, roughness: 0.78 }
+];
+
+function makePlanet(spec: typeof planetSpecs[number]) {
+  const group = new THREE.Group();
+  const material = new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.roughness, metalness: 0.02 });
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 48, 32), material);
+  sphere.name = spec.name;
+  sphere.castShadow = true;
+  sphere.receiveShadow = true;
+  group.add(sphere);
+  if (spec.name === 'SATURN') {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(spec.radius * 1.35, spec.radius * 2.25, 96),
+      new THREE.MeshStandardMaterial({ color: 0xc9b58e, side: THREE.DoubleSide, transparent: true, opacity: 0.78, roughness: 0.9 })
+    );
+    ring.rotation.x = -Math.PI / 2.35;
+    group.add(ring);
+  }
+  if (spec.name === 'EARTH') {
+    const cloud = new THREE.Mesh(
+      new THREE.SphereGeometry(spec.radius * 1.018, 40, 28),
+      new THREE.MeshStandardMaterial({ color: 0xe9f4f4, transparent: true, opacity: 0.12, roughness: 1, wireframe: false })
+    );
+    group.add(cloud);
+    const atmosphere = new THREE.Mesh(
+      new THREE.SphereGeometry(spec.radius * 1.07, 40, 28),
+      new THREE.MeshBasicMaterial({ color: 0x4ca8ff, transparent: true, opacity: 0.09, side: THREE.BackSide })
+    );
+    group.add(atmosphere);
+  }
+  group.position.x = spec.distance;
+  return group;
+}
+
+export function createMultiverseAtlas(): MultiverseAtlas {
+  const group = new THREE.Group();
+  group.name = 'OMNIVERSE CELESTIAL ATLAS';
+  const starGeometry = new THREE.BufferGeometry();
+  const starPositions = new Float32Array(9000 * 3);
+  const starColors = new Float32Array(9000 * 3);
+  for (let i = 0; i < 9000; i++) {
+    const radius = 170 + Math.random() * 260;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    starPositions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+    starPositions[i * 3 + 1] = radius * Math.cos(phi);
+    starPositions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+    const tint = Math.random();
+    starColors[i * 3] = 0.62 + tint * 0.38;
+    starColors[i * 3 + 1] = 0.72 + tint * 0.25;
+    starColors[i * 3 + 2] = 0.85 + tint * 0.15;
+  }
+  starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  starGeometry.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+  const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ size: 0.72, vertexColors: true, sizeAttenuation: true, transparent: true, opacity: 0.94 }));
+  group.add(stars);
+
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(7, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+  sun.position.set(0, 0, 0);
+  group.add(sun);
+  const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(9.2, 32, 24), new THREE.MeshBasicMaterial({ color: 0xffa63d, transparent: true, opacity: 0.12, side: THREE.BackSide }));
+  group.add(sunGlow);
+  const sunlight = new THREE.PointLight(0xffd49a, 2200, 260, 1.5);
+  group.add(sunlight);
+
+  const planets: THREE.Group[] = [];
+  for (const spec of planetSpecs) {
+    const orbit = new THREE.Mesh(new THREE.RingGeometry(spec.distance - 0.035, spec.distance + 0.035, 128), new THREE.MeshBasicMaterial({ color: 0x91b4c4, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+    orbit.rotation.x = -Math.PI / 2;
+    group.add(orbit);
+    const planet = makePlanet(spec);
+    planets.push(planet);
+    group.add(planet);
+  }
+
+  const blackHole = new THREE.Group();
+  blackHole.position.set(-48, 5, -32);
+  const voidSphere = new THREE.Mesh(new THREE.SphereGeometry(6.8, 48, 32), new THREE.MeshBasicMaterial({ color: 0x010207 }));
+  blackHole.add(voidSphere);
+  const disk = new THREE.Mesh(
+    new THREE.TorusGeometry(10.5, 1.35, 12, 128),
+    new THREE.MeshBasicMaterial({ color: 0xff7b37, transparent: true, opacity: 0.82 })
+  );
+  disk.rotation.x = Math.PI * 0.38;
+  blackHole.add(disk);
+  const diskInner = new THREE.Mesh(new THREE.TorusGeometry(8.4, 0.42, 8, 128), new THREE.MeshBasicMaterial({ color: 0xffd69a, transparent: true, opacity: 0.9 }));
+  diskInner.rotation.copy(disk.rotation);
+  blackHole.add(diskInner);
+  const lens = new THREE.Mesh(new THREE.SphereGeometry(8.2, 32, 24), new THREE.MeshBasicMaterial({ color: 0x6c80ff, transparent: true, opacity: 0.06, side: THREE.BackSide }));
+  blackHole.add(lens);
+  group.add(blackHole);
+
+  const portal = new THREE.Group();
+  portal.position.set(-72, 1, 30);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(8, 0.55, 16, 96), new THREE.MeshBasicMaterial({ color: 0x5be6ff, transparent: true, opacity: 0.92 }));
+  const inner = new THREE.Mesh(new THREE.CircleGeometry(7.35, 64), new THREE.MeshBasicMaterial({ color: 0x2545a8, transparent: true, opacity: 0.34, side: THREE.DoubleSide }));
+  portal.add(ring, inner);
+  for (let i = 0; i < 3; i++) {
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(9.1 + i * 1.4, 0.055, 6, 96), new THREE.MeshBasicMaterial({ color: 0x4c9cff, transparent: true, opacity: 0.48 - i * 0.1 }));
+    portal.add(halo);
+  }
+  group.add(portal);
+
+  const nebulaGeometry = new THREE.BufferGeometry();
+  const nebulaPositions = new Float32Array(1800 * 3);
+  for (let i = 0; i < 1800; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 18 + Math.random() * 45;
+    nebulaPositions[i * 3] = 95 + Math.cos(a) * r;
+    nebulaPositions[i * 3 + 1] = (Math.random() - 0.5) * 25;
+    nebulaPositions[i * 3 + 2] = -65 + Math.sin(a) * r;
+  }
+  nebulaGeometry.setAttribute('position', new THREE.BufferAttribute(nebulaPositions, 3));
+  const nebula = new THREE.Points(nebulaGeometry, new THREE.PointsMaterial({ color: 0x8b5bda, size: 2.2, transparent: true, opacity: 0.22, sizeAttenuation: true }));
+  group.add(nebula);
+
+  return {
+    group,
+    update: (time: number) => {
+      planets.forEach((planet, index) => {
+        planet.rotation.y += 0.0008 + index * 0.00015;
+        planet.position.z = Math.sin(time * (0.08 / (index + 1)) + index) * (planetSpecs[index].distance * 0.025);
+      });
+      blackHole.rotation.y = time * 0.045;
+      disk.rotation.z = time * 0.12;
+      portal.rotation.z = Math.sin(time * 0.7) * 0.08;
+      portal.children.forEach((child, index) => { if (index > 1) child.rotation.z = time * (0.12 + index * 0.04); });
+      stars.rotation.y = time * 0.0015;
+    }
+  };
+}
