@@ -32,7 +32,7 @@ Related but separately owned:
 - A 420 × 420 world is split into a 4 × 4 grid of terrain cells.
 - Each cell is a 55-segment plane grid, displaced using `heightAt(x, z)`.
 - Height combines broad noise, ridge structure, local detail and a valley term.
-- The shared ground material uses a 512 × 512 generated CanvasTexture albedo, a 256 × 256 generated normal map, vertex colors and high roughness.
+- The shared ground material uses a 512 × 512 generated CanvasTexture albedo, a 256 × 256 generated normal map, vertex colors and high roughness. Vertex tint now blends grass, dry ground, exposed rock and alpine tones from local elevation and sampled slope.
 - Terrain cells have computed normals/bounds, receive shadows and are frustum-cullable.
 
 **Important:** This is a procedural prototype landscape. It is not a scanned or authored photorealistic terrain dataset. Texture generation uses the browser Canvas API and must be tested in a browser runtime.
@@ -65,19 +65,20 @@ Related but separately owned:
 
 - `createEarthSkyDome()` builds a large back-sided sphere with a shader gradient for lower sky, horizon and zenith.
 - A directional sun disc and broad halo are calculated from a configurable sun direction.
+- The same sky draw call now adds a procedural, animated cloud field using two low-cost value-noise scales. Cloud coverage also slightly grades the sky color; the animation is driven by the main loop through `updateEarthWeather`.
 - The dome disables depth writes/tests and fog, renders early and disables frustum culling.
-- The main scene currently uses a HemisphereLight and a DirectionalLight, ACES filmic tone mapping, sRGB output and PCF soft shadows.
+- The main scene currently uses a HemisphereLight and a DirectionalLight, ACES filmic tone mapping, sRGB output and PCF soft shadows. `getEarthQualityProfile('low' | 'medium' | 'high')` supplies bounded quality budgets; the runtime currently selects medium on coarse/mobile devices and high otherwise.
 - Mobile renderer settings reduce antialiasing and cap device-pixel ratio; shadow-map size is also reduced on coarse/mobile input devices.
 
-**Known gap:** The sky shader is a lightweight artistic gradient, not a physically based atmospheric scattering model. The sun direction/color is currently configured separately from any dynamic weather/time-of-day system.
+**Known gap:** The sky shader is a lightweight artistic gradient with a procedural cloud cue, not a physically based atmospheric scattering model. Clouds do not yet cast moving shadows onto the terrain, and the current coverage variation is a presentation layer rather than a full weather simulation.
 
 ## 4. Runtime assembly and ownership
 
-The active Earth group is created in `src/main.ts` as `EARTH FRONTIER`. The main scene attaches:
+The active Earth group is created in `src/main.ts` as `EARTH FRONTIER`. The main scene selects an `EarthQualityProfile` and attaches:
 1. `createTerrain(earthWorld)`
 2. `createWater(earthWorld)`
 3. `createFoliage(earthWorld)` — returns the instanced leaf mesh for the wind update.
-4. `createEarthSkyDome()`
+4. `createEarthSkyDome()` — updated through `updateEarthWeather` in the same animation loop.
 
 The player and local resource pickups are also attached to this group, but they are not owned by the environment renderer. Keep world rendering and gameplay state separate when changing this system.
 
@@ -96,12 +97,14 @@ The active render loop is in `src/main.ts`. Any new animated Earth visual must b
 Current focused automated tests:
 - `tests/earth-sky.test.mjs` verifies the sky dome is a Mesh with ShaderMaterial, expected name, disabled depth writing, disabled frustum culling and sun-direction shader input.
 - `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset, shallow/deep vertex-color coverage, shoreline shader injection and invalid-time handling.
+- `tests/earth-terrain.test.mjs` verifies deterministic terrain color blending across grass, rock and alpine conditions.
+- `tests/earth-quality.test.mjs` verifies low/medium/high budgets and immutable profiles.
 - `tests/earth-foliage.test.mjs` verifies bounded instancing, shader wind injection, uniform updates and invalid-time handling.
 - CI run `53126627011` completed successfully for the foliage-wind test commit: dependency install, TypeScript typecheck, Node tests and production build all passed.
 
 Current validation limitations:
 - There is no dedicated Node test for CanvasTexture ground albedo/normal generation, because those functions require browser Canvas APIs.
-- There is no visual regression screenshot test for terrain, water, foliage or lighting. The lake animation has automated code-level coverage, but its visual appearance still needs Android inspection.
+- There is no visual regression screenshot test for terrain, water, foliage, clouds or lighting. These shader and material changes have code-level coverage, but their visual appearance still needs Android inspection.
 - CI typecheck/test/build does not prove the scene looks correct on Android.
 - No verified Android-device frame-time, memory, thermal or battery measurements exist yet.
 
@@ -119,6 +122,7 @@ npm run build
 - Keep texture dimensions and shadow-map budgets explicit and quality-tier aware.
 - Avoid expensive per-pixel ray marching, multiple full-screen passes or high-frequency transparent layers on the mobile baseline.
 - Any wind, water or cloud animation should use a small number of uniforms and a clamped delta time.
+- The runtime selects medium quality on mobile and high quality otherwise; low is available as a profile but is not yet user-selectable in the HUD.
 - Profile on an actual Android device before raising geometry, texture, shadow or post-processing budgets.
 
 ## 8. Known gaps and implementation queue
@@ -128,9 +132,9 @@ The Earth environment is not yet photorealistic. The next focused implementation
 1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
 2. [x] Add a shallow-to-deep lake color gradient and low-cost animated shoreline foam approximation; reflection capture/refraction remain open.
 3. [x] Add low-amplitude shader wind to instanced foliage without increasing its draw-call count.
-4. Add weather presentation with layered cloud/shadow cues and local atmospheric grading; keep weather simulation ownership documented separately.
-5. Improve terrain material breakup and biome transitions while retaining bounded texture memory.
-6. Establish low/medium/high quality profiles for terrain density, shadow maps, anisotropy and foliage draw cost.
+4. [x] Add a procedural animated cloud field and subtle atmospheric grading in the existing sky pass; moving terrain cloud shadows and a full weather simulation remain open.
+5. [x] Add elevation- and slope-driven grass/dryland/rock/alpine vertex transitions while retaining the existing bounded texture sizes.
+6. [x] Establish low/medium/high quality profiles for terrain density, shadow maps, anisotropy, foliage instance count and pixel-ratio caps.
 7. Capture and inspect the actual Earth scene on Android at the target landscape viewport.
 
 Do not mark any of these complete solely because the code compiles. Record test evidence and device evidence separately.
