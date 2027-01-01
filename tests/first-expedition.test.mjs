@@ -7,22 +7,27 @@ import {
   normalizeFirstExpeditionState,
 } from '../src/game/first-expedition.ts';
 
-test('first expedition advances only when the current objective is completed', () => {
-  let state = { ...FIRST_EXPEDITION_START };
-  state = advanceFirstExpedition(state, { type: 'SHIP_LAUNCHED' });
-  assert.equal(state.stage, 'GATHER_MATERIALS');
-
-  for (let i = 0; i < 29; i += 1) {
-    state = advanceFirstExpedition(state, { type: 'EARTH_RESOURCE_COLLECTED' });
+test('first expedition requires the exact starter material mix, not only a total count', () => {
+  let state = { ...FIRST_EXPEDITION_START, starterMaterials: { ...FIRST_EXPEDITION_START.starterMaterials } };
+  for (let i = 0; i < 30; i += 1) {
+    state = advanceFirstExpedition(state, { type: 'EARTH_RESOURCE_COLLECTED', material: 'alloy' });
   }
   assert.equal(state.stage, 'GATHER_MATERIALS');
-  state = advanceFirstExpedition(state, { type: 'EARTH_RESOURCE_COLLECTED' });
+  assert.equal(state.starterMaterials.alloy, 12);
+  for (const [material, amount] of Object.entries({ crystal: 6, polymer: 8, energyCell: 4 })) {
+    for (let i = 0; i < amount; i += 1) {
+      state = advanceFirstExpedition(state, { type: 'EARTH_RESOURCE_COLLECTED', material });
+    }
+  }
   assert.equal(state.stage, 'BUILD_SHIP');
   assert.equal(state.materialsCollected, 30);
 });
 
 test('first expedition covers construction, launch, landing, sample and return', () => {
-  let state = { ...FIRST_EXPEDITION_START, materialsCollected: 30, stage: 'BUILD_SHIP' };
+  let state = normalizeFirstExpeditionState({
+    stage: 'BUILD_SHIP',
+    starterMaterials: { alloy: 12, crystal: 6, polymer: 8, energyCell: 4 }
+  });
   state = advanceFirstExpedition(state, { type: 'SHIP_CONSTRUCTED' });
   assert.equal(state.stage, 'LAUNCH');
   state = advanceFirstExpedition(state, { type: 'SHIP_LAUNCHED' });
@@ -37,11 +42,15 @@ test('first expedition covers construction, launch, landing, sample and return',
   assert.match(getFirstExpeditionObjective(state), /COMPLETE/);
 });
 
-test('tutorial save restoration clamps counters and rejects unknown stages', () => {
+test('tutorial save restoration clamps each material and rejects unknown stages', () => {
   assert.deepEqual(normalizeFirstExpeditionState({
-    stage: 'HACKED', materialsCollected: 999, samplesCollected: -8,
-  }), { stage: 'GATHER_MATERIALS', materialsCollected: 30, samplesCollected: 0 });
-  assert.deepEqual(normalizeFirstExpeditionState({
-    stage: 'RETURN_TO_EARTH', materialsCollected: 17.8, samplesCollected: 1,
-  }), { stage: 'RETURN_TO_EARTH', materialsCollected: 17, samplesCollected: 1 });
+    stage: 'HACKED',
+    starterMaterials: { alloy: 999, crystal: -8, polymer: 2.8, energyCell: 'bad' },
+    samplesCollected: -8,
+  }), {
+    stage: 'GATHER_MATERIALS',
+    materialsCollected: 14,
+    starterMaterials: { alloy: 12, crystal: 0, polymer: 2, energyCell: 0 },
+    samplesCollected: 0
+  });
 });
