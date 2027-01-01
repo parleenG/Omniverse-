@@ -220,7 +220,7 @@ surfaceAction.addEventListener('click', () => {
     earthWorld.add(player); player.visible = false;
     earthWorld.visible = false; atlas.group.visible = true;
     ship.visible = true; ship.position.copy(destinationTarget).add(new THREE.Vector3(0, destinationRadius + 9, 0));
-    view = 'flight'; scene.fog = null; surfaceAction.classList.remove('visible');
+    view = 'flight'; scene.fog = null; surfaceAction.classList.remove('visible'); flightControls.classList.add('visible');
     worldLabel.textContent = 'STARSHIP · ' + selectedDestination + ' ORBIT';
     controlHint.textContent = 'PILOT STARSHIP · LEFT STICK TO THRUST · DRAG TO STEER';
   } else if (view === 'flight' && ship && ship.position.distanceTo(destinationTarget) < destinationRadius + 9 && !selectedDestination.startsWith('SYSTEM:') && !selectedDestination.startsWith('GALAXY:') && !['JUPITER','SATURN','URANUS','NEPTUNE'].includes(selectedDestination)) showPlanetSurface();
