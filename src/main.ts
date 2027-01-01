@@ -7,6 +7,7 @@ import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSea
 import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
 import { createBlueprintPreview } from './game/ship-preview';
 import { createOrbitalStation, STATION_MODULES, canDockAtStation, canRepairAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
+import { readJsonSave, writeJsonSave } from './game/local-save';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -204,10 +205,7 @@ let collectedSurface: Record<string, number[]> = {};
 let collectedEarth: number[] = [];
 let expeditionSamples: Record<string, number> = {};
 let completedExpeditions: string[] = [];
-let saveSnapshot: Partial<OmniverseSave> = {};
-try {
-  saveSnapshot = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') as Partial<OmniverseSave>;
-} catch { saveSnapshot = {}; }
+const saveSnapshot = readJsonSave<OmniverseSave>(SAVE_KEY);
 if (saveSnapshot.inventory) Object.assign(inventory, saveSnapshot.inventory);
 selectedBlueprintId = saveSnapshot.selectedBlueprintId || STARTER_BLUEPRINT_ID;
 activeBlueprintId = saveSnapshot.activeBlueprintId || selectedBlueprintId;
@@ -282,17 +280,15 @@ function syncActiveFleetState() {
 }
 function saveGame() {
   syncActiveFleetState();
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
-      inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
-      collectedEarth,
-      collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
-      shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity, hullIntegrity,
-      selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, activeShipConfiguration, blueprintConfigurations, constructionRemaining,
-      stationModules, stationStorage, ownedBlueprintIds, fleetShipStates,
-      pendingBlueprintId, pendingShipClass, pendingShipConfiguration
-    } satisfies OmniverseSave));
-  } catch { /* Storage may be unavailable in private or restricted browser contexts. */ }
+  writeJsonSave<OmniverseSave>(SAVE_KEY, {
+    inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
+    collectedEarth,
+    collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
+    shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity, hullIntegrity,
+    selectedBlueprintId, activeBlueprintId, workshopDeposits, shipConfiguration, activeShipConfiguration, blueprintConfigurations, constructionRemaining,
+    stationModules, stationStorage, ownedBlueprintIds, fleetShipStates,
+    pendingBlueprintId, pendingShipClass, pendingShipConfiguration
+  });
 }
 let selectedDestination = 'EARTH';
 let closeApproach = false;
