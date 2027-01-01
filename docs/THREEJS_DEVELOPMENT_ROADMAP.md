@@ -60,3 +60,26 @@ The exploration prototype has advanced with another implementation pass:
 ### Remaining validation
 
 Automated CI is still the source of truth for TypeScript and production build status after the latest commits. Real Android browser performance, touch ergonomics, camera comfort, and gameplay pacing still require device testing. Surface elevation is procedural and currently does not yet deform the character's exact walking altitude; that is a next-pass physics task.
+
+
+## January 1, 2027 — exploration systems expansion
+
+Additional work now in the active branch:
+
+- **Terrain-following surface traversal:** one deterministic biome elevation sampler is shared by terrain generation, player altitude, resource deposits, rocks, forest instances, vents and civilization structure placement. The explorer now follows the actual procedural surface height rather than a perfect sphere.
+- **More star-system content:** Alpha Centauri, TRAPPIST and Kepler now contain nine additional selectable planetary bodies. Their positions orbit their parent stars, and the flight target follows each moving world while the player is in transit.
+- **Rare planetary materials:** expeditions add Xenocrystal, Isotope and Biofibre to the persistent inventory. Isotopes also replenish ship fuel.
+- **Modular ship upgrades:** the shipyard offers three upgrade tracks, each with three tiers: engine (acceleration and top speed), fuel tank (capacity and refill) and scanner (collection radius). Advanced tiers require rare resources from planetary expeditions.
+- **Economy:** constructing the first ship consumes its blueprint materials; subsequent upgrades consume their displayed inventory costs.
+- **Flight handling:** boost and brake are available as touch controls; Shift and Space work as keyboard alternatives. Takeoff climbs farther from the surface before the next landing window can appear.
+
+### Still not complete
+
+- No full Android APK/AAB has been built or installed on-device.
+- Terrain is deterministic procedural geometry with stylized instanced props, not photogrammetry or streamed high-resolution planetary tiles.
+- There is no complete atmospheric flight model, orbital insertion simulation, gravity well, collision/damage model, oxygen/suit system, or animated landing cinematic yet.
+- Star systems are schematic local scenes and galaxy markers are navigation destinations, not physically accurate astronomical scale simulations.
+- Type 0–X infrastructure is a visual progression system; autonomous populations, production, diplomacy and megastructure economies are not implemented.
+- Timeline branching persists the chosen branch and anomaly state, but full quest graphs and independently explorable alternate histories remain future work.
+
+Automated validation runs dependency installation, TypeScript typechecking and the Vite production build. Android runtime and performance validation must still be performed on a physical device.
