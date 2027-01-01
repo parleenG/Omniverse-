@@ -130,14 +130,17 @@ export function createMultiverseAtlas(): MultiverseAtlas {
         orbit.rotation.x = -Math.PI / 2; node.add(orbit);
       }
     } else {
-      const arms = new THREE.Group();
-      for (let s = 0; s < 420; s++) {
-        const arm = s % 3, t = s / 420, angle = t * Math.PI * 8 + arm * Math.PI * 2 / 3;
-        const star = new THREE.Mesh(new THREE.SphereGeometry(0.16 + Math.random() * 0.14, 5, 4), new THREE.MeshBasicMaterial({ color: item.color }));
-        star.position.set(Math.cos(angle) * (2 + t * item.radius * 2.2), (Math.random() - 0.5) * 3, Math.sin(angle) * (2 + t * item.radius * 2.2));
-        arms.add(star);
+      const starPositions = new Float32Array(1600 * 3);
+      for (let s = 0; s < 1600; s++) {
+        const arm = s % 3, t = s / 1600, angle = t * Math.PI * 8 + arm * Math.PI * 2 / 3;
+        const spread = (Math.random() - 0.5) * 5;
+        starPositions[s * 3] = Math.cos(angle) * (2 + t * item.radius * 2.2) + spread;
+        starPositions[s * 3 + 1] = (Math.random() - 0.5) * 3;
+        starPositions[s * 3 + 2] = Math.sin(angle) * (2 + t * item.radius * 2.2) + spread;
       }
-      node.add(arms);
+      const galaxyGeometry = new THREE.BufferGeometry();
+      galaxyGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+      node.add(new THREE.Points(galaxyGeometry, new THREE.PointsMaterial({ color: item.color, size: 0.55, transparent: true, opacity: 0.9 })));
     }
     node.position.set(item.x, 0, item.kind === 'GALAXY' ? -110 : 0);
     group.add(node); destinations.set(item.name, node); deepSpaceObjects.push(node);
