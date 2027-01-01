@@ -92,7 +92,7 @@ void AOCWorldEnvironment::UpdateSun()
     if (SunLight)
     {
         SunLight->SetWorldRotation(FRotator(-SolarPitch, -35.0f, 0.0f));
-        SunLight->SetIntensity(SunIntensity * FMath::Lerp(0.015f, 1.0f, Daylight));
+        SunLight->SetIntensity(SunIntensity * FMath::Lerp(0.015f, 1.0f, Daylight) * WeatherLightMultiplier);
         SunLight->SetLightColor(FLinearColor::LerpUsingHSV(
             FLinearColor(0.30f, 0.39f, 0.68f),
             FLinearColor(1.0f, 0.91f, 0.76f),
@@ -106,7 +106,7 @@ void AOCWorldEnvironment::UpdateSun()
     {
         const float Night = 1.0f - Daylight;
         MoonLight->SetWorldRotation(FRotator(-SolarPitch - 180.0f, 145.0f, 0.0f));
-        MoonLight->SetIntensity(MoonlightIntensity * Night);
+        MoonLight->SetIntensity(MoonlightIntensity * Night * WeatherLightMultiplier);
         MoonLight->SetVisibility(Night > 0.02f);
     }
 
@@ -114,7 +114,7 @@ void AOCWorldEnvironment::UpdateSun()
     // expensive real-time sky capture path on mobile hardware.
     if (SkyLight)
     {
-        SkyLight->SetIntensity(FMath::Lerp(NightAmbientIntensity, DayAmbientIntensity, Daylight));
+        SkyLight->SetIntensity(FMath::Lerp(NightAmbientIntensity, DayAmbientIntensity, Daylight) * WeatherLightMultiplier);
         SkyLight->SetLightColor(FLinearColor::LerpUsingHSV(
             FLinearColor(0.30f, 0.37f, 0.55f),
             FLinearColor(1.0f, 0.96f, 0.88f),
@@ -130,19 +130,23 @@ void AOCWorldEnvironment::ApplyWeather()
     }
 
     float Density = 0.008f;
+    WeatherLightMultiplier = 1.0f;
     FLinearColor FogColor(0.72f, 0.79f, 0.86f);
 
     switch (Weather)
     {
     case EOCWeatherState::Overcast:
+        WeatherLightMultiplier = 0.68f;
         Density = 0.014f;
         FogColor = FLinearColor(0.48f, 0.53f, 0.59f);
         break;
     case EOCWeatherState::Foggy:
+        WeatherLightMultiplier = 0.82f;
         Density = 0.055f;
         FogColor = FLinearColor(0.72f, 0.76f, 0.79f);
         break;
     case EOCWeatherState::Rain:
+        WeatherLightMultiplier = 0.56f;
         Density = 0.022f;
         FogColor = FLinearColor(0.42f, 0.49f, 0.57f);
         break;
@@ -153,4 +157,5 @@ void AOCWorldEnvironment::ApplyWeather()
 
     HeightFog->SetFogDensity(Density);
     HeightFog->SetFogInscatteringColor(FogColor);
+    UpdateSun();
 }
