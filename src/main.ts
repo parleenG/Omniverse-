@@ -6,7 +6,7 @@ import { createPlanetSurface, createCivilizationStructure, samplePlanetSurfaceRa
 import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSearchIntel } from './game/ship-blueprints';
 import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
 import { createBlueprintPreview } from './game/ship-preview';
-import { createOrbitalStation, STATION_MODULES, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
+import { createOrbitalStation, STATION_MODULES, canDockAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
 import './style.css';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -364,7 +364,7 @@ function refreshStationPanel() {
   stationResearchButton.textContent = stationModules.SCIENCE_LAB < 1 ? 'SCIENCE LAB NOT INSTALLED' : 'ANALYSE 2 XENO + 2 ISOTOPE · +8 RESEARCH';
 }
 stationDockButton.addEventListener('click', () => {
-  if (!ship || !orbitalStation || !stationBuilt || view !== 'flight' || ship.position.distanceTo(orbitalStation.position) > 16 || shipVelocity.length() > 4) return;
+  if (!ship || !orbitalStation || !stationBuilt || view !== 'flight' || !canDockAtStation(ship.position.distanceTo(orbitalStation.position), shipVelocity.length())) return;
   stationDocked = true; stationNavButton.disabled = false; shipVelocity.set(0, 0, 0);
   ship.position.copy(orbitalStation.position).add(new THREE.Vector3(0, 0, 9));
   stationPanel.classList.remove('hidden');
@@ -372,8 +372,10 @@ stationDockButton.addEventListener('click', () => {
   refreshStationPanel(); saveGame();
 });
 stationRefuelButton.addEventListener('click', () => {
-  if (!stationDocked || stationModules.FUEL_DEPOT < 1 || inventory.energyCell < 2 || shipFuel >= maxShipFuel) return;
-  inventory.energyCell -= 2; shipFuel = Math.min(maxShipFuel, shipFuel + 50);
+  if (!stationDocked || stationModules.FUEL_DEPOT < 1) return;
+  const result = calculateStationRefuel(shipFuel, maxShipFuel, inventory.energyCell);
+  if (!result.changed) return;
+  inventory.energyCell = result.energyCells; shipFuel = result.fuel;
   refreshStationPanel(); refreshShipyard(); saveGame();
 });
 stationRepairButton.addEventListener('click', () => {
@@ -384,21 +386,21 @@ stationRepairButton.addEventListener('click', () => {
 });
 stationDepositButton.addEventListener('click', () => {
   if (!stationDocked || stationModules.CARGO_VAULT < 1 || rareCargoUsed() < 1) return;
-  stationStorage.xenocrystal += inventory.xenocrystal; stationStorage.isotope += inventory.isotope; stationStorage.biofibre += inventory.biofibre;
-  inventory.xenocrystal = 0; inventory.isotope = 0; inventory.biofibre = 0;
+  const result = depositStationCargo(inventory, stationStorage);
+  Object.assign(inventory, result.inventory); Object.assign(stationStorage, result.storage);
   refreshStationPanel(); refreshShipyard(); saveGame();
 });
 stationWithdrawButton.addEventListener('click', () => {
   if (!stationDocked || stationModules.CARGO_VAULT < 1) return;
-  let room = Math.max(0, cargoCapacityForClass() - cargoUsed());
-  for (const key of ['xenocrystal', 'isotope', 'biofibre'] as const) {
-    const amount = Math.min(room, stationStorage[key]); inventory[key] += amount; stationStorage[key] -= amount; room -= amount;
-  }
+  const result = withdrawStationCargo(inventory, stationStorage, cargoCapacityForClass() - cargoUsed());
+  Object.assign(inventory, result.inventory); Object.assign(stationStorage, result.storage);
   refreshStationPanel(); refreshShipyard(); saveGame();
 });
 stationResearchButton.addEventListener('click', () => {
-  if (!stationDocked || stationModules.SCIENCE_LAB < 1 || stationStorage.xenocrystal < 2 || stationStorage.isotope < 2) return;
-  stationStorage.xenocrystal -= 2; stationStorage.isotope -= 2; researchPoints += 8;
+  if (!stationDocked || stationModules.SCIENCE_LAB < 1) return;
+  const result = analyseStationSamples(stationStorage);
+  if (!result) return;
+  Object.assign(stationStorage, result.storage); researchPoints += result.researchAwarded;
   refreshCivilization(); refreshStationPanel(); saveGame();
 });
 document.querySelector<HTMLButtonElement>('#station-undock')!.addEventListener('click', () => {
