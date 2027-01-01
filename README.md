@@ -25,3 +25,5 @@ This is an initial playable environment prototype, not a finished AAA game. Char
 TypeScript checks are intentionally scoped to the active Three.js entry points while the previous experimental systems are migrated or retired.
 
 The active scene owns a non-null fog reference for strict TypeScript compatibility.
+
+Fog colour is shared directly with the scene background to satisfy strict nullability checks.
