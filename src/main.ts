@@ -219,7 +219,11 @@ function showPlanetSurface() {
   lookHint.textContent = 'DRAG TO LOOK';
   surfaceAction.textContent = 'TAKE OFF'; surfaceAction.classList.add('visible');
   document.querySelector('#landing-readout')!.textContent = 'LANDED: ' + selectedDestination + ' · BIOME ' + surfaceBiome + ' · SCAN AND COLLECT LOCAL RESOURCES';
-  if (temporalEra === 'PAST' || temporalEra === 'FUTURE') createTemporalLandmark(temporalEra);
+  if (temporalEra === 'PAST' || temporalEra === 'FUTURE') {
+    const terrain = activeSurface.group.children.find(child => child.name === 'PROCEDURAL BIOME TERRAIN') as THREE.Mesh | undefined;
+    if (terrain && terrain.material instanceof THREE.MeshStandardMaterial) terrain.material.color.setHex(temporalEra === 'PAST' ? 0xb78a56 : 0x7ab8cf);
+    createTemporalLandmark(temporalEra);
+  }
 }
 surfaceAction.addEventListener('click', () => {
   if (view === 'surface' && ship) {
@@ -636,7 +640,9 @@ function animate() {
     hemi.intensity = 0.85 + (Math.sin(elapsed * 0.018) + 1) * 0.4;
     if (view === 'earth' && temporalEra !== 'PARADOX') {
       const phase = (Math.sin(elapsed * 0.018) + 1) * 0.5;
-      fog.color.setRGB(0.12 + phase * 0.48, 0.2 + phase * 0.5, 0.25 + phase * 0.53);
+      if (temporalEra === 'PAST') fog.color.setRGB(0.32 + phase * 0.32, 0.24 + phase * 0.25, 0.13 + phase * 0.16);
+      else if (temporalEra === 'FUTURE') fog.color.setRGB(0.08 + phase * 0.18, 0.28 + phase * 0.32, 0.42 + phase * 0.38);
+      else fog.color.setRGB(0.12 + phase * 0.48, 0.2 + phase * 0.5, 0.25 + phase * 0.53);
       scene.background = fog.color;
     }
   } else {
