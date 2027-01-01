@@ -18,7 +18,7 @@ This document covers the **Earth surface environment**. It does not own the sepa
 | `src/main.ts` | Creates `EARTH FRONTIER`, attaches terrain/water/foliage/sky, configures scene renderer and lighting, and owns the main render loop. |
 | `src/world/earth-quality.ts` | Low/medium/high budgets for terrain segments, shadow maps, anisotropy, foliage instances and pixel ratio. |
 | `src/world/terrain.ts` | Deterministic height field, generated ground albedo/normal maps, tiled biome terrain, animated cloud-shadow cue, depth-tinted lake/shader shoreline and instanced far-LOD foliage. |
-| `src/world/earth-vegetation.ts` | Loads the authored CC0 tree GLB, creates near-range InstancedMesh batches, and applies camera-distance LOD shader gates. |\n| `src/world/forest-floor.ts` | Adds deterministic instanced grass, ferns, stones and fallen timber, plus grass wind animation. |
+| `src/world/earth-vegetation.ts` | Loads four authored CC0 tree species (ash, rowan, Norway spruce and hazel), creates near-range InstancedMesh batches, and applies camera-distance LOD shader gates. |\n| `src/world/forest-floor.ts` | Adds deterministic instanced grass, ferns, stones and fallen timber, plus grass wind animation. |
 | `src/world/earth-sky.ts` | Atmospheric sky dome, sun/horizon/zenith colors and animated procedural cloud uniforms. |
 | `src/style.css` | Full-screen canvas layout and responsive HUD overlays; not responsible for 3D environment geometry. |
 | `tests/earth-sky.test.mjs` | Node test for the sky dome mesh, shader material and render-state configuration. |
@@ -183,3 +183,14 @@ Implementation: `src/world/forest-floor.ts`. The module adds four InstancedMesh 
 Focused test: `tests/forest-floor.test.mjs`. This validates the four instanced batches, non-empty geometry, and the grass wind uniform. It does not validate the appearance on a physical phone.
 
 **Visual limitation:** This is a procedural geometry scatter pass, not scanned vegetation. Grass and fern shapes are still stylized; rocks and logs are lightweight geometry. This upgrade improves ground-plane density and silhouette variety, but does not by itself make the environment photorealistic. The Android visual/performance acceptance gate remains open.
+
+
+## 12. Multi-species authored tree LOD
+
+The near-range tree layer now loads four separate CC0 GLB species from the Dense Temperate Forest Flora pack: old ash, old rowan, mature Norway spruce and mature hazel. Their embedded glTF materials and textures are retained. Each species receives its own deterministic placement seed and scale range; all four share a maximum combined budget of 180 tree instances on the mobile baseline. The existing clustered canopy remains the far-range fallback.
+
+Asset catalogue: [Dense Temperate Forest Flora](https://3dassets.dev/packs/dense-temperate-forest-flora). The pack contains 125 separate GLB assets and is published under CC0 1.0 Universal. Individual model URLs and source pages are declared in `EARTH_TREE_SPECIES` in `src/world/earth-vegetation.ts`.
+
+Focused coverage in `tests/earth-foliage.test.mjs` verifies the four-species manifest, CC0 source host, and aggregate 180-instance budget. It does not download or render the remote GLBs in CI. Runtime loading remains asynchronous and failure-isolated: if one model cannot load, other species and the far LOD continue to work.
+
+**Fidelity note:** this pack is explicitly faceted low-poly geometry, not photogrammetry or photoreal hero vegetation. The change improves species diversity and silhouette variation while retaining a low mobile triangle budget. It does not close the visual acceptance gate.
