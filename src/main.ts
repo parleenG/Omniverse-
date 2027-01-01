@@ -7,7 +7,7 @@ import { SHIP_BLUEPRINTS, STARTER_BLUEPRINT_ID, getShipBlueprint, getMaterialSea
 import { enableFrustumCulling, markInstancedRenderables } from './game/render-optimization';
 import { createBlueprintPreview } from './game/ship-preview';
 import { createOrbitalStation, STATION_MODULES, canDockAtStation, canRepairAtStation, calculateStationRefuel, depositStationCargo, withdrawStationCargo, analyseStationSamples, canBuildStationModule, purchaseStationModule, type StationModuleCounts, type StationModuleId } from './game/orbital-station';
-import { readJsonSave, readStorageString, writeJsonSave, sanitizeNumericRecord, sanitizeNumberMap, sanitizeNestedNumberMap, sanitizeIndexArray, sanitizeIndexMap, sanitizeStringArray, sanitizeConfiguration, sanitizeFleetShipStates } from './game/local-save';
+import { readJsonSave, readStorageString, writeJsonSave, sanitizeNumericRecord, sanitizeNumberMap, sanitizeNestedNumberMap, sanitizeIndexArray, sanitizeIndexMap, sanitizeStringArray, sanitizeConfiguration, sanitizeFleetShipStates, chooseVersionedSave } from './game/local-save';
 import { advanceFirstExpedition, getFirstExpeditionObjective, getFirstExpeditionEngineerDialogue, normalizeFirstExpeditionState, type FirstExpeditionEvent, type FirstExpeditionState } from './game/first-expedition';
 import { advanceWorkshopConstruction, canDepositWorkshopMaterials, depositWorkshopMaterials, workshopMaterialsReady } from './game/workshop';
 import './style.css';
@@ -202,13 +202,18 @@ type OmniverseSave = {
   pendingShipClass?: ShipClass;
   pendingShipConfiguration?: ShipConfiguration;
   firstExpedition?: unknown;
+  schemaVersion?: number;
 };
-const SAVE_KEY = 'omniverse-chronicles-save-v1';
+const SAVE_KEY = 'omniverse-chronicles-save-v2';
+const LEGACY_SAVE_KEY = 'omniverse-chronicles-save-v1';
 let collectedSurface: Record<string, number[]> = {};
 let collectedEarth: number[] = [];
 let expeditionSamples: Record<string, number> = {};
 let completedExpeditions: string[] = [];
-const saveSnapshot = readJsonSave<OmniverseSave>(SAVE_KEY);
+const currentSaveSnapshot = readJsonSave<OmniverseSave>(SAVE_KEY);
+const legacySaveSnapshot = readJsonSave<OmniverseSave>(LEGACY_SAVE_KEY);
+const selectedSave = chooseVersionedSave(currentSaveSnapshot, legacySaveSnapshot, 2);
+const saveSnapshot = selectedSave.snapshot;
 let firstExpeditionState = normalizeFirstExpeditionState(saveSnapshot.firstExpedition);
 Object.assign(inventory, sanitizeNumericRecord(saveSnapshot.inventory, Object.keys(inventory) as (keyof typeof inventory)[], 1_000_000));
 selectedBlueprintId = SHIP_BLUEPRINTS.some(blueprint => blueprint.id === saveSnapshot.selectedBlueprintId) ? saveSnapshot.selectedBlueprintId! : STARTER_BLUEPRINT_ID;
@@ -296,7 +301,7 @@ function recordFirstExpeditionEvent(event: FirstExpeditionEvent) {
 function saveGame() {
   syncActiveFleetState();
   const saved = writeJsonSave<OmniverseSave>(SAVE_KEY, {
-    inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
+    schemaVersion: 2, inventory, researchPoints, civilizationTier, temporalEra, timelineBranch,
     collectedEarth,
     collectedSurface, expeditionSamples, completedExpeditions, shipClass, infrastructure,
     shipFuel, shipEngineTier, fuelTankTier, scannerTier, shipBuilt, suitTier, suitIntegrity, hullIntegrity,
@@ -1583,7 +1588,7 @@ function animate() {
 }
 refreshFirstExpeditionObjective();
 const initialSaveStatus = document.querySelector<HTMLElement>('#save-status');
-if (initialSaveStatus && Object.keys(saveSnapshot).length > 0) initialSaveStatus.textContent = 'LOCAL SAVE · RESTORED';
+if (initialSaveStatus && Object.keys(saveSnapshot).length > 0) initialSaveStatus.textContent = selectedSave.migrated ? 'LOCAL SAVE · MIGRATED' : 'LOCAL SAVE · RESTORED';
 animate();
 setTimeout(() => loading.classList.add('done'), 700);
 setTimeout(() => loading.remove(), 1600);
