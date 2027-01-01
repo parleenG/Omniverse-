@@ -10,6 +10,24 @@ export function earthTerrainColorAt(height:number,slope:number):THREE.Color{
   const high=THREE.MathUtils.smoothstep(height,20,34);
   return grass.lerp(dryGrass,dry).lerp(rock,THREE.MathUtils.clamp(slope*.9,0,.88)).lerp(alpine,high*.82);
 }
+
+/** Creates the shared Earth ground material with a bounded procedural cloud-shadow cue. */
+export function createEarthTerrainMaterial(texture:THREE.Texture,normalMap:THREE.Texture):THREE.MeshStandardMaterial{
+  const material=new THREE.MeshStandardMaterial({map:texture,normalMap,normalScale:new THREE.Vector2(.42,.42),vertexColors:true,roughness:.88});
+  material.userData.cloudShadowTime=0;
+  material.onBeforeCompile=(shader)=>{
+    shader.uniforms.uEarthCloudTime={value:material.userData.cloudShadowTime as number};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec2 vEarthWorldXZ;');
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvEarthWorldXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform float uEarthCloudTime;\\nvarying vec2 vEarthWorldXZ;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float cloudShadowPattern=sin(vEarthWorldXZ.x*.013+sin(vEarthWorldXZ.y*.021+uEarthCloudTime*.012))*cos(vEarthWorldXZ.y*.018+sin(vEarthWorldXZ.x*.009-uEarthCloudTime*.008));
+      float cloudShadowMask=smoothstep(-.18,.58,cloudShadowPattern);
+      diffuseColor.rgb*=1.0-cloudShadowMask*.105;`);
+    material.userData.cloudShadowUniform=shader.uniforms.uEarthCloudTime;
+  };
+  return material;
+}
 function groundTexture(anisotropy=4){
   const size=512,c=document.createElement('canvas');c.width=c.height=size;
   const ctx=c.getContext('2d')!,img=ctx.createImageData(size,size);
@@ -42,19 +60,7 @@ export function createTerrain(scene:THREE.Group,quality?:EarthQualityProfile){
   const worldSize=420,tilesPerAxis=4,tileSize=worldSize/tilesPerAxis,segments=quality?.terrainSegments??55;
   const texture=groundTexture(quality?.anisotropy??4);
   const normalMap=groundNormalTexture(quality?.anisotropy??4);
-  const material=new THREE.MeshStandardMaterial({map:texture,normalMap,normalScale:new THREE.Vector2(.42,.42),vertexColors:true,roughness:.88});
-  material.userData.cloudShadowTime=0;
-  material.onBeforeCompile=(shader)=>{
-    shader.uniforms.uEarthCloudTime={value:material.userData.cloudShadowTime as number};
-    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec2 vEarthWorldXZ;');
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nvEarthWorldXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform float uEarthCloudTime;\\nvarying vec2 vEarthWorldXZ;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      float cloudShadowPattern=sin(vEarthWorldXZ.x*.013+sin(vEarthWorldXZ.y*.021+uEarthCloudTime*.012))*cos(vEarthWorldXZ.y*.018+sin(vEarthWorldXZ.x*.009-uEarthCloudTime*.008));
-      float cloudShadowMask=smoothstep(-.18,.58,cloudShadowPattern);
-      diffuseColor.rgb*=1.0-cloudShadowMask*.105;`);
-    material.userData.cloudShadowUniform=shader.uniforms.uEarthCloudTime;
-  };
+  const material=createEarthTerrainMaterial(texture,normalMap);
   const terrain=new THREE.Group();terrain.name='EARTH TERRAIN CULLING CELLS';
   // Split the frontier into bounded cells so the renderer can frustum-cull terrain
   // outside the third-person camera view instead of submitting one world-sized mesh.
