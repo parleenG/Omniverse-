@@ -56,6 +56,10 @@ let frames = 0;
 let fpsTime = 0;
 let view: 'earth' | 'cosmos' | 'portal' | 'blackhole' = 'earth';
 let temporalEra = 'PRESENT';
+let selectedDestination = 'EARTH';
+let closeApproach = false;
+let destinationTarget = new THREE.Vector3(28, 0, 0);
+let destinationRadius = 18;
 const fpsLabel = document.querySelector('#fps')!;
 const worldLabel = document.querySelector('#world-label')!;
 const loading = document.querySelector('#loading')!;
@@ -75,6 +79,24 @@ const civilizationData = [
   ['IX', 'TRANSCENDENT', 'Mythic tier beyond conventional spacetime, identity and material infrastructure.'],
   ['X', 'OMNIPOTENT HYPOTHESIS', 'Purely fictional endpoint: a civilization with effectively unlimited control over all realities.']
 ];
+const destinationList = document.querySelector<HTMLDivElement>('#destination-list')!;
+const destinationReadout = document.querySelector<HTMLDivElement>('#destination-readout')!;
+const destinationTypes: Record<string, string> = { MERCURY:'ROCKY PLANET',VENUS:'VOLCANIC CLOUD WORLD',EARTH:'OCEAN PLANET',MARS:'ARID PLANET',JUPITER:'GAS GIANT',SATURN:'RINGED GAS GIANT',URANUS:'ICE GIANT',NEPTUNE:'ICE GIANT',LUNA:'EARTH MOON',PHOBOS:'MARTIAN MOON',EUROPA:'OCEAN MOON',TITAN:'HYDROCARBON MOON',ENCELADUS:'GEYSER MOON',PLUTO:'DWARF PLANET','TRAPPIST-1E':'EXOPLANET · TEMPERATE','KEPLER-186F':'EXOPLANET · ROCKY',PYROXIS:'EXOPLANET · VOLCANIC',CRYON:'EXOPLANET · ICE',VESPER:'EXOPLANET · TWILIGHT' };
+atlas.destinations.forEach((planet, name) => {
+  const button = document.createElement('button');
+  button.innerHTML = name + '<small>' + (destinationTypes[name] || 'CELESTIAL BODY') + '</small>';
+  button.addEventListener('click', () => {
+    selectedDestination = name;
+    closeApproach = true;
+    destinationTarget.copy(planet.position);
+    const mesh = planet.children[0] as THREE.Mesh;
+    destinationRadius = (mesh.geometry as THREE.SphereGeometry).parameters.radius;
+    destinationList.querySelectorAll('button').forEach(item => item.classList.toggle('selected', item === button));
+    destinationReadout.textContent = 'NAV LOCK: ' + name + ' · CLOSE APPROACH INITIATED';
+    setView('cosmos');
+  });
+  destinationList.append(button);
+});
 const civList = document.querySelector('#civilization-list')!;
 civilizationData.forEach(([level, name, description]) => {
   const row = document.createElement('div');
@@ -91,9 +113,9 @@ function setView(next: typeof view) {
   scene.fog = isEarth ? fog : null;
   const navButtons = document.querySelectorAll<HTMLButtonElement>('[data-view]');
   navButtons.forEach(button => button.classList.toggle('active', button.dataset.view === next || (next === 'portal' && button.dataset.view === 'portal') || (next === 'blackhole' && button.dataset.view === 'blackhole')));
-  controlHint.textContent = isEarth ? 'DRAG TO LOOK · LEFT STICK TO MOVE' : 'EXPLORE THE CELESTIAL ATLAS';
+  controlHint.textContent = isEarth ? 'DRAG TO LOOK · LEFT STICK TO MOVE' : closeApproach && next === 'cosmos' ? 'CELESTIAL CLOSE APPROACH · DRAG TO ORBIT' : 'EXPLORE THE CELESTIAL ATLAS';
   lookHint.textContent = isEarth ? 'TOUCH TO LOOK' : 'DRAG TO ORBIT';
-  worldLabel.textContent = isEarth ? 'EARTH · FRONTIER BIOME' : next === 'portal' ? 'WORMHOLE · CHRONO GATE' : next === 'blackhole' ? 'SINGULARITY · EVENT HORIZON' : 'LOCAL GROUP · SOLAR SYSTEM';
+  worldLabel.textContent = isEarth ? 'EARTH · FRONTIER BIOME' : next === 'portal' ? 'WORMHOLE · CHRONO GATE' : next === 'blackhole' ? 'SINGULARITY · EVENT HORIZON' : closeApproach ? selectedDestination + ' · CELESTIAL APPROACH' : 'LOCAL GROUP · CELESTIAL ATLAS';
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button => {
@@ -173,8 +195,9 @@ function animate() {
       desiredTarget.set(-48, 5, -32);
       desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 27, desiredTarget.y + 8 + controls.pitch * 12, desiredTarget.z + Math.cos(controls.yaw) * 27);
     } else {
-      desiredTarget.set(20, 0, 0);
-      desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * 190, desiredTarget.y + 86 + controls.pitch * 55, desiredTarget.z + Math.cos(controls.yaw) * 190);
+      desiredTarget.copy(closeApproach ? destinationTarget : new THREE.Vector3(90, 0, 0));
+      const orbitDistance = closeApproach ? Math.max(destinationRadius * 4.8, 7) : 300;
+      desiredPosition.set(desiredTarget.x + Math.sin(controls.yaw) * orbitDistance, desiredTarget.y + (closeApproach ? destinationRadius * 1.7 : 105) + controls.pitch * (closeApproach ? destinationRadius * 2 : 65), desiredTarget.z + Math.cos(controls.yaw) * orbitDistance);
     }
   }
   camera.position.lerp(desiredPosition, 1 - Math.pow(0.001, dt));
