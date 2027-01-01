@@ -37,11 +37,23 @@ const planetSpecs = [
 function makePlanet(spec: typeof planetSpecs[number]) {
   const group = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ color: spec.color, roughness: spec.roughness, metalness: 0.02 });
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 48, 32), material);
-  sphere.name = spec.name;
-  sphere.castShadow = true;
-  sphere.receiveShadow = true;
-  group.add(sphere);
+  // Distance-based geometry LOD: preserve silhouette nearby, reduce vertex work at interplanetary zoom.
+  const lod = new THREE.LOD();
+  const high = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 48, 32), material);
+  const medium = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 24, 16), material);
+  const low = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 12, 8), material);
+  high.name = spec.name;
+  for (const level of [high, medium, low]) {
+    level.castShadow = true;
+    level.receiveShadow = true;
+    level.frustumCulled = true;
+  }
+  lod.addLevel(high, 0);
+  lod.addLevel(medium, 110);
+  lod.addLevel(low, 300);
+  lod.name = spec.name + ' · DISTANCE LOD';
+  group.userData.radius = spec.radius;
+  group.add(lod);
   if (spec.name === 'SATURN') {
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(spec.radius * 1.35, spec.radius * 2.25, 96),
