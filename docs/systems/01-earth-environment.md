@@ -42,9 +42,11 @@ Related but separately owned:
 - A 300 × 90 subdivided plane is displaced with low-amplitude geometric waves.
 - A generated 128 × 128 DataTexture supplies wave-normal detail.
 - The physical material uses a water-like IOR (1.333), clearcoat, low roughness, transparency and a blue-green base color.
-- The lake is currently a fixed scene feature named `Frontier lake`.
+- The lake is a scene feature named `Frontier lake`.
+- `updateWater(water, elapsedSeconds)` scrolls the existing repeating normal map using absolute elapsed time. It does not rebuild geometry or add draw calls.
+- `src/main.ts` retains the returned lake mesh and calls the update from the existing animation loop.
 
-**Known gap:** The current lake geometry is static after creation. It has wave shape and normal detail, but no verified time-driven wave animation, shoreline foam, depth-based color, reflection capture or refraction pipeline.
+**Known gap:** The geometry itself remains static. The normal-map flow gives a moving surface-detail cue, but it is not a full simulated wave field and does not yet provide shoreline foam, depth-based color, reflection capture or refraction.
 
 ### 3.3 Foliage
 
@@ -87,8 +89,9 @@ The active render loop is in `src/main.ts`. Any new animated Earth visual must b
 
 ## 6. Tests and validation
 
-Current focused automated test:
+Current focused automated tests:
 - `tests/earth-sky.test.mjs` verifies the sky dome is a Mesh with ShaderMaterial, expected name, disabled depth writing, disabled frustum culling and sun-direction shader input.
+- `tests/earth-water.test.mjs` verifies the lake's physical material, repeating DataTexture normal map, scene attachment, deterministic time-driven offset and invalid-time handling.
 
 Current validation limitations:
 - There is no dedicated Node test for CanvasTexture ground albedo/normal generation, because those functions require browser Canvas APIs.
@@ -116,7 +119,7 @@ npm run build
 
 The Earth environment is not yet photorealistic. The next focused implementation steps for this system are:
 
-1. Add a deterministic, time-driven water surface update (small shader/uniform update; retain the existing physical material and geometry).
+1. [x] Add deterministic time-driven normal-map flow to the lake while retaining its existing physical material and geometry.
 2. Improve water depth/shoreline treatment and reflection approximation within mobile GPU limits.
 3. Add controlled wind motion to foliage without converting instanced foliage into per-object draw calls.
 4. Add weather presentation with layered cloud/shadow cues and local atmospheric grading; keep weather simulation ownership documented separately.
