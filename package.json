@@ -28,7 +28,6 @@
     "three-mesh-bvh": "^0.10.1",
     "three-geospatial": "^0.6.3",
     "three-player-controller": "^0.0.3",
-    "ossos": "^0.9.1",
     "weedsjs": "^0.9.1",
     "procedural-planets": "^0.7.0",
     "tinyplanet": "^0.16.7",
