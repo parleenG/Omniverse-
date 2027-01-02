@@ -15,7 +15,7 @@ export class MobileControls {
 
   constructor() {
     const jumpButton = document.querySelector<HTMLElement>('#jump-button');
-    jumpButton?.addEventListener('pointerdown', event => { event.preventDefault(); this.jumpHeld = true; });
+    jumpButton?.addEventListener('pointerdown', event => { event.preventDefault(); jumpButton.setPointerCapture(event.pointerId); this.jumpHeld = true; });
     const releaseJump = () => { this.jumpHeld = false; };
     jumpButton?.addEventListener('pointerup', releaseJump);
     jumpButton?.addEventListener('pointercancel', releaseJump);
@@ -39,7 +39,7 @@ export class MobileControls {
     this.joy.addEventListener('pointercancel', end);
     window.addEventListener('pointerdown', event => {
       const target = event.target as HTMLElement;
-      if (event.clientX > innerWidth * 0.42 && !target.closest('#joystick, .nav, .panel, .flight-controls, .surface-action')) {
+      if (event.clientX > innerWidth * 0.42 && !target.closest('#joystick, #jump-button, .nav, .panel, .flight-controls, .surface-action')) {
         this.lookId = event.pointerId;
         this.lastX = event.clientX;
         this.lastY = event.clientY;
@@ -57,6 +57,7 @@ export class MobileControls {
     window.addEventListener('pointercancel', stop);
     window.addEventListener('keydown', event => this.keys.add(event.key.toLowerCase()));
     window.addEventListener('keyup', event => this.keys.delete(event.key.toLowerCase()));
+    window.addEventListener('blur', () => { this.keys.clear(); this.jumpHeld = false; this.lookId = null; this.joyId = null; this.move.set(0, 0); this.knob.style.transform = 'translate(0,0)'; });
   }
 
   private updateJoy(event: PointerEvent) {
@@ -78,5 +79,5 @@ export class MobileControls {
 
   get boosting() { return this.keys.has('shift'); }
   get braking() { return this.keys.has(' '); }
-  get jumpPressed() { return this.jumpHeld || this.keys.has('j'); }
+  get jumpPressed() { return this.jumpHeld || this.keys.has('j') || this.keys.has(' '); }
 }
