@@ -96,6 +96,8 @@ export interface ThreeRendererConfig {
   toneMapping?: THREE.ToneMapping;
   toneMappingExposure?: number;
   colorSpace?: THREE.ColorSpace;
+  scene?: THREE.Scene;
+  camera?: THREE.PerspectiveCamera;
 }
 
 export class ThreeRenderer {
@@ -149,16 +151,11 @@ export class ThreeRenderer {
     }
 
     // Create scene
-    this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x000000);
+    this.scene = config.scene ?? new THREE.Scene();
+    if (!config.scene) this.scene.background = new THREE.Color(0x000000);
 
-    // Create camera
-    this.camera = new THREE.PerspectiveCamera(
-      75,
-      config.width / config.height,
-      0.1,
-      10000
-    );
+    // Use the active game scene/camera when supplied, avoiding a disconnected renderer.
+    this.camera = config.camera ?? new THREE.PerspectiveCamera(75, config.width / config.height, 0.1, 10000);
 
     // Create clock for timing
     this.clock = new THREE.Clock();

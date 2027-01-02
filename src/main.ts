@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ThreeRenderer } from './renderer/three-integration';
 import { createTerrain, createWater, createFoliage, heightAt, updateWater, updateFoliageWind, updateEarthCloudShadows } from './world/terrain';
 import { createEarthSkyDome, updateEarthWeather } from './world/earth-sky';
 import { getEarthQualityProfile } from './world/earth-quality';
@@ -32,14 +33,11 @@ const earthQuality = getEarthQualityProfile(mobileGPU ? 'medium' : 'high');
 const qualityCap = earthQuality.pixelRatioCap;
 let renderScale = Math.min(devicePixelRatio, qualityCap);
 let qualitySampleTime = 0;
-const renderer = new THREE.WebGLRenderer({ antialias: !mobileGPU, powerPreference: 'high-performance', stencil: false, depth: true });
-renderer.setPixelRatio(renderScale);
-renderer.setSize(innerWidth, innerHeight);
+const renderCanvas = document.createElement('canvas');
+const renderingArchitecture = new ThreeRenderer({ canvas: renderCanvas, width: innerWidth, height: innerHeight, pixelRatio: renderScale, antialias: !mobileGPU, powerPreference: 'high-performance', enablePostProcessing: false, enableParticles: false, scene, camera, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08, colorSpace: THREE.SRGBColorSpace });
+const renderer = renderingArchitecture.renderer;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
 app.prepend(renderer.domElement);
 void applyPolyHavenForestLighting(scene,renderer);
 
@@ -65,11 +63,38 @@ const earthSky = createEarthSkyDome();
 earthWorld.add(earthSky);
 const earthAtmosphere = createEarthAtmosphereEffects(earthWorld, earthQuality);
 
+// Procedural articulated explorer: reusable geometry, joint pivots and deterministic gait.
 const player = new THREE.Group();
-const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 0.95, 5, 8), new THREE.MeshStandardMaterial({ color: 0x263c43, roughness: 0.72, metalness: 0.12 }));
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 10), new THREE.MeshStandardMaterial({ color: 0xb5a58e, roughness: 0.8 }));
-body.position.y = 1.1; body.castShadow = true; head.position.y = 2;
-player.add(body, head);
+player.name = 'PLAYER · ARTICULATED EXPLORER';
+const suitMat = new THREE.MeshStandardMaterial({ color: 0x263c43, roughness: 0.48, metalness: 0.32 });
+const armorMat = new THREE.MeshStandardMaterial({ color: 0x526c70, roughness: 0.38, metalness: 0.58 });
+const visorMat = new THREE.MeshPhysicalMaterial({ color: 0x102d3a, metalness: 0.82, roughness: 0.16, clearcoat: 1, emissive: 0x0b5364, emissiveIntensity: 0.22 });
+const skinMat = new THREE.MeshStandardMaterial({ color: 0xb5a58e, roughness: 0.82 });
+const limbGeo = new THREE.CapsuleGeometry(0.13, 0.48, 4, 8);
+const jointGeo = new THREE.SphereGeometry(0.15, 12, 10);
+function characterMesh(geometry: THREE.BufferGeometry, material: THREE.Material, position: THREE.Vector3, parent: THREE.Object3D) {
+ const mesh = new THREE.Mesh(geometry, material); mesh.position.copy(position); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+}
+const torso = characterMesh(new THREE.CapsuleGeometry(0.34,0.58,6,12), armorMat, new THREE.Vector3(0,1.18,0), player);
+const chest = characterMesh(new THREE.BoxGeometry(0.56,0.32,0.28), suitMat, new THREE.Vector3(0,1.42,-0.02), player);
+const pack = characterMesh(new THREE.BoxGeometry(0.48,0.62,0.22), suitMat, new THREE.Vector3(0,1.32,0.29), player);
+const headRig = new THREE.Group(); headRig.position.set(0,1.82,0); player.add(headRig);
+characterMesh(new THREE.SphereGeometry(0.235,16,12), skinMat, new THREE.Vector3(0,0.12,0), headRig);
+characterMesh(new THREE.SphereGeometry(0.205,16,12), visorMat, new THREE.Vector3(0,0.13,-0.105), headRig);
+const limbPivots: THREE.Group[] = [];
+for (const side of [-1,1]) {
+ const arm = new THREE.Group(); arm.position.set(side*0.43,1.52,0); player.add(arm); limbPivots.push(arm);
+ characterMesh(limbGeo, suitMat, new THREE.Vector3(0,-0.29,0), arm);
+ characterMesh(jointGeo, armorMat, new THREE.Vector3(0,-0.55,0), arm);
+ const leg = new THREE.Group(); leg.position.set(side*0.19,0.83,0); player.add(leg); limbPivots.push(leg);
+ characterMesh(limbGeo, armorMat, new THREE.Vector3(0,-0.34,0), leg);
+ characterMesh(new THREE.BoxGeometry(0.25,0.13,0.4), suitMat, new THREE.Vector3(0,-0.66,-0.09), leg);
+}
+const playerVelocity = new THREE.Vector3();
+let playerVerticalVelocity = 0;
+let playerGrounded = true;
+let playerGait = 0;
+const playerForward = new THREE.Vector3(0,0,-1);
 player.position.set(0, heightAt(0, 0), 0);
 earthWorld.add(player);
 
@@ -1453,9 +1478,30 @@ function animate() {
         }
       }
     } else if (view === 'earth') {
-      player.position.addScaledVector(velocity, dt * 10);
-      player.position.y = heightAt(player.position.x, player.position.z);
+      // Grounded character controller: acceleration, drag, gravity, terrain contact and jump.
+      const desiredVelocity = velocity.clone().multiplyScalar(5.6);
+      const response = input.lengthSq() > 0.001 ? 13.5 : 9.0;
+      playerVelocity.x = THREE.MathUtils.damp(playerVelocity.x, desiredVelocity.x, response, dt);
+      playerVelocity.z = THREE.MathUtils.damp(playerVelocity.z, desiredVelocity.z, response, dt);
+      playerVerticalVelocity -= 19.2 * dt;
+      if ((controls as any).jumpPressed && playerGrounded) { playerVerticalVelocity = 7.2; playerGrounded = false; }
+      player.position.x += playerVelocity.x * dt;
+      player.position.z += playerVelocity.z * dt;
+      player.position.y += playerVerticalVelocity * dt;
+      const groundY = heightAt(player.position.x, player.position.z);
+      if (player.position.y <= groundY) { player.position.y = groundY; playerVerticalVelocity = 0; playerGrounded = true; }
       player.rotation.y = controls.yaw;
+      const horizontalSpeed = Math.hypot(playerVelocity.x, playerVelocity.z);
+      playerGait += dt * (3.2 + horizontalSpeed * 1.65);
+      const gaitWeight = THREE.MathUtils.clamp(horizontalSpeed / 2.4, 0, 1);
+      limbPivots[0].rotation.x = Math.sin(playerGait) * 0.58 * gaitWeight;
+      limbPivots[2].rotation.x = -Math.sin(playerGait) * 0.58 * gaitWeight;
+      limbPivots[1].rotation.x = -Math.sin(playerGait) * 0.72 * gaitWeight;
+      limbPivots[3].rotation.x = Math.sin(playerGait) * 0.72 * gaitWeight;
+      torso.rotation.z = -playerVelocity.x * 0.025;
+      torso.rotation.x = -Math.min(horizontalSpeed, 5) * 0.018;
+      player.position.y += playerGrounded ? Math.abs(Math.sin(playerGait * 2)) * gaitWeight * 0.035 : 0;
+      headRig.rotation.y = Math.sin(elapsed * 0.32) * 0.035;
       for (const pickup of pickups) {
         pickup.rotation.y += dt * 0.8;
         pickup.position.y += Math.sin(elapsed * 1.8 + pickup.userData.phase) * dt * 0.12;
