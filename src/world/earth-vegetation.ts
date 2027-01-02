@@ -42,7 +42,7 @@ function setDistanceLod(
     shader.uniforms.uFoliageWindTime = { value: material.userData.windTime as number ?? 0 };
     shader.vertexShader = shader.vertexShader.replace(
       '#include <common>',
-      '#include <common>\\nuniform float uFoliageWindTime;\\nvarying vec3 vEarthTreeWorldPosition;'
+      '#include <common>\nuniform float uFoliageWindTime;\nvarying vec3 vEarthTreeWorldPosition;'
     );
     shader.vertexShader = shader.vertexShader.replace(
       '#include <begin_vertex>',
