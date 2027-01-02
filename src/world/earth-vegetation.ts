@@ -13,7 +13,7 @@ export const EARTH_TREE_MODEL_URL =
 export const EARTH_TREE_ASSET_LICENSE = 'CC0 1.0 Universal';
 export const EARTH_TREE_ASSET_SOURCE =
   'https://3dassets.dev/assets/dense-temperate-forest-flora-ash-old-0214e9a7';
-export const EARTH_TREE_NEAR_LOD_DISTANCE = 112;
+export const EARTH_TREE_NEAR_LOD_DISTANCE = 100;
 
 export const EARTH_TREE_SPECIES = [
   { name: 'Ash · old', url: EARTH_TREE_MODEL_URL, source: EARTH_TREE_ASSET_SOURCE, count: 58, seed: 1, min: 0.48, max: 0.68 },
