@@ -13,7 +13,7 @@ export const EARTH_TREE_MODEL_URL =
 export const EARTH_TREE_ASSET_LICENSE = 'CC0 1.0 Universal';
 export const EARTH_TREE_ASSET_SOURCE =
   'https://3dassets.dev/assets/dense-temperate-forest-flora-ash-old-0214e9a7';
-export const EARTH_TREE_NEAR_LOD_DISTANCE = 72;
+export const EARTH_TREE_NEAR_LOD_DISTANCE = 112;
 
 export const EARTH_TREE_SPECIES = [
   { name: 'Ash · old', url: EARTH_TREE_MODEL_URL, source: EARTH_TREE_ASSET_SOURCE, count: 58, seed: 1, min: 0.48, max: 0.68 },
@@ -81,10 +81,10 @@ function makeTreePlacements(limit: number, seed = 0, minScale = 0.48, maxScale =
   scale: THREE.Vector3;
 }> {
   const candidates: Array<{x:number;z:number;y:number;priority:number}> = [];
-  for (let x = -190; x <= 190; x += 12) {
-    for (let z = -190; z <= 190; z += 12) {
-      const px = x + (hash(x + seed * 17, z - seed * 11) - 0.5) * 8;
-      const pz = z + (hash(z + seed * 13, x - seed * 7) - 0.5) * 8;
+  for (let x = -190; x <= 190; x += 8) {
+    for (let z = -190; z <= 190; z += 8) {
+      const px = x + (hash(x + seed * 17, z - seed * 11) - 0.5) * 6;
+      const pz = z + (hash(z + seed * 13, x - seed * 7) - 0.5) * 6;
       if (Math.abs(px + pz * 0.22) < 42 || hash(px + seed, pz - seed) < 0.34) continue;
       const y = heightAt(px, pz);
       if (y < 1.5) continue;
@@ -111,13 +111,14 @@ function makeTreePlacements(limit: number, seed = 0, minScale = 0.48, maxScale =
  * Loads a small family of authored CC0 woodland species. Every species is
  * instanced independently, retaining the source GLB's embedded PBR materials.
  * Individual failures are isolated so a missing CDN asset never blocks the
- * remaining trees or the procedural far LOD.
+ * remaining trees or the procedural far LOD. The authored near field is kept
+ * deliberately dense so the player does not see a sparse ring of hero trees.
  */
 export async function addAuthoredEarthTreeLod(
   foliageGroup: THREE.Group,
   quality?: EarthQualityProfile
 ): Promise<number> {
-  const budget = Math.min(quality?.foliageInstances ?? 420, 180);
+  const budget = Math.min(quality?.foliageInstances ?? 420, 540);
   const species = EARTH_TREE_SPECIES;
   const totalRequested = species.reduce((sum, item) => sum + item.count, 0);
   const scale = budget / totalRequested;
