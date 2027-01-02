@@ -58,6 +58,34 @@ const earthWater = createWater(earthWorld);
 const earthTerrain = earthWorld.getObjectByName('EARTH TERRAIN CULLING CELLS') as THREE.Group;
 const earthFoliage = createFoliage(earthWorld, earthQuality);
 createForestFloorScatter(earthFoliage, earthQuality);
+// Mid-scale geological detail: deterministic instanced basalt, granite and mossy boulders.
+const geologicalDetail = new THREE.Group();
+geologicalDetail.name = 'EARTH · GEOLOGICAL DETAIL';
+const rockGeometries = [new THREE.DodecahedronGeometry(1, 1), new THREE.IcosahedronGeometry(1, 1)];
+const rockMaterials = [
+ new THREE.MeshStandardMaterial({ color: 0x454d49, roughness: 0.94, metalness: 0.04 }),
+ new THREE.MeshStandardMaterial({ color: 0x687064, roughness: 0.98, metalness: 0.02 })
+];
+let rockSeed = 74291;
+const nextRockRandom = () => { rockSeed = (rockSeed * 1664525 + 1013904223) >>> 0; return rockSeed / 4294967296; };
+for (let kind = 0; kind < rockGeometries.length; kind++) {
+ const rocks = new THREE.InstancedMesh(rockGeometries[kind], rockMaterials[kind], 180);
+ rocks.name = kind === 0 ? 'BASALT BOULDERS' : 'MOSSY STONE CLUSTERS';
+ rocks.castShadow = true; rocks.receiveShadow = true;
+ const dummy = new THREE.Object3D();
+ for (let i = 0; i < 180; i++) {
+  const angle = nextRockRandom() * Math.PI * 2;
+  const radius = 12 + nextRockRandom() * 115;
+  const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
+  dummy.position.set(x, heightAt(x,z) + 0.15, z);
+  dummy.rotation.set(nextRockRandom()*0.5, nextRockRandom()*Math.PI, nextRockRandom()*0.5);
+  const scale = 0.35 + nextRockRandom() * (kind ? 0.9 : 1.45);
+  dummy.scale.set(scale * (0.8 + nextRockRandom()*0.5), scale * (0.55 + nextRockRandom()*0.55), scale * (0.8 + nextRockRandom()*0.5));
+  dummy.updateMatrix(); rocks.setMatrixAt(i,dummy.matrix);
+ }
+ rocks.instanceMatrix.needsUpdate = true; geologicalDetail.add(rocks);
+}
+earthWorld.add(geologicalDetail);
 void addAuthoredEarthTreeLod(earthFoliage, earthQuality);
 const earthSky = createEarthSkyDome();
 earthWorld.add(earthSky);

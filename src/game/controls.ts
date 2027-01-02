@@ -71,4 +71,5 @@ export class MobileControls {
 
   get boosting() { return this.keys.has('shift'); }
   get braking() { return this.keys.has(' '); }
+  get jumpPressed() { return this.keys.has(' '); }
 }
