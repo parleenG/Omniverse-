@@ -3,7 +3,7 @@
  * Deterministic, immutable operations with broad phase acceleration.
  */
 
-import { Vec3, Quat, dot, length, normalize, sub, add, scale, cross, distanceSq, rotateVec3, mat3MulVec3 } from './vector3.js';
+import { Vec3, Quat, Mat3, dot, length, normalize, sub, add, scale, cross, distanceSq, rotateVec3, mat3MulVec3, mat3FromQuat } from './vector3.js';
 import { Collider, AABB, BoundingSphere } from './collider.js';
 import { RigidBody } from './rigid-body.js';
 import { PhysicsWorldState } from './physics-world.js';
@@ -166,7 +166,7 @@ function raycastSphere(
   options: RaycastOptions
 ): RaycastHit | null {
   const center = collider.worldTransform.position;
-  const radius = collider.radius;
+  const radius = collider.radius!;
 
   const oc = sub(rayOrigin, center);
   const b = dot(oc, rayDir);
@@ -206,7 +206,7 @@ function raycastBox(
   body: RigidBody,
   options: RaycastOptions
 ): RaycastHit | null {
-  const halfExtents = collider.halfExtents;
+  const halfExtents = collider.halfExtents!;
   const center = collider.worldTransform.position;
   const rotation = collider.worldTransform.rotation;
 
@@ -288,9 +288,9 @@ function raycastCapsule(
   body: RigidBody,
   options: RaycastOptions
 ): RaycastHit | null {
-  const radius = collider.radius;
-  const halfHeight = collider.halfHeight;
-  const axis = collider.axis;
+  const radius = collider.radius!;
+  const halfHeight = collider.halfHeight!;
+  const axis = collider.axis!;
   const center = collider.worldTransform.position;
   const rotation = collider.worldTransform.rotation;
 
@@ -388,8 +388,8 @@ function raycastPlane(
   body: RigidBody,
   options: RaycastOptions
 ): RaycastHit | null {
-  const worldNormal = rotateVec3(collider.normal, collider.worldTransform.rotation);
-  const worldDistance = collider.distance + dot(worldNormal, collider.worldTransform.position);
+  const worldNormal = rotateVec3(collider.normal!, collider.worldTransform.rotation);
+  const worldDistance = collider.distance! + dot(worldNormal, collider.worldTransform.position);
 
   const denom = dot(worldNormal, rayDir);
 
@@ -726,7 +726,7 @@ function testOverlapSphereCollider(
   switch (collider.type) {
     case 'sphere': {
       const dist = distanceSq(center, collider.worldTransform.position);
-      const r = radius + collider.radius;
+      const r = radius + collider.radius!;
       if (dist >= r * r) return null;
       const d = Math.sqrt(dist);
       const normal = d > 0 ? normalize(sub(collider.worldTransform.position, center)) : { x: 1, y: 0, z: 0 };
@@ -736,7 +736,7 @@ function testOverlapSphereCollider(
       // Transform sphere to box local space
       const invRot = { x: -collider.worldTransform.rotation.x, y: -collider.worldTransform.rotation.y, z: -collider.worldTransform.rotation.z, w: collider.worldTransform.rotation.w };
       const localCenter = rotateVec3(sub(center, collider.worldTransform.position), invRot);
-      const halfExtents = collider.halfExtents;
+      const halfExtents = collider.halfExtents!;
 
       const closest = {
         x: Math.max(-halfExtents.x, Math.min(halfExtents.x, localCenter.x)),
@@ -774,7 +774,7 @@ function testOverlapSphereCollider(
       const axisVec: Vec3 = collider.axis === 0 ? { x: 1, y: 0, z: 0 } : collider.axis === 1 ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 };
       const worldAxis = rotateVec3(axisVec, collider.worldTransform.rotation);
       const capCenter = collider.worldTransform.position;
-      const capHalfHeight = collider.halfHeight;
+      const capHalfHeight = collider.halfHeight!;
 
       // Project sphere center onto capsule axis
       const toCenter = sub(center, capCenter);
@@ -783,7 +783,7 @@ function testOverlapSphereCollider(
       const closestPoint = add(capCenter, scale(worldAxis, clampedProj));
 
       const dist = distanceSq(center, closestPoint);
-      const r = radius + collider.radius;
+      const r = radius + collider.radius!;
       if (dist >= r * r) return null;
 
       const d = Math.sqrt(dist);
@@ -806,13 +806,13 @@ function testOverlapBoxCollider(
   // Simplified - use SAT
   if (collider.type === 'box') {
     // Box vs box SAT (simplified)
-    const result = satBoxBox(halfExtents, rotation, center, collider.halfExtents, collider.worldTransform.rotation, collider.worldTransform.position);
+    const result = satBoxBox(halfExtents, rotation, center, collider.halfExtents!, collider.worldTransform.rotation, collider.worldTransform.position);
     if (result) {
       return { bodyId: body.id, colliderId: collider.id, depth: result.depth, normal: result.normal };
     }
   } else if (collider.type === 'sphere') {
     // Reverse sphere-box
-    const hit = testOverlapSphereCollider(collider.worldTransform.position, collider.radius, {
+    const hit = testOverlapSphereCollider(collider.worldTransform.position, collider.radius!, {
       ...collider,
       type: 'box',
       halfExtents,

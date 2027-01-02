@@ -12,16 +12,26 @@ export interface Collider {
   id: string;
   /** Entity ID this collider belongs to */
   entityId: string;
+  /** Rigid body ID this collider belongs to */
+  bodyId: string;
   /** Collider type */
   type: ColliderType;
   /** Local transform relative to entity */
   localTransform: Transform;
+  /** World-space transform */
+  worldTransform: Transform;
   /** World-space bounding sphere for broad phase */
   worldBounds: BoundingSphere;
+  /** World-space bounding sphere (alias for worldBounds) */
+  worldBoundingSphere: BoundingSphere;
   /** World-space AABB for broad phase */
   worldAABB: AABB;
+  /** Local AABB */
+  localAABB: AABB;
   /** Collision layers */
   layers: number;
+  /** Collision layer (alias for layers) */
+  layer: number;
   /** Collision mask */
   mask: number;
   /** Whether this is a trigger (no physical response) */
@@ -52,6 +62,18 @@ export interface Collider {
   maxHeight?: number;
   /** Scale factor (for heightfield colliders) */
   scale?: Vec3;
+  /** Plane normal (for plane colliders) */
+  normal?: Vec3;
+  /** Distance from origin (for plane colliders) */
+  distance?: number;
+  /** Indices for triangle mesh */
+  indices?: number[];
+  /** Height data (alias for heights) */
+  heightData?: number[];
+  /** Height scale */
+  heightScale?: Vec3;
+  /** BVH for mesh collision */
+  bvh?: any;
 }
 
 /** Collider types */
@@ -189,22 +211,28 @@ export function createSphereCollider(
   entityId: string,
   radius: number,
   localTransform: Transform = createTransform(),
-  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material'>> = {}
+  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material' | 'bodyId'>> = {}
 ): SphereCollider {
   const id = `collider_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   const material = { ...DEFAULT_MATERIAL, ...options.material };
   const bounds = computeSphereBounds(localTransform, radius);
   const aabb = sphereToAABB(bounds);
+  const worldTransform = combineTransforms({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, localTransform);
 
   return {
     id,
     entityId,
+    bodyId: options.bodyId ?? '',
     type: 'sphere',
     localTransform: { ...localTransform },
+    worldTransform,
     radius,
     worldBounds: bounds,
+    worldBoundingSphere: bounds,
     worldAABB: aabb,
+    localAABB: aabb,
     layers: options.layers ?? 0xFFFFFFFF,
+    layer: options.layers ?? 0xFFFFFFFF,
     mask: options.mask ?? 0xFFFFFFFF,
     isTrigger: options.isTrigger ?? false,
     material,
@@ -217,22 +245,28 @@ export function createBoxCollider(
   entityId: string,
   halfExtents: Vec3,
   localTransform: Transform = createTransform(),
-  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material'>> = {}
+  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material' | 'bodyId'>> = {}
 ): BoxCollider {
   const id = `collider_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   const material = { ...DEFAULT_MATERIAL, ...options.material };
   const bounds = computeBoxBounds(localTransform, halfExtents);
   const aabb = boundsToAABB(bounds);
+  const worldTransform = combineTransforms({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, localTransform);
 
   return {
     id,
     entityId,
+    bodyId: options.bodyId ?? '',
     type: 'box',
     localTransform: { ...localTransform },
+    worldTransform,
     halfExtents: { ...halfExtents },
     worldBounds: bounds,
+    worldBoundingSphere: bounds,
     worldAABB: aabb,
+    localAABB: aabb,
     layers: options.layers ?? 0xFFFFFFFF,
+    layer: options.layers ?? 0xFFFFFFFF,
     mask: options.mask ?? 0xFFFFFFFF,
     isTrigger: options.isTrigger ?? false,
     material,
@@ -247,24 +281,30 @@ export function createCapsuleCollider(
   halfHeight: number,
   axis: 0 | 1 | 2 = 1,
   localTransform: Transform = createTransform(),
-  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material'>> = {}
+  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material' | 'bodyId'>> = {}
 ): CapsuleCollider {
   const id = `collider_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   const material = { ...DEFAULT_MATERIAL, ...options.material };
   const bounds = computeCapsuleBounds(localTransform, radius, halfHeight, axis);
   const aabb = boundsToAABB(bounds);
+  const worldTransform = combineTransforms({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, localTransform);
 
   return {
     id,
     entityId,
+    bodyId: options.bodyId ?? '',
     type: 'capsule',
     localTransform: { ...localTransform },
+    worldTransform,
     radius,
     halfHeight,
     axis,
     worldBounds: bounds,
+    worldBoundingSphere: bounds,
     worldAABB: aabb,
+    localAABB: aabb,
     layers: options.layers ?? 0xFFFFFFFF,
+    layer: options.layers ?? 0xFFFFFFFF,
     mask: options.mask ?? 0xFFFFFFFF,
     isTrigger: options.isTrigger ?? false,
     material,
@@ -278,7 +318,7 @@ export function createPlaneCollider(
   normal: Vec3,
   distance: number,
   localTransform: Transform = createTransform(),
-  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material'>> = {}
+  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material' | 'bodyId'>> = {}
 ): PlaneCollider {
   const id = `collider_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   const material = { ...DEFAULT_MATERIAL, ...options.material };
@@ -288,17 +328,23 @@ export function createPlaneCollider(
     min: { x: -1e6, y: -1e6, z: -1e6 },
     max: { x: 1e6, y: 1e6, z: 1e6 },
   };
+  const worldTransform = combineTransforms({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, localTransform);
 
   return {
     id,
     entityId,
+    bodyId: options.bodyId ?? '',
     type: 'plane',
     localTransform: { ...localTransform },
+    worldTransform,
     normal: normalize(normal),
     distance,
     worldBounds: bounds,
+    worldBoundingSphere: bounds,
     worldAABB: aabb,
+    localAABB: aabb,
     layers: options.layers ?? 0xFFFFFFFF,
+    layer: options.layers ?? 0xFFFFFFFF,
     mask: options.mask ?? 0xFFFFFFFF,
     isTrigger: options.isTrigger ?? false,
     material,
@@ -311,7 +357,7 @@ export function createConvexHullCollider(
   entityId: string,
   vertices: Vec3[],
   localTransform: Transform = createTransform(),
-  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material'>> = {}
+  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material' | 'bodyId'>> = {}
 ): ConvexHullCollider {
   const id = `collider_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   const material = { ...DEFAULT_MATERIAL, ...options.material };
@@ -321,18 +367,24 @@ export function createConvexHullCollider(
 
   const bounds = computeConvexBounds(localTransform, vertices);
   const aabb = boundsToAABB(bounds);
+  const worldTransform = combineTransforms({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, localTransform);
 
   return {
     id,
     entityId,
+    bodyId: options.bodyId ?? '',
     type: 'convexHull',
     localTransform: { ...localTransform },
+    worldTransform,
     vertices: vertices.map(v => ({ ...v })),
     faces,
     edges,
     worldBounds: bounds,
+    worldBoundingSphere: bounds,
     worldAABB: aabb,
+    localAABB: aabb,
     layers: options.layers ?? 0xFFFFFFFF,
+    layer: options.layers ?? 0xFFFFFFFF,
     mask: options.mask ?? 0xFFFFFFFF,
     isTrigger: options.isTrigger ?? false,
     material,
@@ -346,7 +398,7 @@ export function createTriangleMeshCollider(
   vertices: Vec3[],
   indices: number[],
   localTransform: Transform = createTransform(),
-  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material'>> = {}
+  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material' | 'bodyId'>> = {}
 ): TriangleMeshCollider {
   const id = `collider_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   const material = { ...DEFAULT_MATERIAL, ...options.material };
@@ -354,18 +406,24 @@ export function createTriangleMeshCollider(
   const bvh = buildBVH(vertices, indices);
   const bounds = computeMeshBounds(localTransform, vertices);
   const aabb = boundsToAABB(bounds);
+  const worldTransform = combineTransforms({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, localTransform);
 
   return {
     id,
     entityId,
+    bodyId: options.bodyId ?? '',
     type: 'triangleMesh',
     localTransform: { ...localTransform },
+    worldTransform,
     vertices: vertices.map(v => ({ ...v })),
     indices: [...indices],
     bvh,
     worldBounds: bounds,
+    worldBoundingSphere: bounds,
     worldAABB: aabb,
+    localAABB: aabb,
     layers: options.layers ?? 0xFFFFFFFF,
+    layer: options.layers ?? 0xFFFFFFFF,
     mask: options.mask ?? 0xFFFFFFFF,
     isTrigger: options.isTrigger ?? false,
     material,
@@ -381,7 +439,7 @@ export function createHeightfieldCollider(
   depth: number,
   scale: Vec3 = { x: 1, y: 1, z: 1 },
   localTransform: Transform = createTransform(),
-  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material'>> = {}
+  options: Partial<Pick<Collider, 'layers' | 'mask' | 'isTrigger' | 'material' | 'bodyId'>> = {}
 ): HeightfieldCollider {
   const id = `collider_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   const material = { ...DEFAULT_MATERIAL, ...options.material };
@@ -395,12 +453,15 @@ export function createHeightfieldCollider(
   const bvh = buildHeightfieldBVH(heights, width, depth, scale);
   const bounds = computeHeightfieldBounds(localTransform, heights, width, depth, scale, minHeight, maxHeight);
   const aabb = boundsToAABB(bounds);
+  const worldTransform = combineTransforms({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }, localTransform);
 
   return {
     id,
     entityId,
+    bodyId: options.bodyId ?? '',
     type: 'heightfield',
     localTransform: { ...localTransform },
+    worldTransform,
     heights: [...heights],
     width,
     depth,
@@ -409,8 +470,11 @@ export function createHeightfieldCollider(
     scale: { ...scale },
     bvh,
     worldBounds: bounds,
+    worldBoundingSphere: bounds,
     worldAABB: aabb,
+    localAABB: aabb,
     layers: options.layers ?? 0xFFFFFFFF,
+    layer: options.layers ?? 0xFFFFFFFF,
     mask: options.mask ?? 0xFFFFFFFF,
     isTrigger: options.isTrigger ?? false,
     material,
@@ -427,15 +491,15 @@ export function updateColliderBounds(collider: Collider, entityTransform: Transf
 
   switch (collider.type) {
     case 'sphere':
-      bounds = computeSphereBounds(entityTransform, collider.radius);
+      bounds = computeSphereBounds(entityTransform, collider.radius!);
       aabb = sphereToAABB(bounds);
       break;
     case 'box':
-      bounds = computeBoxBounds(entityTransform, collider.halfExtents);
+      bounds = computeBoxBounds(entityTransform, collider.halfExtents!);
       aabb = boundsToAABB(bounds);
       break;
     case 'capsule':
-      bounds = computeCapsuleBounds(entityTransform, collider.radius, collider.halfHeight, collider.axis);
+      bounds = computeCapsuleBounds(entityTransform, collider.radius!, collider.halfHeight!, collider.axis!);
       aabb = boundsToAABB(bounds);
       break;
     case 'plane':
@@ -443,15 +507,15 @@ export function updateColliderBounds(collider: Collider, entityTransform: Transf
       aabb = { min: { x: -1e6, y: -1e6, z: -1e6 }, max: { x: 1e6, y: 1e6, z: 1e6 } };
       break;
     case 'convexHull':
-      bounds = computeConvexBounds(entityTransform, collider.vertices);
+      bounds = computeConvexBounds(entityTransform, collider.vertices!);
       aabb = boundsToAABB(bounds);
       break;
     case 'triangleMesh':
-      bounds = computeMeshBounds(entityTransform, collider.vertices);
+      bounds = computeMeshBounds(entityTransform, collider.vertices!);
       aabb = boundsToAABB(bounds);
       break;
     case 'heightfield':
-      bounds = computeHeightfieldBounds(entityTransform, collider.heights, collider.width, collider.depth, collider.scale, collider.minHeight, collider.maxHeight);
+      bounds = computeHeightfieldBounds(entityTransform, collider.heights!, collider.width!, collider.depth!, collider.scale!, collider.minHeight!, collider.maxHeight!);
       aabb = boundsToAABB(bounds);
       break;
   }
@@ -785,12 +849,12 @@ export function raycastAABB(rayOrigin: Vec3, rayDir: Vec3, aabb: AABB): number |
 export function getColliderVolume(collider: Collider): number {
   switch (collider.type) {
     case 'sphere':
-      return (4/3) * Math.PI * collider.radius ** 3;
+      return (4/3) * Math.PI * collider.radius! ** 3;
     case 'box':
-      return 8 * collider.halfExtents.x * collider.halfExtents.y * collider.halfExtents.z;
+      return 8 * collider.halfExtents!.x * collider.halfExtents!.y * collider.halfExtents!.z;
     case 'capsule': {
-      const r = collider.radius;
-      const h = collider.halfHeight * 2;
+      const r = collider.radius!;
+      const h = collider.halfHeight! * 2;
       return Math.PI * r * r * h + (4/3) * Math.PI * r * r * r;
     }
     case 'convexHull':

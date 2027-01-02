@@ -201,8 +201,8 @@ export class IndexedDBAdapter {
         resolve();
       };
 
-      request.onupgradeneeded = () => {
-        const db = (request.target as IDBOpenDBRequest).result;
+      request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
+        const db = (event.target as IDBOpenDBRequest).result;
 
         // Create object stores
         if (!db.objectStoreNames.contains('saves')) {
@@ -314,8 +314,26 @@ export class SaveSystem {
     // Export world state
     const worldState = context.world.exportState();
 
-    // Export timeline state
-    const timelineState = context.timeTravel.exportState() as TimelineSaveState;
+    // Export timeline state - convert Map to Record for JSON serialization
+    const timelineSnapshot = context.timeTravel.exportState();
+    const timelineState: TimelineSaveState = {
+      id: timelineSnapshot.id,
+      currentTick: timelineSnapshot.currentTick,
+      currentState: {
+        id: timelineSnapshot.currentState.id,
+        parentTick: timelineSnapshot.currentState.parentTick,
+        isPrime: timelineSnapshot.currentState.isPrime,
+        civilizationTier: timelineSnapshot.currentState.civilizationTier,
+        patches: timelineSnapshot.currentState.patches,
+        createdAt: timelineSnapshot.currentState.createdAt,
+        parentTimeline: timelineSnapshot.currentState.parentTimeline,
+        childTimelines: timelineSnapshot.currentState.childTimelines,
+        entityVersions: timelineSnapshot.currentState.entityVersions,
+        graph: { nodes: Object.fromEntries(timelineSnapshot.graph.nodes) },
+      },
+      graph: { nodes: Object.fromEntries(timelineSnapshot.graph.nodes) },
+      branches: Object.fromEntries(timelineSnapshot.branches),
+    };
 
     // Export weather state
     const weatherState = context.weather.getState();

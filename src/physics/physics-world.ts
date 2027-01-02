@@ -4,11 +4,11 @@
  * Deterministic, immutable operations.
  */
 
-import { Vec3, Quat, dot, length, normalize, sub, add, scale, cross, distanceSq } from './vector3.js';
+import { Vec3, Quat, dot, length, normalize, sub, add, scale, cross, distanceSq, rotateVec3, mat3FromQuat, mat3MulVec3 } from './vector3.js';
 import { RigidBody, RigidBodyConfig } from './rigid-body.js';
 import { Collider } from './collider.js';
 import { Constraint } from './constraint.js';
-import { BroadPhase, SpatialHashBroadPhase, SAPBroadPhase, CollisionPair, CollisionResult, ContactPoint } from './collision-detection.js';
+import { BroadPhase, SpatialHashBroadPhase, SAPBroadPhase, CollisionPair, CollisionResult, ContactPoint, narrowPhase } from './collision-detection.js';
 
 /** Physics world configuration */
 export interface PhysicsWorldConfig {
@@ -266,10 +266,11 @@ function computeWorldAABB(collider: Collider, position: Vec3, rotation: Quat): {
 
   // For rotated boxes, we need to compute the rotated AABB
   // Simplified: just expand by radius for sphere/capsule
-  if (collider.type === 'sphere') {
+  if (collider.type === 'sphere' && collider.radius !== undefined) {
+    const r = collider.radius;
     return {
-      min: { x: worldCenter.x - collider.radius, y: worldCenter.y - collider.radius, z: worldCenter.z - collider.radius },
-      max: { x: worldCenter.x + collider.radius, y: worldCenter.y + collider.radius, z: worldCenter.z + collider.radius },
+      min: { x: worldCenter.x - r, y: worldCenter.y - r, z: worldCenter.z - r },
+      max: { x: worldCenter.x + r, y: worldCenter.y + r, z: worldCenter.z + r },
     };
   }
 
@@ -351,7 +352,14 @@ function detectCollisions(
     );
 
     if (result && result.colliding) {
-      contacts.push(...result.contacts);
+      // Add body IDs to contacts
+      for (const contact of result.contacts) {
+        contacts.push({
+          ...contact,
+          bodyA: bodyA.id,
+          bodyB: bodyB.id,
+        });
+      }
     }
   }
 
@@ -388,13 +396,13 @@ function solveContacts(
 
       // Effective mass
       let invMass = bodyA.invMass + bodyB.invMass;
-      if (bodyA.invInertiaWorld) {
+      if (bodyA.worldInvInertia) {
         const angA = cross(rA, contact.normal);
-        invMass += dot(angA, mat3MulVec3(bodyA.invInertiaWorld, angA));
+        invMass += dot(angA, mat3MulVec3(bodyA.worldInvInertia, angA));
       }
-      if (bodyB.invInertiaWorld) {
+      if (bodyB.worldInvInertia) {
         const angB = cross(rB, contact.normal);
-        invMass += dot(angB, mat3MulVec3(bodyB.invInertiaWorld, angB));
+        invMass += dot(angB, mat3MulVec3(bodyB.worldInvInertia, angB));
       }
 
       if (invMass === 0) continue;
@@ -403,7 +411,7 @@ function solveContacts(
       const bias = -baumgarte * contact.depth / dt;
 
       // Impulse
-      const restitution = Math.min(bodyA.material.restitution, bodyB.material.restitution);
+      const restitution = Math.min(bodyA.material?.restitution ?? 0, bodyB.material?.restitution ?? 0);
       const impulse = -(1 + restitution) * relVelNormal + bias;
       const impulseMagnitude = impulse / invMass;
 
@@ -412,22 +420,22 @@ function solveContacts(
 
       if (bodyA.mass > 0) {
         bodyA.linearVelocity = add(bodyA.linearVelocity, scale(impulseVec, -bodyA.invMass));
-        if (bodyA.invInertiaWorld) {
+        if (bodyA.worldInvInertia) {
           const angImpulse = cross(rA, impulseVec);
-          bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.invInertiaWorld, scale(angImpulse, -1)));
+          bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.worldInvInertia, scale(angImpulse, -1)));
         }
       }
 
       if (bodyB.mass > 0) {
         bodyB.linearVelocity = add(bodyB.linearVelocity, scale(impulseVec, bodyB.invMass));
-        if (bodyB.invInertiaWorld) {
+        if (bodyB.worldInvInertia) {
           const angImpulse = cross(rB, impulseVec);
-          bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.invInertiaWorld, angImpulse));
+          bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.worldInvInertia, angImpulse));
         }
       }
 
       // Friction
-      const friction = Math.sqrt(bodyA.material.friction * bodyB.material.friction);
+      const friction = Math.sqrt((bodyA.material?.friction ?? 0.5) * (bodyB.material?.friction ?? 0.5));
       const tangentVel = sub(relVel, scale(contact.normal, relVelNormal));
       const tangentSpeed = length(tangentVel);
       if (tangentSpeed > 0.001) {
@@ -439,16 +447,16 @@ function solveContacts(
 
         if (bodyA.mass > 0) {
           bodyA.linearVelocity = add(bodyA.linearVelocity, scale(frictionVec, -bodyA.invMass));
-          if (bodyA.invInertiaWorld) {
+          if (bodyA.worldInvInertia) {
             const angImpulse = cross(rA, frictionVec);
-            bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.invInertiaWorld, scale(angImpulse, -1)));
+            bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.worldInvInertia, scale(angImpulse, -1)));
           }
         }
         if (bodyB.mass > 0) {
           bodyB.linearVelocity = add(bodyB.linearVelocity, scale(frictionVec, bodyB.invMass));
-          if (bodyB.invInertiaWorld) {
+          if (bodyB.worldInvInertia) {
             const angImpulse = cross(rB, frictionVec);
-            bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.invInertiaWorld, angImpulse));
+            bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.worldInvInertia, angImpulse));
           }
         }
       }
@@ -480,13 +488,13 @@ function correctPositions(
       const rB = sub(contact.pointB, bodyB.position);
 
       let invMass = bodyA.invMass + bodyB.invMass;
-      if (bodyA.invInertiaWorld) {
+      if (bodyA.worldInvInertia) {
         const angA = cross(rA, contact.normal);
-        invMass += dot(angA, mat3MulVec3(bodyA.invInertiaWorld, angA));
+        invMass += dot(angA, mat3MulVec3(bodyA.worldInvInertia, angA));
       }
-      if (bodyB.invInertiaWorld) {
+      if (bodyB.worldInvInertia) {
         const angB = cross(rB, contact.normal);
-        invMass += dot(angB, mat3MulVec3(bodyB.invInertiaWorld, angB));
+        invMass += dot(angB, mat3MulVec3(bodyB.worldInvInertia, angB));
       }
 
       if (invMass === 0) continue;
@@ -496,17 +504,17 @@ function correctPositions(
 
       if (bodyA.mass > 0) {
         bodyA.position = add(bodyA.position, scale(correctionVec, -bodyA.invMass));
-        if (bodyA.invInertiaWorld) {
+        if (bodyA.worldInvInertia) {
           const angCorrection = cross(rA, correctionVec);
-          bodyA.rotation = quatFromAngularVelocity(bodyA.rotation, mat3MulVec3(bodyA.invInertiaWorld, scale(angCorrection, -1)), dt);
+          bodyA.rotation = quatFromAngularVelocity(bodyA.rotation, mat3MulVec3(bodyA.worldInvInertia, scale(angCorrection, -1)), dt);
         }
       }
 
       if (bodyB.mass > 0) {
         bodyB.position = add(bodyB.position, scale(correctionVec, bodyB.invMass));
-        if (bodyB.invInertiaWorld) {
+        if (bodyB.worldInvInertia) {
           const angCorrection = cross(rB, correctionVec);
-          bodyB.rotation = quatFromAngularVelocity(bodyB.rotation, mat3MulVec3(bodyB.invInertiaWorld, angCorrection), dt);
+          bodyB.rotation = quatFromAngularVelocity(bodyB.rotation, mat3MulVec3(bodyB.worldInvInertia, angCorrection), dt);
         }
       }
     }
@@ -558,7 +566,7 @@ function integrateVelocities(world: PhysicsWorldState, dt: number): PhysicsWorld
     // Angular velocity
     let newAngularVel = body.angularVelocity;
     if (body.invInertiaWorld) {
-      const angAccel = mat3MulVec3(body.invInertiaWorld, body.torque);
+      const angAccel = mat3MulVec3(body.worldInvInertia, body.torque);
       newAngularVel = add(body.angularVelocity, scale(angAccel, dt));
     }
 
@@ -644,11 +652,11 @@ function updateSleeping(world: PhysicsWorldState, dt: number): PhysicsWorldState
 
     if (isSleepy) {
       // Accumulate sleep time
-      const newBody = { ...body, sleepTime: body.sleepTime + dt };
+      const newBody = { ...body, sleepTimer: body.sleepTimer + dt };
       newWorld.bodies.set(id, newBody);
 
       // Check if should sleep
-      if (newBody.sleepTime >= sleepTimeThreshold && !body.sleeping) {
+      if (newBody.sleepTimer >= sleepTimeThreshold && !body.sleeping) {
         // Put to sleep
         const sleepingBody = { ...newBody, sleeping: true, linearVelocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 } };
         newWorld.bodies.set(id, sleepingBody);
@@ -663,7 +671,7 @@ function updateSleeping(world: PhysicsWorldState, dt: number): PhysicsWorldState
           // Create new island
           const newIsland: SleepingIsland = {
             bodyIds: [id],
-            sleepTime: newBody.sleepTime,
+            sleepTime: newBody.sleepTimer,
             sleeping: true,
           };
           newWorld.islands.push(newIsland);
@@ -673,7 +681,7 @@ function updateSleeping(world: PhysicsWorldState, dt: number): PhysicsWorldState
     } else {
       // Wake up
       if (body.sleeping) {
-        newWorld.bodies.set(id, { ...body, sleeping: false, sleepTime: 0 });
+        newWorld.bodies.set(id, { ...body, sleeping: false, sleepTimer: 0 });
 
         // Remove from island
         const islandIndex = world.bodyToIsland.get(id) ?? -1;
@@ -687,7 +695,7 @@ function updateSleeping(world: PhysicsWorldState, dt: number): PhysicsWorldState
           }
         }
       } else {
-        newWorld.bodies.set(id, { ...body, sleepTime: 0 });
+        newWorld.bodies.set(id, { ...body, sleepTimer: 0 });
       }
     }
   }
@@ -761,12 +769,12 @@ function buildIslands(world: PhysicsWorldState, contacts: ContactPoint[]): Physi
 }
 
 /** Step the physics world */
-export function stepPhysicsWorld(world: PhysicsWorldState, deltaTime: number): PhysicsWorldState {
+export function stepPhysicsWorld(world: PhysicsWorldState, deltaTime: number, config?: { maxSubSteps?: number }): PhysicsWorldState {
   let newWorld = { ...world };
   newWorld.accumulator += deltaTime;
 
   const fixedTimeStep = world.config.fixedTimeStep;
-  const maxSubSteps = world.config.maxSubSteps;
+  const maxSubSteps = config?.maxSubSteps ?? world.config.maxSubSteps;
   let subSteps = 0;
 
   while (newWorld.accumulator >= fixedTimeStep && subSteps < maxSubSteps) {
@@ -918,4 +926,3 @@ export type { RigidBody } from './rigid-body.js';
 export type { Collider } from './collider.js';
 export type { Constraint } from './constraint.js';
 export type { ContactPoint, CollisionPair, CollisionResult } from './collision-detection.js';
-export type { PhysicsWorldConfig } from './physics-world.js';

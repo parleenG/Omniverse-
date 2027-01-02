@@ -5,11 +5,11 @@
 
 import { World } from '../core/ecs/world.js';
 import { ComponentSchema, getComponentSchema } from '../core/ecs/component.js';
-import { Vec3, Quat } from './vector3.js';
-import { RigidBody, RigidBodyComponent, RIGID_BODY_SCHEMA } from './rigid-body.js';
-import { Collider, ColliderComponent, COLLIDER_SCHEMA } from './collider.js';
-import { PhysicsWorldState, PhysicsWorldConfig, DEFAULT_PHYSICS_WORLD_CONFIG, stepPhysicsWorld, createPhysicsWorld } from './physics-world.js';
-import { Transform, TransformComponent, TRANSFORM_SCHEMA } from './transform.js';
+import { Vec3, Quat, mat3MulVec3 } from './vector3.js';
+import { RigidBody, RIGID_BODY_SCHEMA, COLLIDER_SCHEMA, TRANSFORM_SCHEMA, TransformComponent, Collider as RigidBodyCollider, BoundingSphere, AABB } from './rigid-body.js';
+import { Collider } from './collider.js';
+import { PhysicsWorldState, PhysicsWorldConfig, DEFAULT_PHYSICS_CONFIG, stepPhysicsWorld, createPhysicsWorld } from './physics-world.js';
+import { Transform } from './transform.js';
 
 /** Physics system configuration */
 export interface PhysicsSystemConfig extends Partial<PhysicsWorldConfig> {
@@ -23,11 +23,11 @@ export interface PhysicsSystemConfig extends Partial<PhysicsWorldConfig> {
 
 /** Default physics system configuration */
 export const DEFAULT_PHYSICS_SYSTEM_CONFIG: PhysicsSystemConfig = {
-  ...DEFAULT_PHYSICS_WORLD_CONFIG,
+  ...DEFAULT_PHYSICS_CONFIG,
   autoSync: true,
   syncLayers: 0xFFFFFFFF,
   maxSubSteps: 10,
-};
+} as const;
 
 /** Component keys for physics */
 export const PHYSICS_COMPONENT_KEYS = {
@@ -150,21 +150,32 @@ export class PhysicsSystem {
       angularVelocity: rigidBodyData.angularVelocity ?? { x: 0, y: 0, z: 0 },
       force: { x: 0, y: 0, z: 0 },
       torque: { x: 0, y: 0, z: 0 },
+      localInertia: { m: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      localInvInertia: { m: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      worldInertia: { m: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      worldInvInertia: { m: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+      invInertiaWorld: { m: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
       linearDamping: rigidBodyData.linearDamping ?? 0.01,
       angularDamping: rigidBodyData.angularDamping ?? 0.01,
       gravityScale: rigidBodyData.gravityScale ?? 1,
-      useCCD: rigidBodyData.useCCD ?? false,
-      sleepThreshold: rigidBodyData.sleepThreshold ?? 0.005,
+      ccdEnabled: rigidBodyData.ccdEnabled ?? false,
+      ccdMotionThreshold: rigidBodyData.ccdMotionThreshold ?? 0.005,
+      ccdSweptSphereRadius: rigidBodyData.ccdSweptSphereRadius ?? 0.0,
+      sleepLinearThreshold: rigidBodyData.sleepLinearThreshold ?? 0.01,
+      sleepAngularThreshold: rigidBodyData.sleepAngularThreshold ?? 0.01,
       sleepTimer: 0,
-      isSleeping: rigidBodyData.isSleeping ?? false,
-      layers: rigidBodyData.layers ?? 1,
-      mask: rigidBodyData.mask ?? 0xFFFFFFFF,
-      isKinematic: rigidBodyData.isKinematic ?? false,
+      sleeping: rigidBodyData.isSleeping ?? false,
       isStatic: rigidBodyData.isStatic ?? false,
-      inertiaLocal: rigidBodyData.inertiaLocal ?? { x: 1, y: 1, z: 1 },
-      inertiaWorld: rigidBodyData.inertiaWorld ?? { x: 1, y: 1, z: 1 },
-      invInertiaLocal: rigidBodyData.invInertiaLocal ?? { x: 1, y: 1, z: 1 },
-      invInertiaWorld: rigidBodyData.invInertiaWorld ?? { x: 1, y: 1, z: 1 },
+      isKinematic: rigidBodyData.isKinematic ?? false,
+      isSleeping: rigidBodyData.isSleeping ?? false,
+      kinematic: rigidBodyData.isKinematic ?? false,
+      allowSleep: true,
+      collisionLayers: rigidBodyData.layers ?? 1,
+      collisionMask: rigidBodyData.mask ?? 0xFFFFFFFF,
+      restitution: rigidBodyData.restitution ?? 0.0,
+      friction: rigidBodyData.friction ?? 0.6,
+      rollingFriction: rigidBodyData.rollingFriction ?? 0.0,
+      material: { friction: rigidBodyData.friction ?? 0.6, restitution: rigidBodyData.restitution ?? 0.0 },
     };
 
     this.state.physicsWorld.bodies.set(body.id, body);
@@ -187,10 +198,9 @@ export class PhysicsSystem {
             entityId: colliderEntity.id,
             type: colliderData.type,
             isTrigger: colliderData.isTrigger ?? false,
+            layers: colliderData.layer ?? 1,
             layer: colliderData.layer ?? 1,
             mask: colliderData.mask ?? 0xFFFFFFFF,
-            friction: colliderData.friction ?? 0.6,
-            restitution: colliderData.restitution ?? 0.0,
             radius: colliderData.radius,
             halfExtents: colliderData.halfExtents,
             halfHeight: colliderData.halfHeight,
@@ -205,7 +215,11 @@ export class PhysicsSystem {
             worldTransform: { position, rotation, scale: { x: 1, y: 1, z: 1 } },
             worldAABB: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
             worldBoundingSphere: { center: position, radius: 0 },
+            worldBounds: { center: position, radius: 0 },
+            localAABB: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
             bvh: colliderData.bvh,
+            material: { staticFriction: 0.6, dynamicFriction: 0.4, restitution: colliderData.restitution ?? 0.0, rollingFriction: 0, density: 1000 },
+            dirty: false,
           };
 
           this.state.physicsWorld.colliders.set(collider.id, collider);
@@ -370,7 +384,7 @@ export class PhysicsSystem {
       }
 
       // Create new transform component (immutable update)
-      const newTransform: TransformComponent = {
+      const newTransform: Transform = {
         ...currentTransform,
         position,
         rotation,
@@ -378,7 +392,7 @@ export class PhysicsSystem {
         // Mark as changed for differential state tracking
         _physicsSynced: true,
         _physicsTick: this.state.tick,
-      };
+      } as Transform;
 
       // Update ECS component immutably
       this.ecsWorld.addComponent(entityId, PHYSICS_COMPONENT_KEYS.TRANSFORM, newTransform);
@@ -412,10 +426,11 @@ export class PhysicsSystem {
         y: r.z * impulse.x - r.x * impulse.z,
         z: r.x * impulse.y - r.y * impulse.x,
       };
+      const angAccel = body.worldInvInertia ? mat3MulVec3(body.worldInvInertia, torque) : { x: 0, y: 0, z: 0 };
       body.angularVelocity = {
-        x: body.angularVelocity.x + torque.x * body.invInertiaWorld.x,
-        y: body.angularVelocity.y + torque.y * body.invInertiaWorld.y,
-        z: body.angularVelocity.z + torque.z * body.invInertiaWorld.z,
+        x: body.angularVelocity.x + angAccel.x,
+        y: body.angularVelocity.y + angAccel.y,
+        z: body.angularVelocity.z + angAccel.z,
       };
     }
 
@@ -595,7 +610,7 @@ export class PhysicsSystem {
    * Set gravity for the physics world.
    */
   public setGravity(gravity: Vec3): void {
-    this.state.physicsWorld.gravity = gravity;
+    this.state.physicsWorld.config.gravity = gravity;
     this.config.gravity = gravity;
   }
 

@@ -90,3 +90,7 @@ export class NPCConsciousness {
     return [...this.memories];
   }
 }
+
+export function createNPCConsciousness(initialAwareness?: number): NPCConsciousness {
+  return new NPCConsciousness(initialAwareness);
+}

@@ -333,9 +333,20 @@ export class MultiverseSyncManager {
   /** Sync graph edges */
   private syncGraph: Map<string, Set<string>> = new Map();
 
+  /** Registered universe IDs */
+  private registeredUniverses: Set<string> = new Set();
+
   constructor(primeUniverseId: string = 'prime') {
     this.synchronizer = new StateSynchronizer();
     this.primeUniverseId = primeUniverseId;
+    this.registeredUniverses.add(primeUniverseId);
+  }
+
+  /**
+   * Register a universe for synchronization.
+   */
+  public registerUniverse(universeId: string): void {
+    this.registeredUniverses.add(universeId);
   }
 
   /**
@@ -406,13 +417,32 @@ export class MultiverseSyncManager {
   }
 
   /**
-   * Get sync status for all edges.
+   * Get registered universes.
    */
-  public getAllSyncStatuses(): SyncStatus[] {
-    const statuses: SyncStatus[] = [];
-    for (const status of this.synchronizer['syncStatuses'].values()) {
-      statuses.push({ ...status });
-    }
-    return statuses;
+  public getRegisteredUniverses(): string[] {
+    return Array.from(this.registeredUniverses);
   }
+
+  /**
+   * Get the synchronizer for advanced operations.
+   */
+  public getSynchronizer(): StateSynchronizer {
+    return this.synchronizer;
+  }
+
+  /**
+   * Update the sync manager (call each frame).
+   */
+  public update(deltaTime: number): void {
+    // Process pending patches for all registered edges
+    for (const [source, targets] of this.syncGraph) {
+      for (const target of targets) {
+        this.applyPendingPatches(source, target);
+      }
+    }
+  }
+}
+
+export function createMultiverseSyncManager(primeUniverseId?: string): MultiverseSyncManager {
+  return new MultiverseSyncManager(primeUniverseId);
 }

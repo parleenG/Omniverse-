@@ -5,6 +5,7 @@ export interface Stats {
   intelligence: number
   dexterity: number
   willpower: number
+  agility: number
   health: number
   maxHealth: number
   energy: number
@@ -71,11 +72,12 @@ export class Character {
   }
 
   private calculateBaseStats(level: number): Stats {
-    const base = {
+    const base: Stats = {
       strength: 10,
       intelligence: 10,
       dexterity: 10,
       willpower: 10,
+      agility: 10,
       health: 100,
       maxHealth: 100,
       energy: 100,

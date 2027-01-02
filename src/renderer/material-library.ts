@@ -68,20 +68,20 @@ export class MaterialLibrary {
   }
 
   private initializeBuiltinMaterials(): void {
-    this.registerPreset(createStonePresets());
-    this.registerPreset(createMetalPresets());
-    this.registerPreset(createWoodPresets());
-    this.registerPreset(createFabricPresets());
-    this.registerPreset(createSkinPresets());
-    this.registerPreset(createGlassPresets());
-    this.registerPreset(createWaterPresets());
-    this.registerPreset(createOrganicPresets());
-    this.registerPreset(createSyntheticPresets());
-    this.registerPreset(createTerrainPresets());
-    this.registerPreset(createVegetationPresets());
-    this.registerPreset(createParticlePresets());
-    this.registerPreset(createUIPresets());
-    this.registerPreset(createDebugPresets());
+    for (const preset of createStonePresets()) this.registerPreset(preset);
+    for (const preset of createMetalPresets()) this.registerPreset(preset);
+    for (const preset of createWoodPresets()) this.registerPreset(preset);
+    for (const preset of createFabricPresets()) this.registerPreset(preset);
+    for (const preset of createSkinPresets()) this.registerPreset(preset);
+    for (const preset of createGlassPresets()) this.registerPreset(preset);
+    for (const preset of createWaterPresets()) this.registerPreset(preset);
+    for (const preset of createOrganicPresets()) this.registerPreset(preset);
+    for (const preset of createSyntheticPresets()) this.registerPreset(preset);
+    for (const preset of createTerrainPresets()) this.registerPreset(preset);
+    for (const preset of createVegetationPresets()) this.registerPreset(preset);
+    for (const preset of createParticlePresets()) this.registerPreset(preset);
+    for (const preset of createUIPresets()) this.registerPreset(preset);
+    for (const preset of createDebugPresets()) this.registerPreset(preset);
   }
 
   private registerPreset(preset: MaterialPreset): void {

@@ -56,6 +56,10 @@ export interface WorldConfig {
   maxEventLogSize: number;
   /** Default universe ID */
   defaultUniverseId: string;
+  /** Enable differential state tracking for multiverse */
+  enableDifferentialState: boolean;
+  /** Enable event sourcing for replay/debug */
+  enableEventSourcing: boolean;
 }
 
 /** Default world configuration */
@@ -64,6 +68,8 @@ export const DEFAULT_WORLD_CONFIG: WorldConfig = {
   maxArchetypes: 256,
   maxEventLogSize: 10000,
   defaultUniverseId: 'prime',
+  enableDifferentialState: true,
+  enableEventSourcing: true,
 };
 
 /** Create a new World instance */
@@ -290,6 +296,28 @@ export class World {
     if (event) {
       event.processed = true;
     }
+  }
+
+  /**
+   * Get component data for an entity by component key.
+   * Returns the component data if the entity has the component, null otherwise.
+   */
+  public getComponent<T>(entityId: string, componentKey: string): T | null {
+    const entity = this.entityManager.get(entityId);
+    if (!entity) return null;
+
+    // Check if entity has this component by looking at its archetype
+    const archetypeId = entity.archetypeId;
+    const archetype = archetypeId ? this.archetypes.get(archetypeId) : null;
+    if (!archetype || !archetype.hasComponents([componentKey])) {
+      return null;
+    }
+
+    // Get component data from the entity manager or archetype chunks
+    // For simplicity, we'll look through the entity's stored components
+    // In a full implementation, this would retrieve from archetype chunks
+    const storedComponents = entity.components ?? {};
+    return storedComponents[componentKey] ?? null;
   }
 
   /**

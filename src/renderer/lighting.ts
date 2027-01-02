@@ -363,15 +363,15 @@ export function computeShadowMatrix(
   const projMatrix = new Float32Array(16);
 
   const lightDir = light.direction;
-  const up = Math.abs(lightDir[1]) > 0.99 ? [0.0, 0.0, 1.0] : [0.0, 1.0, 0.0];
+  const up: readonly [number, number, number] = Math.abs(lightDir[1]) > 0.99 ? [0.0, 0.0, 1.0] : [0.0, 1.0, 0.0];
 
   const right = cross3(up, lightDir);
   normalize3InPlace(right);
   const newUp = cross3(lightDir, right);
   normalize3InPlace(newUp);
 
-  const eye = [0.0, 0.0, 0.0];
-  const center = [-lightDir[0], -lightDir[1], -lightDir[2]];
+  const eye: readonly [number, number, number] = [0.0, 0.0, 0.0];
+  const center: readonly [number, number, number] = [-lightDir[0], -lightDir[1], -lightDir[2]];
 
   lookAt(viewMatrix, eye, center, newUp);
 
@@ -402,7 +402,7 @@ function normalize3InPlace(v: [number, number, number]): void {
 }
 
 function lookAt(out: Float32Array, eye: readonly [number, number, number], center: readonly [number, number, number], up: readonly [number, number, number]): void {
-  const f = [center[0] - eye[0], center[1] - eye[1], center[2] - eye[2]];
+  const f: [number, number, number] = [center[0] - eye[0], center[1] - eye[1], center[2] - eye[2]];
   normalize3InPlace(f);
 
   const s = cross3(f, up);
@@ -445,7 +445,7 @@ function multiplyMat4(out: Float32Array, a: Float32Array, b: Float32Array): void
 
 export function computeContactShadow(
   depthBuffer: Float32Array,
-  screenPos: readonly [number, number],
+  screenPos: readonly [number, number, number],
   config: ContactShadowConfig
 ): number {
   if (!config.enabled) return 1.0;
@@ -513,3 +513,6 @@ function normalize3(v: readonly [number, number, number]): readonly [number, num
   if (len === 0) return [0.0, 0.0, 0.0];
   return [v[0] / len, v[1] / len, v[2] / len];
 }
+
+export { createDirectionalLight as createDefaultDirectionalLight };
+export { computeContactShadow as computeContactShadowUV };

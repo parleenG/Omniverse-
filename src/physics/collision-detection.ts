@@ -38,6 +38,10 @@ export interface ContactPoint {
   depth: number;
   /** Feature ID for persistent contact */
   featureId: number;
+  /** Body A ID */
+  bodyA: string;
+  /** Body B ID */
+  bodyB: string;
 }
 
 /** Broad phase interface */
@@ -906,16 +910,18 @@ export function narrowPhase(
 
 /** Sphere-sphere collision */
 function sphereSphere(
-  a: { radius: number }, b: { radius: number },
+  a: Collider, b: Collider,
   ta: { position: Vec3 }, tb: { position: Vec3 }
 ): CollisionResult {
   const centerA = ta.position;
   const centerB = tb.position;
   const dx = centerB.x - centerA.x;
   const dy = centerB.y - centerA.y;
+  const bodyAId = a.bodyId;
+  const bodyBId = b.bodyId;
   const dz = centerB.z - centerA.z;
   const distSq = dx * dx + dy * dy + dz * dz;
-  const radiusSum = a.radius + b.radius;
+  const radiusSum = a.radius! + b.radius!;
 
   if (distSq >= radiusSum * radiusSum) {
     return { colliderA: a.id, colliderB: b.id, contacts: [], colliding: false };
@@ -925,8 +931,8 @@ function sphereSphere(
   const normal = dist > 0 ? { x: dx / dist, y: dy / dist, z: dz / dist } : { x: 1, y: 0, z: 0 };
   const depth = radiusSum - dist;
 
-  const pointA = { x: centerA.x + normal.x * a.radius, y: centerA.y + normal.y * a.radius, z: centerA.z + normal.z * a.radius };
-  const pointB = { x: centerB.x - normal.x * b.radius, y: centerB.y - normal.y * b.radius, z: centerB.z - normal.z * b.radius };
+  const pointA = { x: centerA.x + normal.x * a.radius!, y: centerA.y + normal.y * a.radius!, z: centerA.z + normal.z * a.radius! };
+  const pointB = { x: centerB.x - normal.x * b.radius!, y: centerB.y - normal.y * b.radius!, z: centerB.z - normal.z * b.radius! };
 
   return {
     colliderA: a.id,
@@ -937,6 +943,8 @@ function sphereSphere(
       normal,
       depth,
       featureId: 0,
+      bodyA: a.bodyId,
+      bodyB: b.bodyId,
     }],
     colliding: true,
   };
@@ -944,8 +952,8 @@ function sphereSphere(
 
 /** Sphere-box collision */
 function sphereBox(
-  sphere: { radius: number },
-  box: { halfExtents: Vec3 },
+  sphere: Collider,
+  box: Collider,
   sphereTransform: { position: Vec3; rotation: Quat },
   boxTransform: { position: Vec3; rotation: Quat }
 ): CollisionResult {
@@ -957,9 +965,9 @@ function sphereBox(
 
   // Clamp to box extents
   const closest = {
-    x: Math.max(-box.halfExtents.x, Math.min(box.halfExtents.x, localSphere.x)),
-    y: Math.max(-box.halfExtents.y, Math.min(box.halfExtents.y, localSphere.y)),
-    z: Math.max(-box.halfExtents.z, Math.min(box.halfExtents.z, localSphere.z)),
+    x: Math.max(-box.halfExtents!.x, Math.min(box.halfExtents!.x, localSphere.x)),
+    y: Math.max(-box.halfExtents!.y, Math.min(box.halfExtents!.y, localSphere.y)),
+    z: Math.max(-box.halfExtents!.z, Math.min(box.halfExtents!.z, localSphere.z)),
   };
 
   // Check distance
@@ -968,7 +976,7 @@ function sphereBox(
   const dz = localSphere.z - closest.z;
   const distSq = dx * dx + dy * dy + dz * dz;
 
-  if (distSq >= sphere.radius * sphere.radius) {
+  if (distSq >= sphere.radius! * sphere.radius!) {
     return { colliderA: sphere.id, colliderB: box.id, contacts: [], colliding: false };
   }
 
@@ -981,11 +989,11 @@ function sphereBox(
   if (dist > 0) {
     const localNormal = { x: dx / dist, y: dy / dist, z: dz / dist };
     normal = rotateVec3(localNormal, boxTransform.rotation);
-    depth = sphere.radius - dist;
+    depth = sphere.radius! - dist;
     pointA = {
-      x: sphereTransform.position.x - normal.x * sphere.radius,
-      y: sphereTransform.position.y - normal.y * sphere.radius,
-      z: sphereTransform.position.z - normal.z * sphere.radius,
+      x: sphereTransform.position.x - normal.x * sphere.radius!,
+      y: sphereTransform.position.y - normal.y * sphere.radius!,
+      z: sphereTransform.position.z - normal.z * sphere.radius!,
     };
     pointB = add(boxTransform.position, rotateVec3(closest, boxTransform.rotation));
   } else {
@@ -994,42 +1002,42 @@ function sphereBox(
     const absY = Math.abs(localSphere.y);
     const absZ = Math.abs(localSphere.z);
 
-    if (box.halfExtents.x - absX <= box.halfExtents.y - absY && box.halfExtents.x - absX <= box.halfExtents.z - absZ) {
+    if (box.halfExtents!.x - absX <= box.halfExtents!.y - absY && box.halfExtents!.x - absX <= box.halfExtents!.z - absZ) {
       normal = rotateVec3({ x: localSphere.x > 0 ? 1 : -1, y: 0, z: 0 }, boxTransform.rotation);
-      depth = sphere.radius + box.halfExtents.x - absX;
-      pointB = add(boxTransform.position, rotateVec3({ x: localSphere.x > 0 ? box.halfExtents.x : -box.halfExtents.x, y: localSphere.y, z: localSphere.z }, boxTransform.rotation));
-    } else if (box.halfExtents.y - absY <= box.halfExtents.z - absZ) {
+      depth = sphere.radius! + box.halfExtents!.x - absX;
+      pointB = add(boxTransform.position, rotateVec3({ x: localSphere.x > 0 ? box.halfExtents!.x : -box.halfExtents!.x, y: localSphere.y, z: localSphere.z }, boxTransform.rotation));
+    } else if (box.halfExtents!.y - absY <= box.halfExtents!.z - absZ) {
       normal = rotateVec3({ x: 0, y: localSphere.y > 0 ? 1 : -1, z: 0 }, boxTransform.rotation);
-      depth = sphere.radius + box.halfExtents.y - absY;
-      pointB = add(boxTransform.position, rotateVec3({ x: localSphere.x, y: localSphere.y > 0 ? box.halfExtents.y : -box.halfExtents.y, z: localSphere.z }, boxTransform.rotation));
+      depth = sphere.radius! + box.halfExtents!.y - absY;
+      pointB = add(boxTransform.position, rotateVec3({ x: localSphere.x, y: localSphere.y > 0 ? box.halfExtents!.y : -box.halfExtents!.y, z: localSphere.z }, boxTransform.rotation));
     } else {
       normal = rotateVec3({ x: 0, y: 0, z: localSphere.z > 0 ? 1 : -1 }, boxTransform.rotation);
-      depth = sphere.radius + box.halfExtents.z - absZ;
-      pointB = add(boxTransform.position, rotateVec3({ x: localSphere.x, y: localSphere.y, z: localSphere.z > 0 ? box.halfExtents.z : -box.halfExtents.z }, boxTransform.rotation));
+      depth = sphere.radius! + box.halfExtents!.z - absZ;
+      pointB = add(boxTransform.position, rotateVec3({ x: localSphere.x, y: localSphere.y, z: localSphere.z > 0 ? box.halfExtents!.z : -box.halfExtents!.z }, boxTransform.rotation));
     }
     pointA = {
-      x: sphereTransform.position.x - normal.x * sphere.radius,
-      y: sphereTransform.position.y - normal.y * sphere.radius,
-      z: sphereTransform.position.z - normal.z * sphere.radius,
+      x: sphereTransform.position.x - normal.x * sphere.radius!,
+      y: sphereTransform.position.y - normal.y * sphere.radius!,
+      z: sphereTransform.position.z - normal.z * sphere.radius!,
     };
   }
 
   return {
     colliderA: sphere.id,
     colliderB: box.id,
-    contacts: [{ pointA, pointB, normal, depth, featureId: 0 }],
+    contacts: [{ pointA, pointB, normal, depth, featureId: 0, bodyA: sphere.bodyId, bodyB: box.bodyId }],
     colliding: true,
   };
 }
 
 /** Box-box collision using SAT */
 function boxBox(
-  a: { halfExtents: Vec3 },
-  b: { halfExtents: Vec3 },
+  a: Collider,
+  b: Collider,
   ta: { position: Vec3; rotation: Quat },
   tb: { position: Vec3; rotation: Quat }
 ): CollisionResult {
-  const result = satBoxBox(a.halfExtents, ta.rotation, ta.position, b.halfExtents, tb.rotation, tb.position);
+  const result = satBoxBox(a.halfExtents!, ta.rotation, ta.position, b.halfExtents!, tb.rotation, tb.position);
   if (!result) {
     return { colliderA: a.id, colliderB: b.id, contacts: [], colliding: false };
   }
@@ -1042,6 +1050,8 @@ function boxBox(
       normal: result.normal,
       depth: result.depth,
       featureId: 0,
+      bodyA: a.bodyId,
+      bodyB: b.bodyId,
     }],
     colliding: true,
   };
@@ -1080,6 +1090,8 @@ function gjkCollision(
       normal: epaResult.normal,
       depth: epaResult.depth,
       featureId: 0,
+      bodyA: colliderA.bodyId,
+      bodyB: colliderB.bodyId,
     }],
     colliding: true,
   };
@@ -1097,11 +1109,11 @@ function colliderToConvexShape(
 
   switch (collider.type) {
     case 'sphere':
-      return createSphereShape(collider.radius, transform.position);
+      return createSphereShape(collider.radius!, transform.position);
     case 'box':
-      return createBoxShape(collider.halfExtents, worldTransform);
+      return createBoxShape(collider.halfExtents!, worldTransform);
     case 'capsule':
-      return createCapsuleShape(collider.radius, collider.halfHeight, collider.axis, worldTransform);
+      return createCapsuleShape(collider.radius!, collider.halfHeight!, collider.axis!, worldTransform);
     case 'convexHull':
       // Simplified - treat as box for now
       return createBoxShape(
@@ -1125,9 +1137,9 @@ function planeCollision(
   const planeTransform = colliderA.type === 'plane' ? transformA : transformB;
   const otherTransform = colliderA.type === 'plane' ? transformB : transformA;
 
-  // Transform plane to world
-  const worldNormal = rotateVec3(plane.normal, planeTransform.rotation);
-  const worldDistance = plane.distance + dot(worldNormal, planeTransform.position);
+  // Transform plane to world - plane colliders have normal/distance in their data
+  const worldNormal = rotateVec3(plane.normal!, planeTransform.rotation);
+  const worldDistance = plane.distance! + dot(worldNormal, planeTransform.position);
 
   // For simplicity, check other's center against plane
   const otherCenter = otherTransform.position;
@@ -1145,16 +1157,16 @@ function planeCollision(
   return {
     colliderA: colliderA.id,
     colliderB: colliderB.id,
-    contacts: [{ pointA, pointB, normal, depth, featureId: 0 }],
+    contacts: [{ pointA, pointB, normal, depth, featureId: 0, bodyA: colliderA.bodyId, bodyB: colliderB.bodyId }],
     colliding: true,
   };
 }
 
 function getShapeRadius(collider: Collider): number {
   switch (collider.type) {
-    case 'sphere': return collider.radius;
-    case 'box': return Math.sqrt(collider.halfExtents.x ** 2 + collider.halfExtents.y ** 2 + collider.halfExtents.z ** 2);
-    case 'capsule': return collider.radius + collider.halfHeight;
+    case 'sphere': return collider.radius ?? 1;
+    case 'box': return Math.sqrt((collider.halfExtents?.x ?? 1) ** 2 + (collider.halfExtents?.y ?? 1) ** 2 + (collider.halfExtents?.z ?? 1) ** 2);
+    case 'capsule': return (collider.radius ?? 1) + (collider.halfHeight ?? 1);
     default: return 1;
   }
 }

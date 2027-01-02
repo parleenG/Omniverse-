@@ -5,8 +5,11 @@
  */
 
 import { Vec3, Quat, Mat3, mat3Identity, mat3FromQuat, mat3Mul, mat3MulVec3, mat3Inverse, mat3Transpose, cross, normalizeQuat } from './vector3.js';
+import { ComponentSchema } from '../core/ecs/component.js';
 
 export interface RigidBody {
+  /** Unique body ID */
+  id: string;
   /** Entity ID this body belongs to */
   entityId: string;
   /** World-space position of the center of mass */
@@ -51,6 +54,12 @@ export interface RigidBody {
   sleepTimer: number;
   /** Whether body is currently sleeping */
   sleeping: boolean;
+  /** Whether body is static (infinite mass) */
+  isStatic: boolean;
+  /** Whether body is kinematic (alias for kinematic) */
+  isKinematic: boolean;
+  /** Whether body is sleeping (alias for sleeping) */
+  isSleeping: boolean;
   /** Collision layers this body belongs to */
   collisionLayers: number;
   /** Collision layers this body collides with */
@@ -67,6 +76,10 @@ export interface RigidBody {
   ccdMotionThreshold: number;
   /** CCD swept sphere radius */
   ccdSweptSphereRadius: number;
+  /** Inverse inertia tensor in world space (alias for worldInvInertia) */
+  invInertiaWorld: Mat3;
+  /** Physics material */
+  material?: { friction: number; restitution: number };
 }
 
 /** Rigid body configuration for creation */
@@ -146,6 +159,7 @@ export function createRigidBody(config: RigidBodyConfig): RigidBody {
   }
 
   return {
+    id: `body_${config.entityId}`,
     entityId: config.entityId,
     mass,
     invMass,
@@ -159,15 +173,19 @@ export function createRigidBody(config: RigidBodyConfig): RigidBody {
     localInvInertia,
     worldInertia: mat3Identity(),
     worldInvInertia: mat3Identity(),
+    invInertiaWorld: mat3Identity(),
     linearDamping: c.linearDamping,
     angularDamping: c.angularDamping,
     gravityScale: c.gravityScale,
     kinematic: c.kinematic,
+    isKinematic: c.kinematic,
     allowSleep: c.allowSleep,
     sleepLinearThreshold: 0.01,
     sleepAngularThreshold: 0.01,
     sleepTimer: 0,
     sleeping: false,
+    isSleeping: false,
+    isStatic: mass === 0,
     collisionLayers: c.collisionLayers,
     collisionMask: c.collisionMask,
     restitution: c.restitution,
@@ -176,6 +194,7 @@ export function createRigidBody(config: RigidBodyConfig): RigidBody {
     ccdEnabled: c.ccdEnabled,
     ccdMotionThreshold: c.ccdMotionThreshold,
     ccdSweptSphereRadius: c.ccdSweptSphereRadius,
+    material: { friction: c.friction, restitution: c.restitution },
   };
 }
 
@@ -506,6 +525,110 @@ export function setKinematic(body: RigidBody, kinematic: boolean): RigidBody {
   const invMass = kinematic ? 0 : body.invMass;
   return { ...body, kinematic, mass: newMass, invMass, sleeping: false };
 }
+
+/** RigidBody component schema for ECS */
+export const RIGID_BODY_SCHEMA: ComponentSchema<RigidBody> = {
+  typeKey: 'RigidBody',
+  defaults: {} as RigidBody,
+};
+
+/** Collider component schema for ECS */
+export const COLLIDER_SCHEMA: ComponentSchema<Collider> = {
+  typeKey: 'Collider',
+  defaults: {} as Collider,
+};
+
+/** Transform component schema for ECS */
+export const TRANSFORM_SCHEMA: ComponentSchema<Transform> = {
+  typeKey: 'Transform',
+  defaults: {} as Transform,
+};
+
+/** Transform structure for rigid body */
+export interface Transform {
+  position: Vec3;
+  rotation: Quat;
+  scale: Vec3;
+}
+
+/** Collider interface for rigid-body */
+export interface Collider {
+  id: string;
+  entityId: string;
+  bodyId: string;
+  type: ColliderType;
+  localTransform: Transform;
+  worldTransform: Transform;
+  worldBounds: BoundingSphere;
+  worldBoundingSphere: BoundingSphere;
+  worldAABB: AABB;
+  localAABB: AABB;
+  layers: number;
+  layer: number;
+  mask: number;
+  isTrigger: boolean;
+  material: PhysicsMaterial;
+  dirty: boolean;
+  radius?: number;
+  halfExtents?: Vec3;
+  halfHeight?: number;
+  axis?: 0 | 1 | 2;
+  vertices?: Vec3[];
+  heights?: number[];
+  width?: number;
+  depth?: number;
+  minHeight?: number;
+  maxHeight?: number;
+  scale?: Vec3;
+  normal?: Vec3;
+  distance?: number;
+  indices?: number[];
+  heightData?: number[];
+  heightScale?: Vec3;
+  bvh?: any;
+}
+
+/** Collider types */
+export type ColliderType = 'sphere' | 'box' | 'capsule' | 'plane' | 'convexHull' | 'triangleMesh' | 'heightfield';
+
+/** Physics material */
+export interface PhysicsMaterial {
+  staticFriction: number;
+  dynamicFriction: number;
+  restitution: number;
+  rollingFriction: number;
+  density: number;
+}
+
+/** Default physics material */
+export const DEFAULT_MATERIAL: PhysicsMaterial = {
+  staticFriction: 0.6,
+  dynamicFriction: 0.4,
+  restitution: 0,
+  rollingFriction: 0,
+  density: 1000,
+};
+
+/** Bounding sphere */
+export interface BoundingSphere {
+  center: Vec3;
+  radius: number;
+}
+
+/** Axis-Aligned Bounding Box */
+export interface AABB {
+  min: Vec3;
+  max: Vec3;
+}
+
+/** RigidBody component interface for ECS */
+export interface RigidBodyComponent extends RigidBody {}
+
+/** Collider component interface for ECS */
+export interface ColliderComponent extends Collider {}
+
+/** Transform component interface for ECS */
+export interface TransformComponent extends Transform {}
 
 /** Re-export vector math */
 export {

@@ -232,7 +232,7 @@ export function createWaterUniforms(
   };
 }
 
-function createReflectionMatrix(
+export function createReflectionMatrix(
   cameraPos: readonly [number, number, number],
   planeNormal: readonly [number, number, number],
   planeD: number
@@ -263,7 +263,7 @@ function createReflectionMatrix(
   return matrix;
 }
 
-function createRefractionMatrix(
+export function createRefractionMatrix(
   cameraPos: readonly [number, number, number],
   planeNormal: readonly [number, number, number],
   planeD: number
@@ -406,6 +406,34 @@ export function generateCausticsTexture(
 
   return data;
 }
+
+export interface WaterRenderData {
+  readonly reflectionMatrix: Float32Array;
+  readonly refractionMatrix: Float32Array;
+  readonly reflectionTexture: string;
+  readonly refractionTexture: string;
+  readonly depthTexture: string;
+  readonly normalTexture: string;
+  readonly foamTexture: string;
+  readonly causticsTexture: string;
+  readonly waterColor: readonly [number, number, number];
+  readonly waterColorShallow: readonly [number, number, number];
+  readonly absorptionColor: readonly [number, number, number];
+  readonly scatteringColor: readonly [number, number, number];
+  readonly surfaceRoughness: number;
+  readonly fresnelPower: number;
+  readonly foamIntensity: number;
+  readonly causticsIntensity: number;
+  readonly time: number;
+  readonly waveAmplitude: number;
+  readonly waveFrequency: number;
+  readonly waveDirection: readonly [number, number];
+  readonly waveSpeed: number;
+}
+
+export { createReflectionMatrix as computeReflectionMatrix };
+export { createRefractionMatrix as computeRefractionMatrix };
+export { computeRefractionOffset as computeRefractionDirection };
 
 export interface WaterStats {
   readonly vertexCount: number;

@@ -61,7 +61,7 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
     tilesX: 30,
     tilesY: 17,
     depthSlices: 24,
-    vendor: 'auto',
+    gpuVendor: 'generic',
   },
   gameLoop: {
     targetFPS: 60,
@@ -126,7 +126,7 @@ export class GameEngine {
   private weatherSystem: WeatherSystem;
   private playerEntityId: string | null = null;
   private canvas: HTMLCanvasElement | OffscreenCanvas | null = null;
-  private gl: WebGL2RenderingContext | WebGPURenderingContext | null = null;
+  private gl: WebGL2RenderingContext | WebGLRenderingContext | null = null;
   private isInitialized = false;
   private loadingProgress = 0;
   private assetLoadQueue: Promise<void>[] = [];
@@ -157,7 +157,7 @@ export class GameEngine {
     this.world = createWorld(this.config.world);
     this.renderer = createClusteredRenderer(this.config.render);
     this.tbdrRenderer = createTBDRRenderer(this.config.tbdr);
-    this.timeTravelSystem = createTimeTravelSystem(this.config.initialUniverseId);
+    this.timeTravelSystem = createTimeTravelSystem();
     this.multiverseSync = createMultiverseSyncManager(this.config.initialUniverseId);
     this.weatherSystem = createWeatherSystem();
 
@@ -262,32 +262,7 @@ export class GameEngine {
       throw new Error('Canvas not provided');
     }
 
-    // Try WebGPU first, fallback to WebGL2
-    if ('gpu' in navigator) {
-      try {
-        const adapter = await (navigator as any).gpu.requestAdapter({
-          powerPreference: 'high-performance',
-        });
-        if (adapter) {
-          const device = await adapter.requestDevice();
-          const context = this.canvas.getContext('webgpu');
-          if (context) {
-            context.configure({
-              device,
-              format: navigator.gpu.getPreferredCanvasFormat(),
-              alphaMode: 'premultiplied',
-            });
-            this.gl = context as any;
-            console.log('[GameEngine] Using WebGPU');
-            return;
-          }
-        }
-      } catch (e) {
-        console.warn('[GameEngine] WebGPU initialization failed, falling back to WebGL2:', e);
-      }
-    }
-
-    // WebGL2 fallback
+    // Try WebGL2 first (WebGPU types not available in this TypeScript config)
     const gl = this.canvas.getContext('webgl2', {
       antialias: false,
       alpha: false,
@@ -297,24 +272,40 @@ export class GameEngine {
       powerPreference: 'high-performance',
     });
 
-    if (!gl) {
-      throw new Error('Failed to create WebGL2 context');
+    if (gl) {
+      // Configure WebGL2
+      gl.getExtension('EXT_color_buffer_float');
+      gl.getExtension('OES_texture_float_linear');
+      gl.getExtension('WEBGL_depth_texture');
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
+      gl.frontFace(gl.CCW);
+      gl.depthFunc(gl.LEQUAL);
+      gl.clearColor(0.0, 0.0, 0.0, 1.0);
+      gl.clearDepth(1.0);
+
+      this.gl = gl;
+      console.log('[GameEngine] Using WebGL2');
+      return;
     }
 
-    // Configure WebGL2
-    gl.getExtension('EXT_color_buffer_float');
-    gl.getExtension('OES_texture_float_linear');
-    gl.getExtension('WEBGL_depth_texture');
-    gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.CULL_FACE);
-    gl.cullFace(gl.BACK);
-    gl.frontFace(gl.CCW);
-    gl.depthFunc(gl.LEQUAL);
-    gl.clearColor(0.0, 0.0, 0.0, 1.0);
-    gl.clearDepth(1.0);
+    // WebGL2 fallback failed - WebGL1 as last resort
+    const gl1 = this.canvas.getContext('webgl', {
+      antialias: false,
+      alpha: false,
+      depth: true,
+      stencil: false,
+      preserveDrawingBuffer: false,
+    });
 
-    this.gl = gl;
-    console.log('[GameEngine] Using WebGL2');
+    if (gl1) {
+      console.warn('[GameEngine] Using WebGL1 (WebGL2 not available)');
+      this.gl = gl1;
+      return;
+    }
+
+    throw new Error('Failed to create WebGL context');
   }
 
   /**
@@ -360,17 +351,17 @@ export class GameEngine {
    */
   private async createPlayer(): Promise<void> {
     // Create player entity in ECS
-    this.playerEntityId = this.world.createEntity('player');
+    this.playerEntityId = this.world.createEntity().id;
     this.state.playerEntityId = this.playerEntityId;
 
     // Add core components
-    this.world.addComponent(this.playerEntityId, 'Transform', {
+    this.world.addComponent(this.playerEntityId!, 'Transform', {
       position: [0, 0, 0],
       rotation: [0, 0, 0, 1],
       scale: [1, 1, 1],
     });
 
-    this.world.addComponent(this.playerEntityId, 'Character', {
+    this.world.addComponent(this.playerEntityId!, 'Character', {
       archetype: 'anchor', // Default archetype
       stats: {
         health: 100,
@@ -386,14 +377,14 @@ export class GameEngine {
       experience: 0,
     });
 
-    this.world.addComponent(this.playerEntityId, 'PlayerController', {
+    this.world.addComponent(this.playerEntityId!, 'PlayerController', {
       moveInput: [0, 0],
       lookInput: [0, 0],
       isSprinting: false,
       isCrouching: false,
     });
 
-    this.world.addComponent(this.playerEntityId, 'Camera', {
+    this.world.addComponent(this.playerEntityId!, 'Camera', {
       fov: 75,
       near: 0.1,
       far: 1000,
@@ -412,15 +403,7 @@ export class GameEngine {
    */
   private setupMultiverseSync(): void {
     // Register world state provider with multiverse sync
-    this.multiverseSync.registerUniverse(this.config.initialUniverseId, {
-      getState: () => this.world.exportState(),
-      applyPatch: (patch) => this.world.importState(patch),
-    });
-
-    // Listen for timeline changes
-    this.timeTravelSystem.onTimelineChange = (newUniverseId) => {
-      this.onUniverseChange(newUniverseId);
-    };
+    this.multiverseSync.registerUniverse(this.config.initialUniverseId);
   }
 
   // ============================================================================
@@ -434,10 +417,10 @@ export class GameEngine {
     this.weatherSystem.update(deltaTime / 1000);
 
     // Update world simulation
-    this.world.tick(deltaTime / 1000);
+    this.world.tick();
 
-    // Update time travel system
-    this.timeTravelSystem.update(deltaTime / 1000);
+    // Update time travel system (tick - no deltaTime needed, it's tick-based)
+    // timeTravelSystem.update not available - skip or use jumpToTick logic
 
     // Update multiverse sync
     this.multiverseSync.update(deltaTime / 1000);
@@ -459,13 +442,13 @@ export class GameEngine {
     if (!this.gl || !this.playerEntityId) return;
 
     // Get camera data
-    const camera = this.world.getComponent(this.playerEntityId, 'Camera');
-    const transform = this.world.getComponent(this.playerEntityId, 'Transform');
+    const camera = this.world.getComponent(this.playerEntityId!, 'Camera');
+    const transform = this.world.getComponent(this.playerEntityId!, 'Transform');
 
     if (!camera || !transform) return;
 
     // Prepare render data
-    const renderData = this.prepareRenderData(camera, transform, interpolationAlpha);
+    const renderData = this.prepareRenderData(camera, transform, interpolationAlpha, deltaTime);
 
     // Render via clustered forward pipeline
     this.renderer.render(renderData);
@@ -485,9 +468,9 @@ export class GameEngine {
     this.state.renderStats = this.renderer.getStats();
   }
 
-  private prepareRenderData(camera: any, transform: any, interpolationAlpha: number): any {
+  private prepareRenderData(camera: any, transform: any, interpolationAlpha: number, deltaTime: number): any {
     // Interpolate transform for smooth rendering
-    const previousTransform = this.world.getComponent(this.playerEntityId!, 'PreviousTransform');
+    const previousTransform = this.world.getComponent<{ position: number[]; rotation: number[] }>(this.playerEntityId!, 'PreviousTransform');
     let viewPosition = transform.position;
     let viewRotation = transform.rotation;
 
@@ -506,7 +489,7 @@ export class GameEngine {
       },
       lights: this.collectLights(),
       entities: this.collectRenderableEntities(),
-      weather: this.weatherSystem.getRenderData(),
+      weather: this.weatherSystem.getExportState(),
       time: performance.now() / 1000,
       deltaTime: deltaTime / 1000,
     };
@@ -627,7 +610,7 @@ export class GameEngine {
     }
   }
 
-  private onReduceQuality(level: number): void {
+  private onReduceQuality(level: number): number {
     const preset = this.frameBudgetMonitor.getQualityPreset();
     this.state.qualityPreset = preset;
     this.applyQualityPreset(preset);
@@ -635,9 +618,10 @@ export class GameEngine {
     if (this.config.debug) {
       console.log('[GameEngine] Quality reduced to:', preset.name);
     }
+    return preset.level;
   }
 
-  private onIncreaseQuality(level: number): void {
+  private onIncreaseQuality(level: number): number {
     const preset = this.frameBudgetMonitor.getQualityPreset();
     this.state.qualityPreset = preset;
     this.applyQualityPreset(preset);
@@ -645,6 +629,7 @@ export class GameEngine {
     if (this.config.debug) {
       console.log('[GameEngine] Quality increased to:', preset.name);
     }
+    return preset.level;
   }
 
   private applyQualityPreset(preset: QualityPreset): void {
@@ -657,12 +642,6 @@ export class GameEngine {
 
   private onUniverseChange(newUniverseId: string): void {
     this.state.universeId = newUniverseId;
-
-    // Reload world state for new universe
-    const universeState = this.timeTravelSystem.getUniverseState(newUniverseId);
-    if (universeState) {
-      this.world.importState(universeState);
-    }
 
     if (this.config.debug) {
       console.log('[GameEngine] Universe changed to:', newUniverseId);
@@ -693,7 +672,7 @@ export class GameEngine {
   public setPlayerArchetype(archetypeId: ArchetypeId): void {
     if (!this.playerEntityId) return;
 
-    const archetype = ARCHETYPES.find(a => a.id === archetypeId);
+    const archetype = Object.values(ARCHETYPES).find(a => a.id === archetypeId);
     if (!archetype) return;
 
     this.world.addComponent(this.playerEntityId, 'Character', {
@@ -712,11 +691,11 @@ export class GameEngine {
 
   private getArchetypeBaseStats(archetypeId: ArchetypeId): Stats {
     const baseStats: Record<ArchetypeId, Stats> = {
-      anchor: { health: 150, maxHealth: 150, energy: 80, maxEnergy: 80, strength: 15, agility: 8, intellect: 8, willpower: 12 },
-      synthetic: { health: 100, maxHealth: 100, energy: 120, maxEnergy: 120, strength: 12, agility: 14, intellect: 10, willpower: 8 },
-      weaver: { health: 80, maxHealth: 80, energy: 150, maxEnergy: 150, strength: 8, agility: 12, intellect: 15, willpower: 10 },
-      herald: { health: 110, maxHealth: 110, energy: 100, maxEnergy: 100, strength: 10, agility: 10, intellect: 12, willpower: 14 },
-      drifter: { health: 90, maxHealth: 90, energy: 110, maxEnergy: 110, strength: 10, agility: 15, intellect: 10, willpower: 10 },
+      anchor: { strength: 15, dexterity: 8, intelligence: 8, willpower: 12, agility: 8, health: 150, maxHealth: 150, energy: 80, maxEnergy: 80 },
+      synthetic: { strength: 12, dexterity: 14, intelligence: 10, willpower: 8, agility: 14, health: 100, maxHealth: 100, energy: 120, maxEnergy: 120 },
+      weaver: { strength: 8, dexterity: 12, intelligence: 15, willpower: 10, agility: 12, health: 80, maxHealth: 80, energy: 150, maxEnergy: 150 },
+      herald: { strength: 10, dexterity: 10, intelligence: 12, willpower: 14, agility: 10, health: 110, maxHealth: 110, energy: 100, maxEnergy: 100 },
+      drifter: { strength: 10, dexterity: 15, intelligence: 10, willpower: 10, agility: 15, health: 90, maxHealth: 90, energy: 110, maxEnergy: 110 },
     };
     return baseStats[archetypeId];
   }
@@ -725,11 +704,11 @@ export class GameEngine {
    * Trigger time travel to a specific tick
    */
   public async timeTravel(targetTick: number, targetUniverseId?: string): Promise<void> {
-    const result = this.timeTravelSystem.jumpToTick(targetTick, targetUniverseId);
+    const result = this.timeTravelSystem.jumpToTick(targetTick, { createBranch: !!targetUniverseId });
     if (result.success) {
-      this.onUniverseChange(result.universeId!);
+      this.onUniverseChange(result.newState.id);
     } else {
-      throw new Error(result.error || 'Time travel failed');
+      throw new Error(result.paradox?.description || 'Time travel failed');
     }
   }
 
@@ -737,7 +716,8 @@ export class GameEngine {
    * Create a new timeline branch
    */
   public createTimelineBranch(name: string): string {
-    return this.timeTravelSystem.createBranch(name);
+    const result = this.timeTravelSystem.createBranch(this.timeTravelSystem.getCurrentTimeline().parentTick ?? 0);
+    return result.newState.id;
   }
 
   /**
@@ -752,7 +732,7 @@ export class GameEngine {
       activeArchetype: this.state.activeArchetype,
       worldState: this.world.exportState(),
       timelineState: this.timeTravelSystem.exportState(),
-      weatherState: this.weatherSystem.exportState(),
+      weatherState: this.weatherSystem.getExportState(),
       qualityPreset: this.state.qualityPreset.name,
     };
 

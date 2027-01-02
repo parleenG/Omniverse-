@@ -11,7 +11,7 @@ import {
   TouchPoint,
 } from '../../src/input/input-manager.js';
 import { vec3 } from '../../src/physics/vector3.js';
-import { CharacterControllerState, createCharacterController } from '../../src/physics/character-controller.js';
+import { CharacterControllerState, createCharacterController, setCharacterInput } from '../../src/physics/character-controller.js';
 
 describe('InputManager', () => {
   describe('createInputManager', () => {
@@ -108,7 +108,13 @@ describe('InputManager', () => {
         axes: [0.1, 0.1, 0, 0],
         buttons: [],
         connected: true,
-      } as Gamepad;
+        id: '',
+        index: 0,
+        mapping: '',
+        timestamp: 0,
+        hapticActuators: [],
+        vibrationActuator: null,
+      } as unknown as Gamepad;
 
       // Set up gamepadConnected state
       (manager as any).gamepadConnected = true;
@@ -129,7 +135,13 @@ describe('InputManager', () => {
         axes: [0.5, 0.8, 0, 0],
         buttons: [],
         connected: true,
-      } as Gamepad;
+        id: '',
+        index: 0,
+        mapping: '',
+        timestamp: 0,
+        hapticActuators: [],
+        vibrationActuator: null,
+      } as unknown as Gamepad;
 
       (manager as any).gamepadConnected = true;
       (manager as any).gamepads = [mockGamepad];
@@ -176,7 +188,7 @@ describe('InputManager', () => {
   });
 
   describe('applyToCharacter', () => {
-    test('applies input to character controller state', () => {
+    test('applies input to character controller state', async () => {
       const manager = createInputManager();
 
       // Set input
@@ -188,13 +200,13 @@ describe('InputManager', () => {
       const charState = createCharacterController('test-char', { x: 0, y: 0, z: 0 });
 
       // Apply input
-      const newState = manager.applyToCharacter(charState);
+      const newState = await manager.applyToCharacter(charState);
 
       assert.ok(newState.inputDirection.z < 0); // Forward movement
       assert.equal(newState.inputJump, true);
     });
 
-    test('preserves original state immutability', () => {
+    test('preserves original state immutability', async () => {
       const manager = createInputManager();
       (manager as any).keysDown = new Set(['KeyW']);
       manager.update(0.016);
@@ -202,7 +214,7 @@ describe('InputManager', () => {
       const charState = createCharacterController('test-char', { x: 0, y: 0, z: 0 });
       const originalDirection = charState.inputDirection;
 
-      manager.applyToCharacter(charState);
+      await manager.applyToCharacter(charState);
 
       // Original should be unchanged (direction was copied, not mutated)
       assert.equal(charState.inputDirection.x, originalDirection.x);
@@ -322,13 +334,21 @@ describe('InputManager', () => {
       const manager = createInputManager();
 
       const mockGamepad = {
+        axes: [0, 0, 0, 0],
         buttons: [
           { pressed: false },
           { pressed: true }, // Button 1 = dodge
           { pressed: false },
           { pressed: true }, // Button 3 = crouch
         ],
-      } as Gamepad;
+        connected: true,
+        id: '',
+        index: 0,
+        mapping: '',
+        timestamp: 0,
+        hapticActuators: [],
+        vibrationActuator: null,
+      } as unknown as Gamepad;
 
       (manager as any).gamepadConnected = true;
       (manager as any).gamepads = [mockGamepad];

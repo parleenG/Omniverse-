@@ -597,6 +597,63 @@ export function generateBlueNoiseTexture(width: number, height: number): Uint8Ar
   return data;
 }
 
+export interface HaltonSample {
+  readonly index: number;
+  readonly base: number;
+  readonly value: number;
+}
+
+export function generateHaltonSample(index: number, base: number): HaltonSample {
+  return {
+    index,
+    base,
+    value: generateHaltonSequence(index, base),
+  };
+}
+
+export interface PostProcessPass {
+  readonly name: string;
+  readonly enabled: boolean;
+  readonly config: unknown;
+  readonly inputTexture: string;
+  readonly outputTexture: string;
+}
+
+export function createDefaultAmbientOcclusionConfig(): AmbientOcclusionConfig {
+  return { ...DEFAULT_AMBIENT_OCCLUSION_CONFIG };
+}
+
+export function createDefaultMotionBlurConfig(): MotionBlurConfig {
+  return { ...DEFAULT_MOTION_BLUR_CONFIG };
+}
+
+export function createDefaultDepthOfFieldConfig(): DepthOfFieldConfig {
+  return { ...DEFAULT_DEPTH_OF_FIELD_CONFIG };
+}
+
+export function createDefaultBloomConfig(): BloomConfig {
+  return { ...DEFAULT_BLOOM_CONFIG };
+}
+
+export function createDefaultToneMappingConfig(): ToneMappingConfig {
+  return { ...DEFAULT_TONE_MAPPING_CONFIG };
+}
+
+export function createDefaultColorGradingConfig(): ColorGradingConfig {
+  return { ...DEFAULT_COLOR_GRADING_CONFIG };
+}
+
+export function createDefaultChromaticAberrationConfig(): ChromaticAberrationConfig {
+  return { ...DEFAULT_CHROMATIC_ABERRATION_CONFIG };
+}
+
+export function createDefaultFilmGrainConfig(): FilmGrainConfig {
+  return { ...DEFAULT_FILM_GRAIN_CONFIG };
+}
+
+export { generatePoissonDiskSamples as generatePoissonDisk };
+export { generateBlueNoiseTexture as generateBlueNoise };
+
 export interface PostProcessStats {
   readonly bloomPasses: number;
   readonly toneMappingPasses: number;

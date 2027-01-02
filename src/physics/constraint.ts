@@ -493,13 +493,13 @@ function computeEffectiveMass(
 
   if (bodyA) {
     mass += bodyA.invMass;
-    const angVel = cross(jac.angularA, bodyA.invInertiaWorld ? mat3MulVec3(bodyA.invInertiaWorld, jac.angularA) : { x: 0, y: 0, z: 0 });
+    const angVel = cross(jac.angularA, bodyA.worldInvInertia ? mat3MulVec3(bodyA.worldInvInertia, jac.angularA) : { x: 0, y: 0, z: 0 });
     mass += dot(jac.angularA, angVel);
   }
 
   if (bodyB) {
     mass += bodyB.invMass;
-    const angVel = cross(jac.angularB, bodyB.invInertiaWorld ? mat3MulVec3(bodyB.invInertiaWorld, jac.angularB) : { x: 0, y: 0, z: 0 });
+    const angVel = cross(jac.angularB, bodyB.worldInvInertia ? mat3MulVec3(bodyB.worldInvInertia, jac.angularB) : { x: 0, y: 0, z: 0 });
     mass += dot(jac.angularB, angVel);
   }
 
@@ -617,8 +617,8 @@ function solveRow(
   bodyB: RigidBody | null,
   velocities: Map<string, { linear: Vec3; angular: Vec3 }>
 ): number {
-  const velA = bodyA ? velocities.get(bodyA.id)! : { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
-  const velB = bodyB ? velocities.get(bodyB.id)! : { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
+  const velA = bodyA ? velocities.get(bodyA.entityId)! : { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
+  const velB = bodyB ? velocities.get(bodyB.entityId)! : { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
 
   // J * v
   const jv =
@@ -643,17 +643,17 @@ function solveRow(
   // Apply impulse to velocities
   if (bodyA && impulse !== 0) {
     velA.linear = add(velA.linear, scale(row.jacobian.linearA, impulse * bodyA.invMass));
-    if (bodyA.invInertiaWorld) {
-      const angImpulse = mul(row.jacobian.angularA, impulse);
-      velA.angular = add(velA.angular, mat3MulVec3(bodyA.invInertiaWorld, angImpulse));
+    if (bodyA.worldInvInertia) {
+      const angImpulse = scale(row.jacobian.angularA, impulse);
+      velA.angular = add(velA.angular, mat3MulVec3(bodyA.worldInvInertia, angImpulse));
     }
   }
 
   if (bodyB && impulse !== 0) {
     velB.linear = add(velB.linear, scale(row.jacobian.linearB, impulse * bodyB.invMass));
-    if (bodyB.invInertiaWorld) {
-      const angImpulse = mul(row.jacobian.angularB, impulse);
-      velB.angular = add(velB.angular, mat3MulVec3(bodyB.invInertiaWorld, angImpulse));
+    if (bodyB.worldInvInertia) {
+      const angImpulse = scale(row.jacobian.angularB, impulse);
+      velB.angular = add(velB.angular, mat3MulVec3(bodyB.worldInvInertia, angImpulse));
     }
   }
 
@@ -780,14 +780,14 @@ export function warmStartConstraints(
       const jac = jacobians[i];
       if (bodyA) {
         bodyA.linearVelocity = add(bodyA.linearVelocity, scale(jac.linearA, impulse * bodyA.invMass));
-        if (bodyA.invInertiaWorld) {
-          bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.invInertiaWorld, mul(jac.angularA, impulse)));
+        if (bodyA.worldInvInertia) {
+          bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.worldInvInertia, scale(jac.angularA, impulse)));
         }
       }
       if (bodyB) {
         bodyB.linearVelocity = add(bodyB.linearVelocity, scale(jac.linearB, impulse * bodyB.invMass));
-        if (bodyB.invInertiaWorld) {
-          bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.invInertiaWorld, mul(jac.angularB, impulse)));
+        if (bodyB.worldInvInertia) {
+          bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.worldInvInertia, scale(jac.angularB, impulse)));
         }
       }
     }
@@ -852,11 +852,11 @@ export function applyHingeMotor(
   // Apply torque
   if (bodyA.mass > 0) {
     const torque = scale(axisA, force);
-    bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.invInertiaWorld!, torque));
+    bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.worldInvInertia!, torque));
   }
   if (bodyB.mass > 0) {
     const torque = scale(axisA, -force);
-    bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.invInertiaWorld!, torque));
+    bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.worldInvInertia!, torque));
   }
 }
 
@@ -894,11 +894,11 @@ export function applySliderMotor(
 
     if (bodyA.mass > 0) {
       const torque = scale(axisA, force);
-      bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.invInertiaWorld!, torque));
+      bodyA.angularVelocity = add(bodyA.angularVelocity, mat3MulVec3(bodyA.worldInvInertia!, torque));
     }
     if (bodyB.mass > 0) {
       const torque = scale(axisA, -force);
-      bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.invInertiaWorld!, torque));
+      bodyB.angularVelocity = add(bodyB.angularVelocity, mat3MulVec3(bodyB.worldInvInertia!, torque));
     }
   }
 }

@@ -53,13 +53,13 @@ export interface TimeTravelOptions {
 }
 
 export class TimelineGraph {
-  private nodes: Map<string, any> = new Map();
+  public nodes: Map<string, unknown> = new Map();
 
-  public addNode(node: any): void {
+  public addNode(node: { id: string; [key: string]: unknown }): void {
     this.nodes.set(node.id ?? Math.random().toString(), node);
   }
 
-  public getAllNodes(): any[] {
+  public getAllNodes(): unknown[] {
     return Array.from(this.nodes.values());
   }
 }
@@ -296,13 +296,17 @@ export class TimeTravelSystem {
     }
   }
 
-  private serializeGraph(graph: TimelineGraph): { nodes: Map<string, unknown> } {
-    return { nodes: graph.nodes };
+  private serializeGraph(graph: TimelineGraph): TimelineGraph {
+    const newGraph = new TimelineGraph();
+    newGraph.nodes = new Map(graph.nodes);
+    return newGraph;
   }
 
   private deserializeGraph(data: { nodes: Map<string, unknown> }): TimelineGraph {
     const graph = new TimelineGraph();
-    graph.nodes = new Map(data.nodes);
+    for (const [key, value] of data.nodes) {
+      graph.nodes.set(key, value);
+    }
     return graph;
   }
 
@@ -321,9 +325,9 @@ export class TimeTravelSystem {
 
   private deserializeBranches(data: Map<string, unknown>): Map<string, Timeline> {
     const result = new Map<string, Timeline>();
-    for (const [id, data] of data) {
-      if (data && typeof data === 'object') {
-        const branchData = data as { id: string; currentTick: number; currentState: unknown; graph: unknown };
+    for (const [id, branchDataRaw] of data) {
+      if (branchDataRaw && typeof branchDataRaw === 'object') {
+        const branchData = branchDataRaw as { id: string; currentTick: number; currentState: unknown; graph: unknown };
         result.set(id, {
           id: branchData.id,
           currentTick: branchData.currentTick,

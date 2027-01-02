@@ -4,7 +4,7 @@
  * Immutable operations for deterministic simulation.
  */
 
-import { Vec3, Quat, Mat4, mat4Identity, mat4FromTranslation, mat4FromRotation, mat4FromScale, mat4Mul, mat4MulVec3, mat4Inverse } from './vector3.js';
+import { Vec3, Quat, Mat4, mat4Identity, mat4FromTranslation, mat4FromRotation, mat4FromScale, mat4Mul, mat4MulVec3, mat4Inverse, rotateVec3, mulQuat, sub, normalize, cross, add, scale, lerp, slerp, equals as equalsVec3, equalsQuat } from './vector3.js';
 
 export interface Transform {
   position: Vec3;
@@ -250,12 +250,12 @@ export function lookAt(t: Transform, target: Vec3, up: Vec3 = { x: 0, y: 1, z: 0
   const newUp = cross(forward, right);
 
   const rotation = fromRotationMatrix({
-    m: [
+    m: new Float32Array([
       right.x, right.y, right.z, 0,
       newUp.x, newUp.y, newUp.z, 0,
       forward.x, forward.y, forward.z, 0,
       0, 0, 0, 1
-    ]
+    ])
   });
 
   return setRotation(t, rotation);
@@ -328,12 +328,12 @@ export function decompose(matrix: Mat4): { position: Vec3; rotation: Quat; scale
   const invScaleZ = scaleZ !== 0 ? 1 / scaleZ : 0;
 
   const rotation = fromRotationMatrix({
-    m: [
+    m: new Float32Array([
       mm[0] * invScaleX, mm[1] * invScaleX, mm[2] * invScaleX, 0,
       mm[4] * invScaleY, mm[5] * invScaleY, mm[6] * invScaleY, 0,
       mm[8] * invScaleZ, mm[9] * invScaleZ, mm[10] * invScaleZ, 0,
       0, 0, 0, 1
-    ]
+    ])
   });
 
   return { position, rotation, scale };

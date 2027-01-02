@@ -24,7 +24,8 @@ describe('VirtualJoystickState', () => {
   });
 
   test('overrides default values', () => {
-    const state = createVirtualJoystickState({ x: 0.5, y: -0.8, active: true, pointerId: 0, angle: 1.2, magnitude: 0.9 });
+    const baseState = createVirtualJoystickState();
+    const state = { ...baseState, x: 0.5, y: -0.8, active: true, pointerId: 0, angle: 1.2, magnitude: 0.9 };
     assert.equal(state.x, 0.5);
     assert.equal(state.y, -0.8);
     assert.equal(state.active, true);
@@ -58,7 +59,7 @@ describe('computeJoystickDelta', () => {
   test('computes delta when finger is between inner and outer radius', () => {
     const result = computeJoystickDelta(
       100, 100, 100, 100, // finger at center - dx=0, dy=0
-      { outerRadius: 80, innerRadius: 30 }
+      { outerRadius: 80, innerRadius: 30, touchRadius: 60, margin: 20 }
     );
 
     assert.equal(result.x, 0);
@@ -69,7 +70,7 @@ describe('computeJoystickDelta', () => {
   test('computes normalized delta when finger is at outer radius', () => {
     const result = computeJoystickDelta(
       180, 180, 100, 100, // finger at corner of outer radius (dx=80, dy=80)
-      { outerRadius: 80 }
+      { outerRadius: 80, innerRadius: 30, touchRadius: 60, margin: 20 }
     );
 
     // Should be normalized to magnitude 1
@@ -83,7 +84,7 @@ describe('computeJoystickDelta', () => {
     // Finger at top-left of joystick
     const result = computeJoystickDelta(
       20, 100, 100, 100, // dx=-80, dy=0
-      { outerRadius: 80 }
+      { outerRadius: 80, innerRadius: 30, touchRadius: 60, margin: 20 }
     );
 
     // X should be negative (left), Y should be 0 (screen Y is inverted in computation)
@@ -121,7 +122,7 @@ describe('setJoystickPosition', () => {
       120, 120,  // finger position
       100, 100,   // joystick center
       60,          // radius
-      { outerRadius: 80 }
+      { outerRadius: 80, innerRadius: 30, touchRadius: 60, margin: 20 }
     );
 
     assert.ok(result.active);
@@ -133,7 +134,7 @@ describe('setJoystickPosition', () => {
       100, 100,  // finger at center
       100, 100,   // joystick center
       60,          // radius
-      { outerRadius: 80 }
+      { outerRadius: 80, innerRadius: 30, touchRadius: 60, margin: 20 }
     );
 
     assert.ok(!result.active);
@@ -146,7 +147,7 @@ describe('setJoystickPosition', () => {
       300, 300,  // finger very far
       100, 100,   // joystick center
       60,          // radius
-      { outerRadius: 80 }
+      { outerRadius: 80, innerRadius: 30, touchRadius: 60, margin: 20 }
     );
 
     assert.ok(result.active);

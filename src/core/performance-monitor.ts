@@ -674,16 +674,24 @@ class GPUTimer {
     }
     this.currentQuery = this.queries[this.queryIndex];
     if (this.currentQuery) {
-      gl.beginQuery(gl.TIME_ELAPSED_EXT, this.currentQuery);
+      const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      if (ext) {
+        gl.beginQuery(ext.TIME_ELAPSED_EXT, this.currentQuery);
+      }
     }
   }
 
   endFrame(): void {
     if (this.gl && this.currentQuery) {
-      this.gl.endQuery(this.gl.TIME_ELAPSED_EXT);
+      const ext = this.gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      if (ext) {
+        this.gl.endQuery(ext.TIME_ELAPSED_EXT);
+      }
       this.queryIndex = (this.queryIndex + 1) % this.MAX_QUERIES;
     }
   }
+
+  private readonly TIME_ELAPSED_EXT = 0x8F44;
 
   getLastTime(): number | undefined {
     if (!this.gl || !this.currentQuery) return undefined;

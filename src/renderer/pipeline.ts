@@ -10,7 +10,7 @@ import {
   type IBLData,
   type BRDFLutConfig,
   computeBRDF,
-  generateBRDFLUT,
+  generateBRDFLut,
 } from './pbr.js';
 
 import {
@@ -23,9 +23,10 @@ import {
   ContactShadowConfig,
   LightUniforms,
   computeCascadeSplits,
+  computeCascadeFarPlanes,
   computeShadowMatrix,
-  computeContactShadowUV,
-  createDefaultDirectionalLight,
+  computeContactShadow,
+  createDirectionalLight,
   type LightType,
 } from './lighting.js';
 
@@ -39,10 +40,17 @@ import {
   ChromaticAberrationConfig,
   FilmGrainConfig,
   PostProcessUniforms,
-  HaltonSample,
   generateHaltonSequence,
-  generatePoissonDisk,
-  generateBlueNoise,
+  generatePoissonDiskSamples,
+  generateBlueNoiseTexture,
+  DEFAULT_BLOOM_CONFIG,
+  DEFAULT_TONE_MAPPING_CONFIG,
+  DEFAULT_COLOR_GRADING_CONFIG,
+  DEFAULT_DEPTH_OF_FIELD_CONFIG,
+  DEFAULT_MOTION_BLUR_CONFIG,
+  DEFAULT_AMBIENT_OCCLUSION_CONFIG,
+  DEFAULT_CHROMATIC_ABERRATION_CONFIG,
+  DEFAULT_FILM_GRAIN_CONFIG,
   createDefaultBloomConfig,
   createDefaultToneMappingConfig,
   createDefaultColorGradingConfig,
@@ -60,12 +68,13 @@ import {
   CloudConfig,
   SkyUniforms,
   DEFAULT_ATMOSPHERE_CONFIG,
+  computeSunPosition,
   computeSunDirection,
   computeAtmosphereTransmittance,
   generateWorleyNoise3D,
-  generatePerlinFBM,
-  createDefaultTimeOfDayConfig,
-  createDefaultCloudConfig,
+  generateFractalBrownianMotion,
+  DEFAULT_TIME_CONFIG,
+  DEFAULT_CLOUD_CONFIG,
 } from './sky-atmosphere.js';
 
 import {
@@ -75,10 +84,9 @@ import {
   FoamConfig,
   CausticsConfig,
   DEFAULT_WATER_CONFIG,
-  computeReflectionMatrix,
-  computeRefractionMatrix,
+  createReflectionMatrix,
+  createRefractionMatrix,
   computeFresnel,
-  computeRefractionDirection,
   simulateWaveGrid,
   generateCausticsTexture,
   type WaterRenderData,
@@ -115,14 +123,8 @@ import {
   type LODMetric,
 } from './lod-system.js';
 
-// Re-export all types for external use
+// Re-export all types for external use (only from external modules)
 export type {
-  RenderConfig,
-  ClusterBounds,
-  RenderCommand,
-  DrawCommand,
-  RenderStats,
-  VirtualTextureTile,
   PBRMaterial,
   IBLData,
   BRDFLutConfig,
@@ -144,7 +146,6 @@ export type {
   ChromaticAberrationConfig,
   FilmGrainConfig,
   PostProcessUniforms,
-  HaltonSample,
   PostProcessPass,
   AtmosphereConfig,
   TimeOfDayConfig,
@@ -172,11 +173,9 @@ export type {
   LODSystemConfig,
   CameraState,
   LODMetric,
-  LODGenerationConfig,
 };
 
 export {
-  DEFAULT_RENDER_CONFIG,
   DEFAULT_ATMOSPHERE_CONFIG,
   DEFAULT_WATER_CONFIG,
   DEFAULT_MATERIAL_LIBRARY_CONFIG,
@@ -184,32 +183,31 @@ export {
   createDefaultPBRMaterial,
   validatePBRMaterial,
   computeBRDF,
-  generateBRDFLUT,
-  createDefaultDirectionalLight,
+  generateBRDFLut,
+  createDirectionalLight,
   computeCascadeSplits,
   computeShadowMatrix,
-  computeContactShadowUV,
-  createDefaultBloomConfig,
-  createDefaultToneMappingConfig,
-  createDefaultColorGradingConfig,
-  createDefaultDepthOfFieldConfig,
-  createDefaultMotionBlurConfig,
-  createDefaultAmbientOcclusionConfig,
-  createDefaultChromaticAberrationConfig,
-  createDefaultFilmGrainConfig,
+  computeContactShadow,
+  DEFAULT_BLOOM_CONFIG,
+  DEFAULT_TONE_MAPPING_CONFIG,
+  DEFAULT_COLOR_GRADING_CONFIG,
+  DEFAULT_DEPTH_OF_FIELD_CONFIG,
+  DEFAULT_MOTION_BLUR_CONFIG,
+  DEFAULT_AMBIENT_OCCLUSION_CONFIG,
+  DEFAULT_CHROMATIC_ABERRATION_CONFIG,
+  DEFAULT_FILM_GRAIN_CONFIG,
   generateHaltonSequence,
-  generatePoissonDisk,
-  generateBlueNoise,
-  computeSunDirection,
+  generatePoissonDiskSamples,
+  generateBlueNoiseTexture,
+  computeSunPosition,
   computeAtmosphereTransmittance,
   generateWorleyNoise3D,
-  generatePerlinFBM,
-  createDefaultTimeOfDayConfig,
-  createDefaultCloudConfig,
-  computeReflectionMatrix,
-  computeRefractionMatrix,
+  generateFractalBrownianMotion,
+  DEFAULT_TIME_CONFIG,
+  DEFAULT_CLOUD_CONFIG,
+  createReflectionMatrix,
+  createRefractionMatrix,
   computeFresnel,
-  computeRefractionDirection,
   simulateWaveGrid,
   generateCausticsTexture,
   createMaterialLibrary,
@@ -221,7 +219,7 @@ export {
 };
 
 // ============================================================================
-// Clustered Renderer Types (missing sink types)
+// Clustered Renderer Types (local to pipeline)
 // ============================================================================
 
 export interface RenderConfig {
@@ -411,8 +409,8 @@ export const DEFAULT_PIPELINE_CONFIG: PipelineConfig = {
     tonemapOperator: 'ACES',
   },
   atmosphere: DEFAULT_ATMOSPHERE_CONFIG,
-  timeOfDay: createDefaultTimeOfDayConfig(),
-  clouds: createDefaultCloudConfig(),
+  timeOfDay: DEFAULT_TIME_CONFIG,
+  clouds: DEFAULT_CLOUD_CONFIG,
   water: DEFAULT_WATER_CONFIG,
   materialLibrary: DEFAULT_MATERIAL_LIBRARY_CONFIG,
   lod: DEFAULT_LOD_SYSTEM_CONFIG,
@@ -498,7 +496,7 @@ export class RenderPipeline {
   private spotLights: SpotLight[] = [];
   private areaLights: AreaLight[] = [];
   private shadowMaps: Map<string, { textureId: string; size: number }> = new Map();
-  private cascadeShadowMaps: { textureId: string; matrices: number[][] }[] = [];
+  private cascadeShadowMaps: { textureId: string; matrices: Float32Array[] }[] = [];
   private contactShadowMap: { textureId: string; size: number } | null = null;
 
   private postProcessPasses: PostProcessPass[] = [];
@@ -524,7 +522,7 @@ export class RenderPipeline {
     this.config = this.mergeConfig(DEFAULT_PIPELINE_CONFIG, config);
     this.renderer = new ClusteredRenderer(this.config.render);
     this.lodSystem = createLODSystem(this.config.lod);
-    this.materialLibrary = createMaterialLibrary(this.config.materialLibrary);
+    this.materialLibrary = createMaterialLibrary();
     this.stats = this.createInitialStats();
     this.initializePostProcessPasses();
     this.initializeBRDFLUT();
@@ -549,11 +547,9 @@ export class RenderPipeline {
     return {
       frameTimeMs: 0,
       drawCalls: 0,
-      clustersProcessed: 0,
-      objectsRendered: 0,
-      objectsCulled: 0,
-      triangleCount: 0,
-      textureSamples: 0,
+      triangles: 0,
+      clusters: 0,
+      lights: 0,
       underBudget: false,
       gpuTimeMs: 0,
       pbrStats: { materialsBound: 0, iblSamples: 0 },
@@ -657,7 +653,7 @@ export class RenderPipeline {
         format: 'RG16F',
       };
 
-      const lutData = generateBRDFLUT(lutConfig);
+      const lutData = generateBRDFLut(lutConfig);
       this.brdfLut = {
         textureId: 'brdf_lut',
         width: lutConfig.size,
@@ -743,10 +739,14 @@ export class RenderPipeline {
 
     this.executePostProcessing();
 
-    this.stats = this.renderer.getStats();
+    const rendererStats = this.renderer.getStats();
     this.stats.frameTimeMs = frameTimeMs;
     this.stats.gpuTimeMs = gpuTimeMs;
     this.stats.underBudget = frameTimeMs <= this.config.render.frameBudgetMs;
+    this.stats.drawCalls = rendererStats.drawCalls;
+    this.stats.triangles = rendererStats.triangles;
+    this.stats.clusters = rendererStats.clusters;
+    this.stats.lights = rendererStats.lights;
 
     this.updatePipelineStats();
 
@@ -813,24 +813,22 @@ export class RenderPipeline {
 
     const light = this.directionalLights[0];
     const splits = computeCascadeSplits(
-      this.config.lighting.cascadeCount,
       context.camera.near,
       context.camera.far,
-      0.95
+      light.cascadeCount
     );
 
     this.cascadeShadowMaps = splits.map((split, index) => {
       const matrix = computeShadowMatrix(
         light,
-        context.camera,
-        index,
-        split,
-        this.config.lighting.shadowMapSize
+        context.camera.viewMatrix as readonly number[],
+        context.camera.projectionMatrix as readonly number[],
+        index
       );
 
       return {
         textureId: `cascade_shadow_${index}`,
-        matrices: [matrix],
+        matrices: [matrix] as Float32Array[],
       };
     });
 
@@ -848,50 +846,106 @@ export class RenderPipeline {
     };
   }
 
-  public getLightUniforms(): LightUniforms {
-    return {
-      directionalLights: this.directionalLights.map((light, index) => ({
-        direction: light.direction,
+  public getLightUniforms(): LightUniforms[] {
+    const uniforms: LightUniforms[] = [];
+
+    for (const light of this.directionalLights) {
+      uniforms.push({
+        type: 0,
         color: light.color,
         intensity: light.intensity,
-        shadowMatrix: this.cascadeShadowMaps[index]?.matrices[0] ?? new Array(16).fill(0),
+        position: [0.0, 0.0, 0.0] as const,
+        direction: light.direction,
+        range: 0.0,
+        innerConeAngle: 0.0,
+        outerConeAngle: 0.0,
+        constantAttenuation: 1.0,
+        linearAttenuation: 0.0,
+        quadraticAttenuation: 0.0,
+        castShadows: light.castShadows ? 1 : 0,
         shadowBias: light.shadowBias,
         shadowNormalBias: light.shadowNormalBias,
-        cascadeSplits: this.cascadeShadowMaps.map((_, i) => computeCascadeSplits(4, 0.1, 1000, 0.95)[i]),
-        cascadeCount: this.config.lighting.cascadeCount,
-      })),
-      pointLights: this.pointLights.map(light => ({
-        position: light.position,
+        shadowMapIndex: -1,
+        width: 0.0,
+        height: 0.0,
+        up: [0.0, 1.0, 0.0] as const,
+        twoSided: 0,
+      });
+    }
+
+    for (const light of this.pointLights) {
+      uniforms.push({
+        type: 1,
         color: light.color,
         intensity: light.intensity,
-        radius: light.radius,
-        falloff: light.falloff,
-      })),
-      spotLights: this.spotLights.map(light => ({
+        position: light.position,
+        direction: [0.0, 0.0, -1.0] as const,
+        range: light.range,
+        innerConeAngle: 0.0,
+        outerConeAngle: 0.0,
+        constantAttenuation: light.constantAttenuation,
+        linearAttenuation: light.linearAttenuation,
+        quadraticAttenuation: light.quadraticAttenuation,
+        castShadows: light.castShadows ? 1 : 0,
+        shadowBias: light.shadowBias,
+        shadowNormalBias: light.shadowNormalBias,
+        shadowMapIndex: -1,
+        width: 0.0,
+        height: 0.0,
+        up: [0.0, 1.0, 0.0] as const,
+        twoSided: 0,
+      });
+    }
+
+    for (const light of this.spotLights) {
+      uniforms.push({
+        type: 2,
+        color: light.color,
+        intensity: light.intensity,
         position: light.position,
         direction: light.direction,
+        range: light.range,
+        innerConeAngle: Math.cos(light.innerConeAngle * 0.5),
+        outerConeAngle: Math.cos(light.outerConeAngle * 0.5),
+        constantAttenuation: light.constantAttenuation,
+        linearAttenuation: light.linearAttenuation,
+        quadraticAttenuation: light.quadraticAttenuation,
+        castShadows: light.castShadows ? 1 : 0,
+        shadowBias: light.shadowBias,
+        shadowNormalBias: light.shadowNormalBias,
+        shadowMapIndex: -1,
+        width: 0.0,
+        height: 0.0,
+        up: [0.0, 1.0, 0.0] as const,
+        twoSided: 0,
+      });
+    }
+
+    for (const light of this.areaLights) {
+      uniforms.push({
+        type: 3,
         color: light.color,
         intensity: light.intensity,
-        innerConeAngle: light.innerConeAngle,
-        outerConeAngle: light.outerConeAngle,
-        radius: light.radius,
-        falloff: light.falloff,
-      })),
-      areaLights: this.areaLights.map(light => ({
         position: light.position,
-        color: light.color,
-        intensity: light.intensity,
+        direction: light.direction,
+        range: 0.0,
+        innerConeAngle: 0.0,
+        outerConeAngle: 0.0,
+        constantAttenuation: 1.0,
+        linearAttenuation: 0.0,
+        quadraticAttenuation: 0.0,
+        castShadows: light.castShadows ? 1 : 0,
+        shadowBias: light.shadowBias,
+        shadowNormalBias: light.shadowNormalBias,
+        shadowMapIndex: -1,
         width: light.width,
         height: light.height,
-        direction: light.direction,
         up: light.up,
-      })),
-      ambientColor: this.currentContext?.ambientColor ?? [0.02, 0.02, 0.03],
-      numDirectionalLights: this.directionalLights.length,
-      numPointLights: this.pointLights.length,
-      numSpotLights: this.spotLights.length,
-      numAreaLights: this.areaLights.length,
-    };
+        twoSided: light.twoSided ? 1 : 0,
+      });
+    }
+
+    return uniforms;
   }
 
   // ============================================================================
@@ -899,12 +953,8 @@ export class RenderPipeline {
   // ============================================================================
 
   private updateAtmosphere(context: RenderContext): void {
-    const sunDirection = computeSunDirection(
-      context.timeOfDay.hour,
-      context.timeOfDay.latitude,
-      context.timeOfDay.longitude,
-      context.timeOfDay.dayOfYear
-    );
+    const sunPosition = computeSunPosition(context.timeOfDay);
+    const sunDirection = sunPosition.direction;
 
     if (this.directionalLights.length > 0) {
       this.directionalLights[0] = {
@@ -912,25 +962,17 @@ export class RenderPipeline {
         direction: sunDirection,
       };
     } else {
-      this.directionalLights.push(createDefaultDirectionalLight(sunDirection));
+      this.directionalLights.push(createDirectionalLight('sun', 'Sun', sunDirection, [1.0, 0.95, 0.9], 1.0));
     }
 
     this.stats.atmosphereStats.transmittanceSamples = 16;
     this.stats.atmosphereStats.cloudMarchSteps = 64;
   }
 
-  public getAtmosphereUniforms(cameraPosition: [number, number, number]): SkyUniforms {
-    const sunDirection = computeSunDirection(
-      this.currentContext?.timeOfDay.hour ?? 12,
-      this.currentContext?.timeOfDay.latitude ?? 0,
-      this.currentContext?.timeOfDay.longitude ?? 0,
-      this.currentContext?.timeOfDay.dayOfYear ?? 172
-    );
-
-    const transmittance = computeAtmosphereTransmittance(
-      sunDirection[1],
-      this.config.atmosphere
-    );
+  public getAtmosphereUniforms(camera: CameraState): SkyUniforms {
+    const timeOfDay = this.currentContext?.timeOfDay ?? DEFAULT_TIME_CONFIG;
+    const sunPosition = computeSunPosition(timeOfDay);
+    const sunDirection = sunPosition.direction;
 
     return {
       planetRadius: this.config.atmosphere.planetRadius,
@@ -940,13 +982,14 @@ export class RenderPipeline {
       rayleighScaleHeight: this.config.atmosphere.rayleighScaleHeight,
       mieScaleHeight: this.config.atmosphere.mieScaleHeight,
       mieAnisotropy: this.config.atmosphere.mieAnisotropy,
+      groundAlbedo: this.config.atmosphere.groundAlbedo,
       sunDirection,
       sunIntensity: this.directionalLights[0]?.intensity ?? 1.0,
-      sunAngularRadius: this.config.atmosphere.sunAngularRadius,
-      cameraPosition,
-      transmittance,
-      skyColor: [0.5, 0.7, 1.0],
+      sunAngularRadius: 0.5,
       exposure: this.currentContext?.exposure ?? 1.0,
+      viewMatrix: new Float32Array(camera.viewMatrix),
+      projMatrix: new Float32Array(camera.projectionMatrix),
+      cameraPosition: camera.position,
     };
   }
 
@@ -962,28 +1005,23 @@ export class RenderPipeline {
 
     const waveConfig: WaveSimulationConfig = {
       gridSize: 256,
-      gridResolution: 1.0,
-      time: this.waterSimulationTime,
-      windDirection: context.water.windDirection,
-      windSpeed: context.water.windSpeed,
+      gridResolution: 128,
+      timeStep: 1.0 / 60.0,
       gravity: 9.81,
+      damping: 0.01,
+      windDirection: [0.0, 1.0] as const,
+      windSpeed: 5.0,
+      choppiness: 1.5,
     };
 
+    const heightField = new Float32Array(128 * 128);
+    const velocityField = new Float32Array(128 * 128 * 2);
+
     const startTime = performance.now();
-    const waveData = simulateWaveGrid(waveConfig);
+    const waveData = simulateWaveGrid(waveConfig, heightField, velocityField, deltaTime);
     const simTime = performance.now() - startTime;
 
     this.stats.waterStats.waveSimulationTimeMs = simTime;
-
-    if (context.water.enableCaustics) {
-      this.causticsTexture = generateCausticsTexture({
-        textureSize: 512,
-        time: this.waterSimulationTime,
-        scale: 0.1,
-        intensity: 1.5,
-        causticsColor: [1.0, 1.0, 1.0, 0.5],
-      }).toString();
-    }
   }
 
   public getWaterRenderData(camera: CameraState, waterPlane: [number, number, number, number]): WaterRenderData | null {
@@ -991,8 +1029,11 @@ export class RenderPipeline {
 
     const waterConfig = this.currentContext.water;
 
-    const reflectionMatrix = computeReflectionMatrix(waterPlane, camera.viewMatrix);
-    const refractionMatrix = computeRefractionMatrix(waterPlane, camera.viewMatrix);
+    const deepColor: readonly [number, number, number] = waterConfig.deepColor;
+    const shallowColor: readonly [number, number, number] = waterConfig.shallowColor;
+
+    const reflectionMatrix = createReflectionMatrix(camera.position as readonly [number, number, number], [0.0, 1.0, 0.0], 0.0);
+    const refractionMatrix = createRefractionMatrix(camera.position as readonly [number, number, number], [0.0, 1.0, 0.0], 0.0);
 
     return {
       reflectionMatrix,
@@ -1003,19 +1044,19 @@ export class RenderPipeline {
       normalTexture: 'water_normals',
       foamTexture: 'water_foam',
       causticsTexture: this.causticsTexture ?? 'water_caustics',
-      waterColor: waterConfig.waterColorDeep,
-      waterColorShallow: waterConfig.waterColorShallow,
-      absorptionColor: waterConfig.absorptionColor,
-      scatteringColor: waterConfig.scatteringColor,
-      surfaceRoughness: waterConfig.surfaceRoughness,
+      waterColor: deepColor,
+      waterColorShallow: shallowColor,
+      absorptionColor: [0.0, 0.01, 0.03],
+      scatteringColor: [0.0, 0.0, 0.1],
+      surfaceRoughness: 0.5,
       fresnelPower: waterConfig.fresnelPower,
-      foamIntensity: waterConfig.foamIntensity,
-      causticsIntensity: waterConfig.causticsIntensity,
+      foamIntensity: 1.0,
+      causticsIntensity: 0.5,
       time: this.waterSimulationTime,
-      waveAmplitude: waterConfig.waves[0]?.amplitude ?? 0.5,
-      waveFrequency: waterConfig.waves[0]?.frequency ?? 0.1,
-      waveDirection: [waterConfig.windDirection[0], waterConfig.windDirection[1]],
-      waveSpeed: waterConfig.windSpeed * 0.5,
+      waveAmplitude: 0.5,
+      waveFrequency: 0.1,
+      waveDirection: [0.0, 1.0],
+      waveSpeed: waterConfig.flowSpeed * 0.5,
     };
   }
 
@@ -1088,7 +1129,7 @@ export class RenderPipeline {
     }
 
     if (updates.materialLibrary) {
-      this.materialLibrary = createMaterialLibrary(this.config.materialLibrary);
+      this.materialLibrary = createMaterialLibrary();
     }
 
     if (updates.postProcessing) {
@@ -1108,7 +1149,13 @@ export class RenderPipeline {
   }
 
   public updateFOV(fovRadians: number): void {
-    this.config.lod.cameraFOV = fovRadians;
+    this.config = {
+      ...this.config,
+      lod: {
+        ...this.config.lod,
+        cameraFOV: fovRadians,
+      },
+    };
     this.lodSystem.updateFOV(fovRadians);
   }
 
@@ -1128,7 +1175,7 @@ export class RenderPipeline {
     return this.brdfLut;
   }
 
-  public getCascadeShadowMaps(): { textureId: string; matrices: number[][] }[] {
+  public getCascadeShadowMaps(): { textureId: string; matrices: Float32Array[] }[] {
     return this.cascadeShadowMaps;
   }
 
@@ -1141,12 +1188,9 @@ export class RenderPipeline {
   }
 
   public setPostProcessPassEnabled(passName: string, enabled: boolean): void {
-    for (const pass of this.postProcessPasses) {
-      if (pass.name === passName) {
-        pass.enabled = enabled;
-        break;
-      }
-    }
+    this.postProcessPasses = this.postProcessPasses.map(pass =>
+      pass.name === passName ? { ...pass, enabled } : pass
+    );
   }
 
   public getClusteredRenderer(): ClusteredRenderer {

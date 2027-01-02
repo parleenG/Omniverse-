@@ -486,11 +486,11 @@ export class LODSystem {
       alphaCutoff: 0.5,
       doubleSided: false,
       textureMaps: {
-        baseColor: null,
-        normal: null,
-        metallicRoughness: null,
-        occlusion: null,
-        emissive: null,
+        baseColor: undefined,
+        normal: undefined,
+        metallicRoughness: undefined,
+        occlusion: undefined,
+        emissive: undefined,
       },
     };
   }

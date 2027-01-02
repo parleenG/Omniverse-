@@ -387,3 +387,17 @@ export function calculateAtmosphereStats(config: AtmosphereConfig, cloudConfig: 
     uniformBufferSize: 512,
   };
 }
+
+export function computeSunDirection(config: TimeOfDayConfig): SunPosition {
+  return computeSunPosition(config);
+}
+
+export { generateFractalBrownianMotion as generatePerlinFBM };
+
+export function createDefaultTimeOfDayConfig(): TimeOfDayConfig {
+  return { ...DEFAULT_TIME_CONFIG };
+}
+
+export function createDefaultCloudConfig(): CloudConfig {
+  return { ...DEFAULT_CLOUD_CONFIG };
+}

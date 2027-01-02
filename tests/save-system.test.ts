@@ -3,7 +3,7 @@
  * Following TDD: Write tests first, then implement
  */
 
-import { describe, it, beforeEach, afterEach } from 'node:test';
+import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { SaveSystem, SaveSlot, SaveData, createSaveSystem, CRC32 } from '../src/save/save-system.js';
 import { World, createWorld, WorldExportState } from '../src/core/ecs/world.js';
@@ -19,10 +19,10 @@ describe('SaveSystem', () => {
 
   beforeEach(() => {
     world = createWorld({ maxEntities: 100, defaultUniverseId: 'prime' });
-    timeTravelSystem = createTimeTravelSystem('prime');
+    timeTravelSystem = createTimeTravelSystem();
 
     if (hasIndexedDB) {
-      saveSystem = createSaveSystem({ databaseName: 'TestDB' });
+      saveSystem = createSaveSystem();
     }
   });
 
@@ -33,7 +33,7 @@ describe('SaveSystem', () => {
   });
 
   describe('SaveSlot interface', () => {
-    it('should create a valid save slot', () => {
+    test('should create a valid save slot', () => {
       const slot: SaveSlot = {
         id: 'test_slot_1',
         name: 'Test Save',
@@ -50,7 +50,7 @@ describe('SaveSystem', () => {
   });
 
   describe('SaveData interface', () => {
-    it('should have correct save data structure', () => {
+    test('should have correct save data structure', () => {
       const data: Partial<SaveData> = {
         version: 1,
         timestamp: Date.now(),
@@ -78,10 +78,10 @@ describe('SaveSystem', () => {
             createdAt: 0,
             childTimelines: [],
             entityVersions: {},
-            graph: { nodes: new Map() },
+            graph: { nodes: {} },
           },
-          graph: { nodes: new Map() },
-          branches: new Map(),
+          graph: { nodes: {} },
+          branches: {},
         },
         weatherState: {
           kind: 'clear',
@@ -97,14 +97,14 @@ describe('SaveSystem', () => {
   });
 
   describe('initialization', () => {
-    it('should create save system without errors', async () => {
+    test('should create save system without errors', async () => {
       if (!hasIndexedDB) return; // Skip in Node.js
       const system = createSaveSystem();
       assert.ok(system);
       await system.destroy();
     });
 
-    it('should list empty slots on fresh system', async () => {
+    test('should list empty slots on fresh system', async () => {
       if (!hasIndexedDB || !saveSystem) return; // Skip in Node.js
       const slots = await saveSystem.listSlots();
       assert.equal(slots.length, 0);
@@ -112,7 +112,7 @@ describe('SaveSystem', () => {
   });
 
   describe('saveGame', () => {
-    it('should save game state successfully', async () => {
+    test('should save game state successfully', async () => {
       if (!hasIndexedDB || !saveSystem) return; // Skip in Node.js
       // Create a test entity
       const entity = world.createEntity(['Transform', 'Character']);
@@ -138,7 +138,7 @@ describe('SaveSystem', () => {
   });
 
   describe('loadGame', () => {
-    it('should load saved game state', async () => {
+    test('should load saved game state', async () => {
       if (!hasIndexedDB || !saveSystem) return; // Skip in Node.js
       // Create a test entity
       const entity = world.createEntity(['Transform', 'Character']);
@@ -165,7 +165,7 @@ describe('SaveSystem', () => {
       assert.equal(loadedData?.playerEntityId, entity.id);
     });
 
-    it('should return null for non-existent save', async () => {
+    test('should return null for non-existent save', async () => {
       if (!hasIndexedDB || !saveSystem) return; // Skip in Node.js
       const result = await saveSystem.loadGame('non_existent_slot');
       assert.equal(result, null);
@@ -173,7 +173,7 @@ describe('SaveSystem', () => {
   });
 
   describe('deleteSave', () => {
-    it('should delete an existing save', async () => {
+    test('should delete an existing save', async () => {
       if (!hasIndexedDB || !saveSystem) return; // Skip in Node.js
       const mockWeather = {
         getState: () => ({ kind: 'clear' as const, intensity: 0.5, seed: 12345, time: 0 }),
@@ -206,7 +206,7 @@ describe('SaveSystem', () => {
   });
 
   describe('listSlots', () => {
-    it('should return all save slots sorted by timestamp', async () => {
+    test('should return all save slots sorted by timestamp', async () => {
       if (!hasIndexedDB || !saveSystem) return; // Skip in Node.js
       const mockWeather = {
         getState: () => ({ kind: 'clear' as const, intensity: 0.5, seed: 12345, time: 0 }),
@@ -244,7 +244,7 @@ describe('SaveSystem', () => {
   });
 
   describe('getSaveMetadata', () => {
-    it('should return metadata for existing save', async () => {
+    test('should return metadata for existing save', async () => {
       if (!hasIndexedDB || !saveSystem) return; // Skip in Node.js
       const mockWeather = {
         getState: () => ({ kind: 'clear' as const, intensity: 0.5, seed: 12345, time: 0 }),
@@ -265,7 +265,7 @@ describe('SaveSystem', () => {
       assert.equal(metadata?.version, 1);
     });
 
-    it('should return null for non-existent save', async () => {
+    test('should return null for non-existent save', async () => {
       if (!hasIndexedDB || !saveSystem) return; // Skip in Node.js
       const metadata = await saveSystem.getSaveMetadata('non_existent');
       assert.equal(metadata, null);
@@ -275,14 +275,14 @@ describe('SaveSystem', () => {
 
 describe('CRC32 Integrity', () => {
   describe('compute', () => {
-    it('should compute consistent CRC32 checksums', () => {
+    test('should compute consistent CRC32 checksums', () => {
       const data = { test: 'data', number: 42 };
       const checksum = CRC32.compute(JSON.stringify(data));
       assert.equal(typeof checksum, 'number');
       assert.ok(checksum >= 0 && checksum <= 0xFFFFFFFF);
     });
 
-    it('should compute different checksums for different data', () => {
+    test('should compute different checksums for different data', () => {
       const data1 = JSON.stringify({ value: 123 });
       const data2 = JSON.stringify({ value: 456 });
       const checksum1 = CRC32.compute(data1);
@@ -292,13 +292,13 @@ describe('CRC32 Integrity', () => {
   });
 
   describe('verify', () => {
-    it('should verify correct checksum', () => {
+    test('should verify correct checksum', () => {
       const data = JSON.stringify({ value: 123 });
       const checksum = CRC32.compute(data);
       assert.ok(CRC32.verify(data, checksum));
     });
 
-    it('should detect data corruption', () => {
+    test('should detect data corruption', () => {
       const data = JSON.stringify({ value: 123 });
       const checksum = CRC32.compute(data);
       const corruptedData = data.replace('1', '9');
@@ -315,7 +315,7 @@ describe('World State Export/Import', () => {
   });
 
   describe('exportState', () => {
-    it('should export world state as a snapshot', () => {
+    test('should export world state as a snapshot', () => {
       const entity = world.createEntity(['Transform', 'Character']);
       const snapshot = world.exportState();
 
@@ -325,7 +325,7 @@ describe('World State Export/Import', () => {
       assert.ok(Array.isArray(snapshot.archetypes));
     });
 
-    it('should include current tick in export', () => {
+    test('should include current tick in export', () => {
       world.tick();
       world.tick();
       const snapshot = world.exportState();
@@ -335,7 +335,7 @@ describe('World State Export/Import', () => {
   });
 
   describe('importState', () => {
-    it('should import state into world', () => {
+    test('should import state into world', () => {
       // Create and export
       const entity = world.createEntity(['Transform', 'Character']);
       world.tick();

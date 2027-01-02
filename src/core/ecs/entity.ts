@@ -89,6 +89,9 @@ export class Entity {
   /** Parent entity for hierarchy support */
   public parentId: string | null;
 
+  /** Component data stored on the entity */
+  public components: Record<string, any> = {};
+
   constructor(
     id: string = generateId(),
     version: number = 1,
@@ -138,6 +141,13 @@ export class Entity {
   }
 
   /**
+   * Get a component from this entity.
+   */
+  public getComponent<T = any>(key: string): T | undefined {
+    return this.components[key] as T | undefined;
+  }
+
+  /**
    * Create an immutable copy of this entity with updated properties.
    */
   public clone(): Entity {
@@ -162,6 +172,17 @@ export class EntityManager {
 
   /** Qualified ID -> Entity mapping for stale reference resolution */
   private qualifiedIdMap: Map<string, Entity> = new Map();
+
+  /** Registered component schemas */
+  private registeredSchemas: Map<string, any> = new Map();
+
+  /**
+   * Register a component schema.
+   * This is a no-op in this ECS but provided for API compatibility.
+   */
+  public registerSchema(schema: any): void {
+    this.registeredSchemas.set(schema.typeKey || schema.key || 'unknown', schema);
+  }
 
   /**
    * Create a new entity.

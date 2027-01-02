@@ -33,6 +33,7 @@ export function createSeededRandom(seed: number): () => number {
 export class WeatherSystem {
   private rng: () => number;
   private state: WeatherState;
+  private initialized = false;
 
   constructor(config: WeatherSystemConfig = {}) {
     const seed = config.seed ?? (Math.random() * 1e9) | 0;
@@ -43,6 +44,10 @@ export class WeatherSystem {
       seed,
       time: 0,
     };
+  }
+
+  public initialize(): void {
+    this.initialized = true;
   }
 
   getState(): WeatherState {
@@ -106,4 +111,8 @@ export class WeatherSystem {
 
 export function clamp<T extends number>(value: T, min: number, max: number): T {
   return Math.min(Math.max(value, min), max) as T;
+}
+
+export function createWeatherSystem(config?: WeatherSystemConfig): WeatherSystem {
+  return new WeatherSystem(config);
 }

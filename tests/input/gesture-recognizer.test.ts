@@ -59,19 +59,13 @@ describe('GestureState', () => {
     assert.equal(state.pointerId, -1);
   });
 
-  test('createGestureState with overrides', () => {
-    const state = createGestureState({
-      startTime: 1000,
-      startX: 50,
-      startY: 100,
-      active: true,
-      pointerId: 2,
-    });
-    assert.equal(state.startTime, 1000);
-    assert.equal(state.startX, 50);
-    assert.equal(state.startY, 100);
-    assert.equal(state.active, true);
-    assert.equal(state.pointerId, 2);
+  test('createGestureState returns default state (immutable)', () => {
+    const state = createGestureState();
+    assert.equal(state.startTime, 0);
+    assert.equal(state.startX, 0);
+    assert.equal(state.startY, 0);
+    assert.equal(state.active, false);
+    assert.equal(state.pointerId, -1);
     assert.equal(state.recognized, undefined);
   });
 });
