@@ -7,8 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview --host 0.0.0.0",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "preview": "vite preview --host 0.0.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -19,11 +19,11 @@
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@types/howler": "^2.2.13",
-    "@types/three": "^0.188.0",
+    "@types/three": "~0.185.1",
     "@vitejs/plugin-vue": "^6.1.2",
     "howler": "^2.2.4",
     "postprocessing": "^6.39.7",
-    "three": "^0.188.0",
+    "three": "~0.185.1",
     "three.quarks": "^0.18.0",
     "three-mesh-bvh": "^0.10.1",
     "three-gpu-pathtracer": "^0.0.31",
