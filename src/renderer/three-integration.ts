@@ -276,23 +276,17 @@ export class ThreeRenderer {
     const deltaTime = this.clock.getDelta();
     const elapsedTime = this.clock.getElapsedTime();
 
-    // Update particle system
-    if (this.quarksSystem) {
-      this.quarksSystem.update(deltaTime);
-    }
-
-    // Execute render callbacks
-    for (const callback of this.renderCallbacks) {
-      callback(deltaTime, elapsedTime);
-    }
-
-    // Render
-    if (this.composer && this.postProcessingEnabled) {
-      this.composer.render(deltaTime);
-    } else {
-      this.renderer.render(this.scene, this.camera);
-    }
+    this.renderFrame(deltaTime, elapsedTime);
   };
+
+  /** Render one frame from the active game's external RAF loop. */
+  public renderFrame(deltaTime: number, elapsedTime: number): void {
+    const safeDelta = Math.min(Math.max(deltaTime, 0), 0.05);
+    if (this.quarksSystem) this.quarksSystem.update(safeDelta);
+    for (const callback of this.renderCallbacks) callback(safeDelta, elapsedTime);
+    if (this.composer && this.postProcessingEnabled) this.composer.render(safeDelta);
+    else this.renderer.render(this.scene, this.camera);
+  }
 
   public onRender(callback: (deltaTime: number, elapsedTime: number) => void): () => void {
     this.renderCallbacks.push(callback);

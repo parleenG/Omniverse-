@@ -1388,9 +1388,9 @@ function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.fov = innerWidth < 700 ? 68 : 62;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  renderingArchitecture.setSize(innerWidth, innerHeight);
   renderScale = Math.min(renderScale, Math.min(devicePixelRatio, qualityCap));
-  renderer.setPixelRatio(renderScale);
+  renderingArchitecture.setPixelRatio(renderScale);
 }
 window.addEventListener('resize', resize);
 window.addEventListener('beforeunload', saveGame);
@@ -1718,7 +1718,7 @@ function animate() {
       stationDockButton.textContent = stationDistance > 16 ? 'STATION ' + stationDirection + ' · ' + stationDistance.toFixed(0) + ' U' : !dockingSpeedSafe ? 'BRAKE TO DOCK · ' + shipVelocity.length().toFixed(1) + ' U/S' : 'DOCK AT ORBITAL STATION';
     } else stationDockButton.hidden = true;
   } else stationDockButton.hidden = true;
-  renderer.render(scene, camera);
+  renderingArchitecture.renderFrame(dt, elapsed);
 }
 refreshFirstExpeditionObjective();
 const initialSaveStatus = document.querySelector<HTMLElement>('#save-status');
