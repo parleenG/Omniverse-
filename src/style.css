@@ -81,3 +81,25 @@
 .station-workshop button:disabled{opacity:.52}
 
 @media(max-width:700px){.campaign-objective{bottom:max(94px,calc(env(safe-area-inset-bottom) + 82px));left:12px;max-width:calc(100vw - 24px);font-size:8px}}
+
+
+/* Mobile third-person jump control */
+.jump-button {
+  position: fixed;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(30px, env(safe-area-inset-bottom));
+  z-index: 30;
+  width: 68px;
+  height: 68px;
+  border: 1px solid rgba(160, 226, 239, 0.72);
+  border-radius: 50%;
+  color: #e8fbff;
+  background: radial-gradient(circle at 35% 28%, rgba(63, 151, 171, 0.88), rgba(13, 38, 54, 0.94));
+  box-shadow: 0 0 22px rgba(55, 193, 220, 0.24), inset 0 1px 8px rgba(255,255,255,0.16);
+  font: 700 11px/1 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  touch-action: none;
+  user-select: none;
+}
+.jump-button:active { transform: scale(0.94); background-color: #28677a; }
+@media (hover: hover) and (pointer: fine) { .jump-button { opacity: 0.72; } }

@@ -11,8 +11,15 @@ export class MobileControls {
   private lastX = 0;
   private lastY = 0;
   private keys = new Set<string>();
+  private jumpHeld = false;
 
   constructor() {
+    const jumpButton = document.querySelector<HTMLElement>('#jump-button');
+    jumpButton?.addEventListener('pointerdown', event => { event.preventDefault(); this.jumpHeld = true; });
+    const releaseJump = () => { this.jumpHeld = false; };
+    jumpButton?.addEventListener('pointerup', releaseJump);
+    jumpButton?.addEventListener('pointercancel', releaseJump);
+    jumpButton?.addEventListener('lostpointercapture', releaseJump);
     this.joy.addEventListener('pointerdown', event => {
       this.joyId = event.pointerId;
       this.joy.setPointerCapture(event.pointerId);
@@ -71,5 +78,5 @@ export class MobileControls {
 
   get boosting() { return this.keys.has('shift'); }
   get braking() { return this.keys.has(' '); }
-  get jumpPressed() { return this.keys.has(' '); }
+  get jumpPressed() { return this.jumpHeld || this.keys.has('j'); }
 }
