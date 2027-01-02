@@ -24,7 +24,8 @@ The active runtime still uses Three.js WebGLRenderer. Do not swap it to WebGPURe
 
 - [x] Poly Haven Forest Ground 01 1K diffuse, OpenGL normal and roughness maps are loaded asynchronously onto the shared Earth terrain material.
 - [x] Procedural generated maps remain in place as the immediate/offline fallback.
-- [ ] Replace the conical placeholder foliage with optimized, authored glTF tree assets and LODs.
+- [x] Add authored CC0 glTF tree species as instanced near-field LODs, with procedural instanced far-field fallback. Near-field radius: 112m; medium mobile authored-tree budget: up to 420 instances.
+- [ ] Validate tree asset CDN availability and inspect actual Android screenshots; tune density and draw distance from device evidence.
 - [ ] Integrate a mobile-sized HDR environment map and tune exposure / shadow balance.
 - [ ] Replace water's artistic reflection approximation with a bounded reflection/refraction solution.
 - [ ] Inspect screenshots and frame-time on the actual Android device in landscape.
